@@ -186,5 +186,6 @@ test('the injected script polls the resync endpoint', () => {
   const fake = { resyncMs: 10 * 60e3 };
   const js = ProxyServer.prototype.resyncScript.call(fake);
   assert.ok(js.includes('/.sable/resync'));
+  assert.ok(js.includes('keepalive:true'), 'fetch must survive the login redirect');
   assert.ok(js.includes('setInterval(go,600000)'));
 });

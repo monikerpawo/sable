@@ -48,8 +48,12 @@ failure list, how to spot each one, and what to do.
 
 ## Operator checklist when a replay goes dead
 
-1. Reload once (a focus/visibility resync fires) — if it recovers, done.
-2. Re-copy the live link (mints from the current jar).
+1. Reload, wait ~2 s, reload again. A load fires a resync immediately
+   (`pageshow`/`focus`; the fetch is `keepalive` so a redirect cannot cancel it),
+   but the first load has usually already rendered the login page — the second
+   one lands with the restored cookie.
+2. Still dead? Re-copy the live link (mints from the current jar, bypasses the
+   response throttle).
 3. If it still fails: `ready` badge, `warnings` (no-PRT / no-persistent), last
    `[keepalive]` result, `/api/status`, `quick_check`.
 4. If Microsoft revoked it (password/sign-out/policy), only a new login helps.

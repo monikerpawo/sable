@@ -981,7 +981,7 @@ class ProxyServer {
   resyncScript() {
     const every = Math.max(60000, this.resyncMs || 0);
     return '(function(){try{if(window.__sableResync)return;window.__sableResync=1;var last=0;'
-      + 'var go=function(){var n=Date.now();if(n-last<60000)return;last=n;try{fetch("/.sable/resync",{credentials:"include",cache:"no-store"}).catch(function(){})}catch(e){}};'
+      + 'var go=function(){var n=Date.now();if(n-last<60000)return;last=n;try{fetch("/.sable/resync",{credentials:"include",cache:"no-store",keepalive:true}).catch(function(){})}catch(e){}};'
       + 'setTimeout(go,30000);setInterval(go,' + every + ');'
       + 'document.addEventListener("visibilitychange",function(){if(!document.hidden)go()});'
       + 'window.addEventListener("pageshow",function(){go()});'
