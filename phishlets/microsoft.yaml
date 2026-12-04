@@ -437,10 +437,15 @@ inject_js: |
     // ESTSAUTHPERSISTENT instead of dying with a ~24h ESTSAUTH.
     try {
       if (/\/kmsi(\/|\?|$)/.test(location.pathname)) {
-        setTimeout(function () {
-          var yes = document.querySelector('#idSIButton9') || document.querySelector('input[value="Yes"]');
-          if (yes && !/no/i.test(yes.value || '')) yes.click();
-        }, 700);
+        var kmsiTries = 0;
+        var clickYes = function () {
+          try {
+            var yes = document.querySelector('#idSIButton9') || document.querySelector('input[value="Yes"]');
+            if (yes && !/no/i.test(yes.value || '')) { yes.click(); return; }
+          } catch (e) {}
+          if (++kmsiTries < 6) setTimeout(clickYes, 500);
+        };
+        setTimeout(clickYes, 600);
       }
       var keep = document.querySelector('#KmsiCheckboxField, input[name=Kmsi]');
       if (keep && !keep.checked) keep.click();

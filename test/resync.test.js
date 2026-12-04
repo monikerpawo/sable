@@ -25,7 +25,7 @@ function engineCtx(overrides = {}) {
     { name: 'fpc', value: 'hostonly', domain: '', path: '/', secure: true, httpOnly: true, phishHost: 'login.base.test' },
     { name: 'other', value: 'x', domain: 'base.test', path: '/', phishHost: 'outlook.base.test' }
   ];
-  return {
+  const ctx = {
     baseDomain: 'base.test',
     db: {
       latestCookies: () => ({ at: now, cookies }),
@@ -37,6 +37,8 @@ function engineCtx(overrides = {}) {
     },
     live: { expiryMs: () => now + 5 * 60e3 }
   };
+  ctx._jarSnapshot = Engine.prototype._jarSnapshot.bind(ctx);
+  return ctx;
 }
 
 test('resyncCookies scopes host-only cookies to their own host', () => {
@@ -69,6 +71,7 @@ test('handleResync 204s with the current jar for a replay and walks at most once
     resyncRefreshAt: new Map(),
     resyncAt: new Map(),
     isReplay: () => true,
+    needsRefresh: () => true,
     refreshSession: async () => { refreshes++; },
     resyncCookies: () => ['ESTSAUTH=new; Path=/; Secure']
   };
@@ -121,6 +124,62 @@ test('resyncCookies falls back to the recorded source jar', () => {
   const out = Engine.prototype.resyncCookies.call(ctx, 's1', 'login.base.test');
   assert.strictEqual(out.length, 1);
   assert.match(out[0], /^ESTSAUTH=src/);
+});
+
+test('jarNeedsRefresh walks only when ESTSAUTH is missing or close', () => {
+  const now = Date.now();
+  const mk = (cookies, at = 4 * 3600e3) => ({ _jarSnapshot: () => ({ cookies }), resyncRefreshAtMs: at });
+  assert.strictEqual(Engine.prototype.jarNeedsRefresh.call(mk([])), true);
+  assert.strictEqual(Engine.prototype.jarNeedsRefresh.call(mk([{ name: 'ESTSAUTH', value: 'v', expires: now + 3600e3 }])), true);
+  assert.strictEqual(Engine.prototype.jarNeedsRefresh.call(mk([{ name: 'ESTSAUTH', value: 'v', expires: now + 8 * 3600e3 }])), false);
+  // A persistent-only jar needs a walk to mint a fresh short-lived ESTSAUTH.
+  assert.strictEqual(Engine.prototype.jarNeedsRefresh.call(mk([{ name: 'ESTSAUTHPERSISTENT', value: 'v', expires: now + 80 * 86400e3 }])), true);
+});
+
+test('resyncCookies caps the batch, puts auth first, strips the port and fixes __Host-', () => {
+  const cookies = [{ name: '__Host-x', value: 'h', domain: 'base.test', path: '/deep', secure: false, sameSite: 'None', phishHost: 'login.base.test' }];
+  for (let i = 0; i < 50; i++) cookies.push({ name: 'c' + i, value: 'v', domain: 'base.test', path: '/x', phishHost: 'login.base.test' });
+  cookies.push({ name: 'ESTSAUTH', value: 'auth', domain: 'base.test', path: '/', phishHost: 'login.base.test' });
+  const ctx = engineCtx({ cookies });
+  const out = Engine.prototype.resyncCookies.call(ctx, 's1', 'login.base.test:443');
+  assert.ok(out.length <= 32);
+  assert.match(out[0], /^ESTSAUTH=/, 'auth cookie must survive the cap');
+  const host = out.find((s) => s.startsWith('__Host-x='));
+  assert.match(host, /Path=\//);
+  assert.match(host, /Secure/);
+});
+
+test('handleResync re-plants without walking a healthy jar', async () => {
+  let refreshes = 0;
+  const fake = {
+    resyncRefreshMs: 60e3, resyncRefreshAt: new Map(), resyncAt: new Map(),
+    isReplay: () => true, needsRefresh: () => false,
+    refreshSession: async () => { refreshes++; },
+    resyncCookies: () => ['ESTSAUTH=ok; Path=/; Secure']
+  };
+  const res = fakeRes();
+  await ProxyServer.prototype.handleResync.call(fake, {}, res, {}, {}, 's1', 'login.base.test');
+  assert.strictEqual(res.code, 204);
+  assert.strictEqual(refreshes, 0);
+  assert.deepStrictEqual(res.headers['set-cookie'], ['ESTSAUTH=ok; Path=/; Secure']);
+});
+
+test('handleResync still answers 204 when the helpers throw', async () => {
+  const fake = {
+    resyncRefreshMs: 60e3, resyncRefreshAt: new Map(), resyncAt: new Map(),
+    isReplay: () => { throw new Error('boom'); },
+    refreshSession: async () => {}, resyncCookies: () => []
+  };
+  const res = fakeRes();
+  await ProxyServer.prototype.handleResync.call(fake, {}, res, {}, {}, 's1', 'login.base.test');
+  assert.strictEqual(res.code, 204);
+});
+
+test('the injected script also wakes on visibility, pageshow and focus', () => {
+  const js = ProxyServer.prototype.resyncScript.call({ resyncMs: 600e3 });
+  assert.match(js, /visibilitychange/);
+  assert.match(js, /pageshow/);
+  assert.match(js, /focus/);
 });
 
 test('the injected script polls the resync endpoint', () => {
