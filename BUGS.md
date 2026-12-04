@@ -188,6 +188,17 @@ The current cover is a generic card; no logo/hero/feature art.
   link rather than reusing an old tab.
 
 ## Done
+- **A replay tab logged itself out when its ESTSAUTH lapsed** — the server jar was
+  kept warm but the tab held its own copy, so a closed/idle tab went to the login
+  page while the DB had fresh cookies. Fix: replay rows now seed from their source
+  (`__src`), a `/.sable/resync` endpoint re-plants the current jar (walking upstream
+  at most every 20 min), every proxied replay response tops the tab up (throttled,
+  upstream Set-Cookie wins), and replay documents carry a 10-min resync timer. Also
+  KMSI: the landing asks `kmsi=1` and the inject clicks “Stay signed in” / ticks
+  “Keep me signed in” to bias captures toward `ESTSAUTHPERSISTENT`. Verified live by
+  deleting the tab's ESTSAUTH: both the endpoint and an ordinary response restored
+  it, inbox stayed loaded; a real victim login captured the password and a
+  persistent cookie. `test/resync.test.js`.
 - **Undeclared drift hosts resolved to the dead `*.www.microsoft.com` zone** — a
   session (`carl@cycleshacknorth.com`) stalled because
   `passwordreset.microsoftonline.com` was reverse-mapped to

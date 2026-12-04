@@ -390,6 +390,16 @@ test('yahoo brand hosts stay on the yahoo phishlet (no cross-phishlet drift)', (
   assert.strictEqual(server.phishletForHost(`www.${base}`).name, 'google');
 });
 
+test('the microsoft phishlet asks for KMSI so captures carry the persistent cookie', () => {
+  const path = require('node:path');
+  const { loadFile } = require('../src/main/phishlets/loader');
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  const login = doc.proxy_hosts.find((h) => h.phish_sub === 'login');
+  assert.match(login.landing, /[?&]kmsi=1/);
+  assert.match(doc.inject_js, /KmsiCheckboxField/);
+  assert.match(doc.inject_js, /\\\/kmsi/);
+});
+
 test('host_cookie_scope is opt-in per phishlet (yahoo on, microsoft/google off)', () => {
   for (const [n, expected] of Object.entries({ yahoo: true, microsoft: false, google: false })) {
     const p = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', `${n}.yaml`)));
