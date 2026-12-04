@@ -353,3 +353,51 @@ test('phishlet host maps rewrite their own origins', () => {
   assert.strictEqual(p.rewriteText('https://ssl.gstatic.com/x.css'), `https://ssl.${p.baseDomain}/x.css`);
   assert.ok(p.rewriteText('continue=https%3A%2F%2Fmyaccount.google.com').includes(`myaccount.${p.baseDomain}`));
 });
+
+test('yahoo brand hosts stay on the yahoo phishlet (no cross-phishlet drift)', () => {
+  // Phish hosts share one namespace. Before these were declared, the live login
+  // page's `www.yahoo.com` landed on Google (`www.<base>`) and every other label
+  // fell through to Microsoft's apex catch-all, which answered a dead
+  // `help.www.microsoft.com` (NXDOMAIN). The `y` prefixes keep the labels from
+  // stealing a Microsoft/Google drift of the same bare name.
+  const { ProxyServer, resolveUpstream } = require('../src/main/proxy/server');
+  const { mapHost } = require('../src/main/proxy/rewrite');
+  const base = 'bobelocks.com';
+  const P = {};
+  for (const n of ['microsoft', 'google', 'yahoo']) {
+    P[n] = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', `${n}.yaml`)), { baseDomain: base });
+  }
+  const server = new ProxyServer({ phishlets: Object.values(P), certDir: os.tmpdir() });
+
+  for (const orig of ['www.yahoo.com', 'finance.yahoo.com', 'help.yahoo.com', 'legal.yahoo.com', 'search.yahoo.com']) {
+    const phish = mapHost(orig, P.yahoo.hostMap);
+    const owner = server.phishletForHost(phish);
+    assert.strictEqual(owner, P.yahoo, `${orig} leaked to ${owner && owner.name}`);
+    assert.strictEqual(resolveUpstream(owner, phish, '/').origHost, orig, `${orig} upstream drift`);
+  }
+
+  // A Microsoft/Google drift of the same bare label must still stay on the
+  // Microsoft phishlet: `finance.<base>` owns Microsoft, not Yahoo. The reverse
+  // now goes to the real `finance.microsoft.com` (the `*.www.microsoft.com`
+  // form is NXDOMAIN).
+  assert.strictEqual(mapHost('finance.microsoft.com', P.microsoft.hostMap), `finance.${base}`);
+  assert.strictEqual(server.phishletForHost(`finance.${base}`).name, 'microsoft');
+  assert.strictEqual(
+    resolveUpstream(server.phishletForHost(`finance.${base}`), `finance.${base}`, '/').origHost,
+    'finance.microsoft.com'
+  );
+  assert.strictEqual(mapHost('www.google.com', P.google.hostMap), `www.${base}`);
+  assert.strictEqual(server.phishletForHost(`www.${base}`).name, 'google');
+});
+
+test('host_cookie_scope is opt-in per phishlet (yahoo on, microsoft/google off)', () => {
+  for (const [n, expected] of Object.entries({ yahoo: true, microsoft: false, google: false })) {
+    const p = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', `${n}.yaml`)));
+    assert.strictEqual(p.hostCookieScope, expected, `${n}.hostCookieScope`);
+  }
+});
+
+test('host_cookie_scope validates and defaults false so old phishlets are unchanged', () => {
+  assert.strictEqual(loadFile(tmpYaml('t.yaml', MINIMAL + 'host_cookie_scope: true\n')).host_cookie_scope, true);
+  assert.strictEqual(compilePhishlet(loadFile(tmpYaml('t2.yaml', MINIMAL))).hostCookieScope, false);
+});

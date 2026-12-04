@@ -99,7 +99,7 @@ test('the microsoft phishlet declares the drift hosts the live page needs', () =
   const { loadFile } = require('../src/main/phishlets/loader');
   const p = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml')));
   const origs = p.hosts.map((h) => (h.orig_sub ? `${h.orig_sub}.${h.domain}` : h.domain));
-  for (const need of ['portal.microsoft.com', 'browser.events.data.microsoft.com']) {
+  for (const need of ['portal.microsoft.com', 'browser.events.data.microsoft.com', 'passwordreset.microsoftonline.com', 'fpt.microsoft.com']) {
     assert.ok(origs.includes(need), `missing ${need}`);
   }
 });
@@ -107,6 +107,26 @@ test('the microsoft phishlet declares the drift hosts the live page needs', () =
 test('a host outside every base domain still returns null', () => {
   const p = compilePhishlet({ name: 'ms', base_domain: 'bobelocks.com', proxy_hosts: MS_HOSTS });
   assert.strictEqual(resolveUpstream(p, 'unrelated.example', '/x'), null);
+});
+
+test('undeclared drift round-trips to its real upstream, not the apex', () => {
+  // Real repro: the apex is owned (`www.microsoft.com`), so every `*.` suffix
+  // matched it and an undeclared `passwordreset.<base>` became the NXDOMAIN
+  // `passwordreset.www.microsoft.com`. The rewriter records where a drift host
+  // really came from; resolveUpstream must use that, and an unseen label must
+  // not fall onto the apex origin either.
+  const p = compilePhishlet({
+    name: 'ms',
+    base_domain: 'bobelocks.com',
+    proxy_hosts: [...MS_HOSTS, { phish_sub: '', domain: 'www.microsoft.com', landing: '/' }]
+  });
+  const mapped = mapHost('passwordreset.microsoftonline.com', p.hostMap);
+  assert.strictEqual(mapped, 'passwordreset.bobelocks.com');
+  assert.strictEqual(resolveUpstream(p, mapped, '/?ru=x').origHost, 'passwordreset.microsoftonline.com');
+  // Never-seen label: first host, not `never-seen.www.microsoft.com`.
+  assert.strictEqual(resolveUpstream(p, 'never-seen.bobelocks.com', '/x').origHost, 'login.microsoftonline.com');
+  // The bare apex still gets the apex origin.
+  assert.strictEqual(resolveUpstream(p, 'bobelocks.com', '/').origHost, 'www.microsoft.com');
 });
 
 // A phish_sub flattened to one label must still reverse-map to its exact,

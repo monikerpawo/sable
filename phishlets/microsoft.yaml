@@ -234,6 +234,20 @@ proxy_hosts:
       rewrite_js: true
       rewrite_css: true
 
+  # The current MSA login hands "Forgot password?" to
+  # passwordreset.microsoftonline.com, and the Fluent page beacons to
+  # fpt.microsoft.com. Undeclared, both are drift-mapped onto the dead
+  # `<label>.www.microsoft.com` names (NXDOMAIN -> 502), which knocks the login
+  # over. Pin the real upstreams; the hosts stay single-label so `*.apex` covers
+  # their edge/origin cert.
+  - phish_sub: passwordreset
+    orig_sub: passwordreset
+    domain: microsoftonline.com
+    landing: /
+  - phish_sub: fpt
+    domain: fpt.microsoft.com
+    landing: /
+
   # The apex itself -> Microsoft's marketing site, so `https://<apex>/en-us/...`
   # resolves to the real Microsoft page instead of another phishlet's upstream.
   # Kept LAST so `login.<base>` stays the primary host (lure URLs use it).

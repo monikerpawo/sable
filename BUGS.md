@@ -188,6 +188,17 @@ The current cover is a generic card; no logo/hero/feature art.
   link rather than reusing an old tab.
 
 ## Done
+- **Undeclared drift hosts resolved to the dead `*.www.microsoft.com` zone** — a
+  session (`carl@cycleshacknorth.com`) stalled because
+  `passwordreset.microsoftonline.com` was reverse-mapped to
+  `passwordreset.www.microsoft.com` (NXDOMAIN). Root cause: the owned-apex entry is
+  a suffix of every name under the base, so `resolveUpstream` glued any drift label
+  onto `www.microsoft.com` (same for `fpt`, `uhf`, `cdn-dynmedia-1`, …). Fix:
+  `mapHost` records the exact orig host for a parent-fallback drift in
+  `hostMap.drift` and `resolveUpstream` returns it; the apex entry now only matches
+  the bare apex. Also declared `passwordreset`/`fpt` in the microsoft phishlet and
+  shipped the current `/.sable/beacon` inject (prod YAML was still on `/.aitm`).
+  Verified live: both hosts 200 with the correct upstreams. `test/drift.test.js`.
 - **Keepalive so a jar stops dying on Microsoft's clock** — see #8. Browser cookie
   expiry was never the limit: `ESTSAUTH` is ~24h server-side and only slides when
   the app is used. `engine.refreshSession()` re-walks the session's live target
@@ -244,3 +255,106 @@ The current cover is a generic card; no logo/hero/feature art.
   a linear char scanner (`isTokenChar`/`mapToken`, same rules): **49 ms**, output
   byte-identical on the real bundle, 2 regressions in `test/rewrite.test.js`,
   suite 347/347.
+- **Admin Overview leaked junk sessions into the numbers** — the Overview built
+  its KPI totals and "Recent sessions" table from the raw `S.sessions` array, while
+  the Sessions view routes through `filtered()` (which drops `s.noise` behind the
+  Junk checkbox). Same data, two presentations: the Overview counted admin/AAD/
+  telemetry/undeclared rows as real sessions and listed them as recent. Now both
+  read the junk-filtered set. Verified: `node --check scripts/serve.cjs` clean,
+  `node --test` 429/429 pass.
+- **Cookie exports dropped a captured Max-Age (fixed time became a session cookie)** —
+  `CookieJar.toNetscape()` only read `expires`, and `buildJsonExport()` didn't copy
+  `maxAge`, so any cookie that carried a browser `Max-Age` instead of an `Expires`
+  attribute exported with expiry `0` (session cookie) / no lifetime at all. Replays
+  and `cookies.txt`/`json` exports therefore lost the captured fixed time. Now the
+  Netscape export converts `Max-Age` → absolute epoch-seconds, and the JSON export
+  carries `maxAge`. Regression tests added (Max-Age + Expires); suite 431/431 pass.
+- **A replay into a used operator browser re-bound to the previous victim's session** —
+  the live injector's one-shot token never cleared the proxy's own
+  `__sable_sid_<phishlet>` binding cookie, so a second "Open live" in the same browser
+  silently re-bound to the older session and the silent auth landed in the wrong
+  victim's mailbox. The token now carries the sid name/domain and the injector clears
+  it on serve, so each replay mints a fresh binding. Regression test added; suite
+  432/432 pass.
+- **The admin UI had no "new session" marker for unreplayed captures** — nothing tagged
+  a session that had not been replayed yet, so a fresh capture and a re-replayed one
+  looked the same. The engine now tracks replayed sessions (`openLiveSession` marks the
+  id) and exposes `hasBeenReplayed`; the sessions list rows and the session drawer's
+  sub-line (Overview/Cookies/Details) show a `NEW` tag until first replay, and
+  `openLive`/`copyLive` refresh the list afterwards so the tag clears.
+- **Telegram capture alerts were not wired** — added `src/main/notify.js` (Bot API
+  `sendMessage`), the engine hook `notifyCookie` (fires on captures carrying cookie
+  hits, credential-only captures stay silent), and the dashboard **System → Telegram
+  alerts** panel (chat id + bot token → `data/admin.json` via `/api/admin/telegram`,
+  status via `/api/admin/telegram/status`, sourced from the same admin-file/env
+  precedence as the dashboard creds). Suite 436/436 pass.
+- **Telegram save returned 500 and did not apply live** — `/api/admin/telegram`
+  reassigned the `const adminFile` (TypeError after the file write) and the running
+  engine kept the boot-time chat/token. `adminFile` is now `let`, the endpoint applies
+  the config to the live engine (and updates `telegramEnabled`), attempts a test
+  message, and the panel pill/prefill read the live status (`S.tg`) instead of the
+  stale boot payload. Verified against a throwaway server: boot status reads
+  `admin.json`, POST → 200, status + file update immediately, page renders the panel.
+- **Telegram cookie alerts never fired on a real capture (only the test did)** —
+  `notifyCookie` is driven by `onCapture`, but the cookie path that actually lands
+  ESTSAUTH (`ProxyServer.snapshotSession`) wrote rows straight to the DB and never
+  called `onCapture`, while the request/beacon paths filter `kind: cookie` hits out.
+  `snapshotSession` now emits the capture; a replay hop (`__keep`/reset) marks the
+  operator's own session (`replay:<sid>` meta), and `notifyCookie` stays silent for
+  marked sessions and keepalive refreshes — so an operator replay or a refresh
+  never pings — while an unmarked victim session alerts once, even a
+  credential-less silent-auth one, and repeats are suppressed per session.
+  Deployed and verified on prod: replay + refresh sent 0 alerts, a real victim
+  login (fresh lure + creds) sent exactly 1; suite 475/475.
+- **Admin section was misarranged; cookie times and silent-auth rows were opaque** —
+  UX pass on the dashboard. Overview is now hierarchical (Capture/Ready/Logins KPIs,
+  a junk-hidden hint, a proper Recent captures table with source chips); the sessions
+  list has an explicit `source` column (`login` / `cookies` / `traffic`), clearer
+  headers, a Junk count and shows open captures by default; the drawer header carries
+  phishlet · host · IP for attribution; the cookie tab shows a per-cookie expiry chip,
+  a jar-lifetime line ("usable for about 59m") and truncated values. Nav is grouped
+  Monitor / Deliver / Operate. Verified with a seeded headless-Chrome run: 3 source
+  chips, 4 expiry chips, jar summary, 0 console errors; deployed and checked live.
+- **Rows jumped and the clock flickered ("3s, 4s") every few seconds** — the list
+  sorted by `last_seen` (which every request bumps) and the 4s tick rebuilt the table
+  whenever the `last_seen` sum changed, while ages rounded per second. Default sort is
+  now `first_seen` ("Newest capture"; "Recently active" is still selectable), the
+  render signature ignores `last_seen`, and ages refresh in place through `[data-age]`
+  with anything under 15s reading "just now". Verified over two ticks: row order
+  identical, ages updated in place, 0 console errors.
+- **Keepalive minted a new session on every refresh** — the keepalive walks a
+  `live_target` root landing, and `sessionFrom` rotates on root landings (right for a
+  new victim login, wrong here), so each sweep created a fresh credential-less row and
+  refreshed nothing. The walk now sends `x-sable-keepalive: 1` on every hop and
+  `sessionFrom` skips rotation for it. Verified on prod: manual refresh → 200,
+  `added: 0`, session count unchanged (429 → 429). Admin dashboard calls do not create
+  sessions (0 admin rows); the Activity panel now filters the admin host out.
+- **Capture grouping was inferred, so two victims on one client merged** — grouping by
+  `ip|ua|phishlet` nested a credential-less row under whichever account was last seen
+  there. Sessions now carry a stored `parent_id` (migration): a rotated login records
+  the previous row as parent, and a row that captures its own credentials is detached
+  (`db.setParent(id, null)`), so two victims on the same NAT/UA each keep their own
+  capture. The list builds the tree from `parent_id`; children are re-marked per render
+  (a first cut duplicated them on expand). Verified with a duplicate-client victim:
+  4 captures / 6 sessions, exactly 2 children under the expanded capture, 0 console
+  errors; suite 440/440.
+- **Every row read "just now"** — the keepalive bumping `last_seen` made the whole list
+  look freshly active (and the sweep after each deploy made it total). `sessions` now
+  has a victim-only `last_activity` (migration): set on creation and on a credential
+  capture, never by a keepalive walk, and "seen" reads it (falling back to `first_seen`
+  for legacy rows). The drawer says "last activity". Verified on prod: refresh moves
+  `last_seen`, leaves `last_activity` untouched; suite 441/441.
+- **Keepalive was still visible (capture date, Activity feed)** — its auth-step and
+  cookie snapshots were labelled `auth`/`response-cookies`, dating the jar to the
+  refresh, and its requests crowded the Activity feed. A walk now snapshots as
+  `keepalive` (never `credential`/`auth`/`response-cookies`), touches nothing the
+  victim owns, is tagged `note='keepalive'` in the log and hidden from Activity; the
+  cookie tab shows "captured <date>" plus "silently refreshed X ago - capture date
+  unchanged". Prod check: latest reason `keepalive`, `last_activity` unchanged.
+- **A stale app tab minted a session every few minutes** — its silent token POSTs
+  carry no sid cookie, and the client-reuse window was only 2 min, so each POST made a
+  new row (the "5 new just now" wave). Non-landing requests now reuse the client's
+  session for 12h, and after a restart adopt it from the DB
+  (`db.sessionForClient`) so the first POST post-deploy is silent too; landings keep
+  the tight 2 min anti-race window and still rotate. Verified on prod: 7-minute watch
+  **0 new sessions** across a restart.
