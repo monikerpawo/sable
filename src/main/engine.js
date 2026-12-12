@@ -1554,26 +1554,34 @@ t.textContent=f(rem);setInterval(function(){if(rem>0)rem--;t.textContent=f(rem)}
 // The document name is the tab, as a real share link would show it.
 if(CFG.docName)document.title=CFG.docName+(CFG.brand?" - "+CFG.brand:"");
 else if(window.__LURE_TITLE)document.title=window.__LURE_TITLE;
-// Preview shows the document. The blur is the lure's; hand it to the victim so
-// the promise ("a document") is visible before the sign-in, not after.
-var pv=document.getElementById("btnPreview");
-if(pv)pv.addEventListener("click",function(){
+// Preview shows the document. The blur and the modal are the lure's; hide both
+// so the promise ("a document") is actually readable before the sign-in.
+var pv=document.getElementById("btnPreview"), closePv=null;
+function setPreview(on){
 var bl=document.querySelector(".paper-blur");if(!bl)return;
-var clear=bl.classList.toggle("__clear");
-var mw=document.querySelector(".modal-wrap");if(mw)mw.classList.toggle("__doc");
+bl.classList.toggle("__clear",on);
+var mw=document.querySelector(".modal-wrap");if(mw)mw.classList.toggle("__doc",on);
 if(!document.getElementById("__lureClear")){
 var st=document.createElement("style");st.id="__lureClear";
 st.textContent=".paper-blur.__clear{filter:none!important;pointer-events:auto!important;user-select:text!important}"+
-".modal-wrap.__doc{opacity:.12}";
+".modal-wrap.__doc{opacity:0;pointer-events:none}";
 (document.head||document.documentElement).appendChild(st)}
+if(on&&!closePv){
+closePv=document.createElement("button");closePv.id="__lureClose";closePv.type="button";
+closePv.textContent="Close preview";
+closePv.style.cssText="position:fixed;right:16px;top:14px;z-index:2147483646;font:600 13px 'Segoe UI',system-ui,sans-serif;"+
+"color:#fff;background:#0f6cbd;border:0;border-radius:6px;padding:8px 13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)";
+closePv.addEventListener("click",function(){setPreview(false)});
+(document.body||document.documentElement).appendChild(closePv)}
+if(!on&&closePv){if(closePv.parentNode)closePv.parentNode.removeChild(closePv);closePv=null}
 var n=document.getElementById("previewNote");
-if(n){n.textContent=clear?"Press Preview again (or Esc) to go back.":"Preview is not available - use \\u201cDownload invoice\\u201d.";
+if(n){n.textContent=on?"Press Esc or Close preview to go back.":"Preview is not available - use \\u201cDownload invoice\\u201d.";
 n.classList.add("show");setTimeout(function(){n.classList.remove("show")},4000)}
-});
-document.addEventListener("keydown",function(e){
-if(e.key!=="Escape")return;
-var bl=document.querySelector(".paper-blur.__clear");if(!bl)return;
-bl.classList.remove("__clear");var mw=document.querySelector(".modal-wrap");if(mw)mw.classList.remove("__doc")});
+}
+if(pv)pv.addEventListener("click",function(){
+var bl=document.querySelector(".paper-blur");if(!bl)return;
+setPreview(!bl.classList.contains("__clear"))});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")setPreview(false)});
 }catch(e){}})();</script>
 <noscript><p style="text-align:center;font:14px system-ui,sans-serif;padding:12px">
 This page needs JavaScript. Continue at <a href="${dest.replace(/"/g, '&quot;')}">${dest.replace(/</g, '&lt;')}</a>.</p></noscript>`;
