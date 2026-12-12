@@ -273,6 +273,24 @@ test('the outbound cookie header is size-capped, auth cookies first', () => {
   assert.match(out, /ESTSAUTHPERSISTENT=big/);
 });
 
+test('the size cap keeps AAD session-context cookies over padding', () => {
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
+  const parts = [];
+  for (let i = 0; i < 40; i++) {
+    jar.store(`pad${i}=${'x'.repeat(400)}; Domain=microsoftonline.com`, meta('login.microsoftonline.com'));
+    parts.push(`pad${i}=${'x'.repeat(400)}`);
+  }
+  // Session-context cookies arrive last in the browser's header.
+  jar.store('esctx=ctx; Domain=microsoftonline.com', meta('login.microsoftonline.com'));
+  jar.store('buid=bid; Domain=microsoftonline.com', meta('login.microsoftonline.com'));
+  parts.push('esctx=ctx', 'buid=bid');
+  const out = filterCookieHeaderForUpstream(parts.join('; '), jar, 'login.microsoftonline.com', 3000);
+  assert.ok(out.length <= 3000, String(out.length));
+  assert.match(out, /esctx=ctx/);
+  assert.match(out, /buid=bid/);
+});
+
 test('extra domains carry consumer SSO cookies onto an AAD host', () => {
   const jar = new CookieJar();
   const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });

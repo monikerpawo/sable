@@ -209,7 +209,10 @@ function filterCookieHeaderForUpstream(header, jar, origHost, maxBytes = 15000, 
     const inScope = recs.some((c) => !c.origHost || c.origHost === origHost
       || registrableDomain(c.origHost) === base || extra.has(registrableDomain(c.origHost)));
     if (!inScope) continue;
-    const auth = /^(__Host-|__Secure-|ESTSAUTH|ESTSAUTHPERSISTENT|x-ms-|MSP|AAD|SID|SSO|UAID)/i.test(name) ? 0 : 1;
+    // AAD's per-request session-context cookies (`esctx*`, `buid`, `fpc`,
+  // `csrfspeedbump`) belong with the auth set: a trust/appverify POST carries
+  // several and a size cap that drops one fails with AADSTS165000.
+  const auth = /^(__Host-|__Secure-|ESTSAUTH|ESTSAUTHPERSISTENT|x-ms-|MSP|AAD|SID|SSO|UAID|esctx|buid|fpc|csrfspeedbump|sCtx)/i.test(name) ? 0 : 1;
     keep.push({ t, auth });
   }
   keep.sort((a, b) => a.auth - b.auth);

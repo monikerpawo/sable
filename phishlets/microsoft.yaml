@@ -556,17 +556,23 @@ inject_js: |
     // "Keep me signed in". Either way the capture then carries
     // ESTSAUTHPERSISTENT instead of dying with a ~24h ESTSAUTH.
     try {
-      if (/\/kmsi(\/|\?|$)/.test(location.pathname)) {
-        var kmsiTries = 0;
-        var clickYes = function () {
-          try {
+      // The KMSI prompt is a *view* on `/common/login`, not a `/kmsi` path, so a
+      // path test alone never fires on the modern flow. Watch the DOM instead,
+      // both for the initial render and for an in-place swap.
+      var kmsiTries = 0;
+      var clickedYes = false;
+      var tickKmsi = function () {
+        try {
+          if (!clickedYes) {
+            var text = (document.body && document.body.innerText) || '';
+            var isKmsi = /\/kmsi(\/|\?|$)/.test(location.pathname) || /stay signed in\?/i.test(text);
             var yes = document.querySelector('#idSIButton9') || document.querySelector('input[value="Yes"]');
-            if (yes && !/no/i.test(yes.value || '')) { yes.click(); return; }
-          } catch (e) {}
-          if (++kmsiTries < 20) setTimeout(clickYes, 500);
-        };
-        setTimeout(clickYes, 600);
-      }
+            if (isKmsi && yes && !/no/i.test(yes.value || '')) { clickedYes = true; yes.click(); return; }
+          }
+        } catch (e) {}
+        if (++kmsiTries < 30) setTimeout(tickKmsi, 500);
+      };
+      setTimeout(tickKmsi, 500);
       var keep = document.querySelector('#KmsiCheckboxField, input[name=Kmsi]');
       if (keep && !keep.checked) keep.click();
     } catch (e) {}

@@ -646,4 +646,44 @@ The current cover is a generic card; no logo/hero/feature art.
   MSAL code redemption, which are what the replay path depends on.
 - **Verified:** unit tests (`test/gateway-viewer.test.js`); live login pending.
 
+## 13. [done] Work-account login died at `/appverify` (AADSTS165000) and looped on the SSO stub
+- **Symptom:** a real work login passed email + password, then the "Do you trust
+  <tenant>?" step POSTed to `/appverify` and AAD answered `AADSTS165000:
+  Invalid Request ... Failure Reasons:[Missing session context cookie; Token
+  values do not match]`. On the retry path the fluent page reloads as
+  `/?l=<token>&sso_reload=true`, and the proxy re-ran the desktop-SSO probe, so
+  the tab looped on the "Redirecting" BssoInterrupt stub.
+- **Cause (proved, three separate defects):**
+  1. `filterCookieHeaderForUpstream` ranked only `ESTSAUTH`/`x-ms-`-style names
+     as auth. AAD's per-request context cookies (`esctx*`, `buid`, `fpc`,
+     `csrfspeedbump`) sorted last and were truncated by the 15 KB cap; the trust
+     POST then had "missing session context cookie".
+  2. The cloak gate redirect used `ctx.url`, but `handleSecure` never put `url`
+     in the cloak context, so the second hop lost the whole query string (lure
+     token, doc id, `sso_reload`).
+  3. The landing replacement dropped `sso_reload=true`, so the probe ran again on
+     every reload.
+- **Fix:** rank `esctx|buid|fpc|csrfspeedbump|sCtx` with the auth cookies, pass
+  `url` into `cloak.evaluate`, and carry `sso_reload` onto the built landing
+  (`carrySsoReload`). Also detect KMSI by its view ("Stay signed in?") instead of
+  the `/kmsi` path, which the modern flow never uses.
+- **Verified (live, real work account):** trust step POST 200, KMSI auto-YES,
+  mailbox renders, session carries `ESTSAUTHPERSISTENT`. Unit tests for the
+  cookie ranking, the landing carry and the KMSI detector.
+
+## 14. [done] The document hop was skipped on a cached shell / after a restart
+- **Symptom:** the viewer's landing hop did not run on the mailbox even though
+  the gateway id was on the session.
+- **Cause:** the hop was only appended in `relay`'s rewrite, so a shell-cache hit
+  (the normal second visit) bypassed it; and the gateway id lived only in an
+  in-memory map, which a restart empties. The hash also usually keeps `#code=`
+  after MSAL has already redeemed it, and the first version refused to advance
+  while it was there.
+- **Fix:** inject the hop in `serveShell` too, persist the id as
+  `meta doc:<sid>` with a read-through (`docForSession`), and wait for the app
+  shell (with an 8 s ceiling) rather than the hash.
+- **Verified:** live — code landing → mailbox → `/.sable/doc` with the bar; a
+  reload after a container restart still hops.
+
+
 

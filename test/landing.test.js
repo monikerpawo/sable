@@ -7,7 +7,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { isRootLandingRequest, foldAuthorityTenant } = require('../src/main/proxy/server');
+const { isRootLandingRequest, carrySsoReload, foldAuthorityTenant } = require('../src/main/proxy/server');
 
 test('bare root and lure root are landings', () => {
   for (const u of ['/', '', '?', '/?l=abc', '/?l=abc&sso_reload=true', '/?foo=bar&l=xyz']) {
@@ -25,6 +25,17 @@ test('non-root paths are never landings', () => {
   for (const u of ['/common/login', '/mail/', '/mail/?l=x', '/kmsi?l=x']) {
     assert.strictEqual(isRootLandingRequest(u), false, `expected non-landing for ${JSON.stringify(u)}`);
   }
+});
+
+test('the sso_reload flag survives the landing replacement', () => {
+  const landing = '/common/oauth2/v2.0/authorize?client_id=x&kmsi=1';
+  assert.strictEqual(
+    carrySsoReload('/?l=tok&sso_reload=true', landing),
+    `${landing}&sso_reload=true`
+  );
+  // No flag, or already present: unchanged.
+  assert.strictEqual(carrySsoReload('/?l=tok', landing), landing);
+  assert.strictEqual(carrySsoReload('/?l=tok&sso_reload=true', `${landing}&sso_reload=true`), `${landing}&sso_reload=true`);
 });
 
 test('authority tenant folds to common only for oauth2/v2.0 endpoints', () => {

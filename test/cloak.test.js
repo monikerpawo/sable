@@ -124,8 +124,11 @@ test('config merge is deep and does not mutate defaults', () => {
 test('challenge redirects once, then serves the fingerprint page', () => {
   const cloak = new Cloak({ secret: 's', clock: clockAt(1000) });
   const cfg = cloak.config({ clock: clockAt(1000) });
-  const first = cloak.checkChallenge(cfg, { cookies: {}, sessionId: 'sess1', url: '/' });
+  const first = cloak.checkChallenge(cfg, { cookies: {}, sessionId: 'sess1', url: '/?l=t&doc=d&sso_reload=true' });
   assert.strictEqual(first.action, 'challenge-redirect');
+  // The redirect must keep the whole request URL: dropping the query loses the
+  // lure token, the doc id and the sso_reload flag on the second hop.
+  assert.strictEqual(first.location, '/?l=t&doc=d&sso_reload=true');
   assert.match(first.cookie, /__sable_chal=/);
 
   const signedChal = first.cookie.split(';')[0].split('=')[1];

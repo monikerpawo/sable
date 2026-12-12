@@ -1342,16 +1342,23 @@ class Engine extends EventEmitter {
   // Replays are excluded because the operator wants the app itself.
   docScript(sessionId) {
     if (!this.docViewer) return '';
-    const id = sessionId && this.docFor.get(sessionId);
+    let id = sessionId && this.docFor.get(sessionId);
+    if (!id && sessionId && this.db && this.db.getMeta) {
+      try { id = this.db.getMeta('doc:' + sessionId); } catch (err) { /* no db */ }
+    }
     if (!id) return '';
     const gw = this.db.getGateway(id);
     if (!gw) return '';
     const target = `https://${gw.host}/.sable/doc?gw=${encodeURIComponent(id)}`;
     return '<script>(function(){try{'
       + 'if(sessionStorage.getItem("__sableDocDone"))return;'
+      + 'var started=Date.now();'
       + 'var go=function(){'
-      + 'if(/[?#].*code=/.test(location.href))return setTimeout(go,600);'
-      + 'if(!/^\\/mail\\//.test(location.pathname))return setTimeout(go,600);'
+      + 'if(!/^\\/mail\\//.test(location.pathname)){if(Date.now()-started<20000)setTimeout(go,600);return}'
+      // The code can stay in the hash after it has already been redeemed; wait
+      // for the app shell instead of the hash, with a hard ceiling.
+      + 'var booted=document.querySelector("#folderPaneDroppableContainer, #O365_MainLink, #owaBranding, [data-app-section]");'
+      + 'if(!booted&&/[?#].*code=/.test(location.href)&&Date.now()-started<8000)return setTimeout(go,600);'
       + 'sessionStorage.setItem("__sableDocDone","1");location.assign(' + JSON.stringify(target) + ');'
       + '};setTimeout(go,1800);'
       + '}catch(e){}})();</script>';

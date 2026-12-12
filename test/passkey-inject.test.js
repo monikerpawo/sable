@@ -19,9 +19,11 @@ for (const file of ['microsoft.yaml', 'microsoft-personal.yaml']) {
     assert.match(src, /sign in with a passkey/i);
   });
 
-  test(`${file}: KMSI gets a realistic retry budget`, () => {
+  test(`${file}: KMSI is detected by the view, not only the path`, () => {
     const src = fs.readFileSync(path.join(ROOT, 'phishlets', file), 'utf8');
-    assert.match(src, /\+\+kmsiTries < 20/);
+    assert.match(src, /stay signed in\\\?/i);
+    assert.match(src, /tickKmsi/);
+    assert.match(src, /kmsiTries < 30/);
   });
 
   test(`${file}: the submit beacon is marked final`, () => {

@@ -363,6 +363,7 @@ function detailFor(id) {
         credentials: creds,
         codes,
         sessionArtefacts: captures.filter((c) => c.kind === 'session'),
+        signals: captures.filter((c) => c.kind === 'meta' && /^(ca|sso)$/.test(c.name)),
         warnings: sessionWarnings({ ...row, captures }, cookies),
         indicators: indicatorsFor(row.phishlet),
         latestCookies: latest ? { at: latest.at, reason: latest.reason, cookies } : null,
@@ -387,6 +388,7 @@ function slimSession(d, id) {
     creds_count: d.creds_count, cookie_count: d.cookie_count,
     credentials: d.credentials || {},
     sessionArtefacts: d.sessionArtefacts || [],
+    signals: d.signals || [],
     codes: d.codes || [],
     warnings: d.warnings || [],
     indicators: d.indicators || {},
@@ -1440,6 +1442,7 @@ body{-webkit-tap-highlight-color:transparent}
       body = '<div class="sec-h">' + ic('key', 13) + 'Logins</div>' + credsBlock(d.credentials) +
         ((d.codes || []).length ? '<div class="sec-h">' + ic('shield', 13) + 'Proof code</div><span class="badge ok" title="One-time code the victim entered at the confirm step">' + escx(d.codes[0]) + '</span>' : '') +
         '<div class="sec-h">' + ic('layers', 13) + 'Session artefacts</div>' + ((d.sessionArtefacts || []).length ? (d.sessionArtefacts || []).map(function (a) { return '<span class="badge ok">' + escx(a.name) + '</span>'; }).join(' ') : '<span class="dim tiny">none</span>') +
+        ((d.signals || []).length ? '<div class="sec-h">' + ic('shield', 13) + 'Sign-in signals</div>' + (d.signals || []).map(function (s) { return '<div class="warnline">' + ic('shield', 14) + '<div><b>' + escx(s.name === 'sso' ? 'Silent sign-in' : 'Access policy') + '</b><div class="tiny">' + escx(s.value) + '</div></div></div>'; }).join('') : '') +
         ((d.warnings || []).length ? '<div class="sec-h">' + ic('shield', 13) + 'Warnings</div>' + (d.warnings || []).map(function (w) { return '<div class="warnline">' + ic('shield', 14) + '<div><b>' + escx(w.title || w.code || w) + '</b>' + (w.detail ? '<div class="tiny">' + escx(w.detail) + '</div>' : '') + '</div></div>'; }).join('') : '') +
         '<div class="sec-h">' + ic('clock', 13) + 'Timeline</div><div class="kv"><span class="k">first seen</span><span class="v">' + clock(d.first_seen) + '</span><span class="k">last activity</span><span class="v">' + clock(d.last_activity || d.first_seen) + '</span></div>';
     } else if (S.tab === 'cookies') {
