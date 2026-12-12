@@ -26,6 +26,13 @@ contextBridge.exposeInMainWorld('api', {
     revoke: (token) => ipcRenderer.invoke('lures:revoke', token)
   },
 
+  gateways: {
+    list: () => ipcRenderer.invoke('gateways:list'),
+    update: (id, patch) => ipcRenderer.invoke('gateways:update', { id, patch }),
+    adopt: (id) => ipcRenderer.invoke('gateways:adopt', id),
+    preview: (id, html) => ipcRenderer.invoke('gateways:preview', { id, html })
+  },
+
   burn: {
     status: () => ipcRenderer.invoke('burn:status'),
     start: (opts) => ipcRenderer.invoke('burn:start', opts),

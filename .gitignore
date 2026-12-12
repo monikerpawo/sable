@@ -8,3 +8,5 @@ logs/
 .tmp/
 .tmp-*
 native/
+scripts/*-data/*.sqlite-shm
+scripts/*-data/*.sqlite-wal

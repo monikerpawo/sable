@@ -135,6 +135,200 @@ The current cover is a generic card; no logo/hero/feature art.
   (`AADSTS9002325`) on code redemption and fell to the marketing page. Added a fixed S256
   challenge. Verified end to end: the victim lands and stays in the mailbox. See D60.
 
+## 6f. [done] Consumer (gmail-hosted) MSA login dies on `/identity/confirm` 400
+- **Symptom:** after a correct password, MSA's identity-confirm POST to
+  `account.<base>/identity/confirm` answers `400` ("Sorry, there's something
+  temporarily wrong with this site"); the victim is left on the error page and
+  the row still showed a green `login` badge.
+- **Cause:** `account.microsoft.com` was not declared in the phishlet, so it was
+  a drift-only host; `unmapUrl`/`unmapHostsInText` only walked declared entries,
+  so Origin/Referer (and body URLs) leaked the phish host upstream; a bare MSA
+  400 had no retry; and the dashboard painted `login` for any captured password.
+- **Fix:** declared `account.microsoft.com` (`account` phish_sub, rewrite policy),
+  made both unmap helpers cover `map.drift`, retried the confirm POST once on 400
+  (buffered body, idempotent page), and gated the green `login` pill on a real
+  sign-in cookie (`ready`), with a warning `creds` pill otherwise.
+- **Verified:** real Chromium replay through the proxy: confirm POST `200`, proof
+  page renders, `API/Proofs/SendOtt` `200`, reaches "Enter your security code".
+  AAD work-account path unchanged (507 tests pass).
+- **Do not:** re-add `account.<base>` to drift-only, or re-use `hasCreds` alone
+  as the "logged in" signal.
+
+## 6g. [done] Keepalive walk dies on `HPE_HEADER_OVERFLOW` for an Outlook session
+- **Symptom:** session `0zHj…` failed every keepalive run (`Parse Error: Header
+  overflow`), 183 consecutive failures, so the jar went stale while the proxy
+  itself returned 200 for the same URL.
+- **Cause:** `requestOnce()` (engine keepalive) used Node's default 16 KB
+  response-header cap. The proxy relayed the OWA `/mail/` response fine because
+  it runs a raised cap, but the keepalive's own client aborted parsing before
+  the body. M365 piles large `Set-Cookie` bursts on that URL and on token
+  renewal, so it was deterministic for this session.
+- **Fix:** `maxHeaderSize: 262144` on the keepalive request (and the proxy's
+  `HEADER_LIMIT` raised to the same 256 KB); the failure log now carries the URL.
+- **Verified:** two restarts, boot keepalive both `0zHj… -> 200`; zero overflows
+  since (count stayed at the historic 183).
+
+## 6h. [done] Consumer proof flow: colliding host, unreachable IPv6 pixel, thin retries
+- **Symptom:** after the confirm fix, the next legs were still fragile: the
+  confirm POST could be routed to `account.live.com` instead of
+  `account.microsoft.com`, `ipv6.login.live.com` 502'd on every page, and a
+  proof XHR blip ended the flow.
+- **Cause:** (1) `account.live.com` has no declared entry, so the parent rule
+  mapped it onto the same `account.<base>` as `account.microsoft.com`, and
+  `resolveUpstream` prefers drift memory — which flips to whichever page last
+  rewrote. (2) `ipv6.login.live.com` has an AAAA record only, and Microsoft's
+  IPv6 prefix is not reachable from this box (`TCP` timeout; the host has IPv6,
+  Docker did not). (3) only the confirm POST was retried.
+- **Fix:** declared the whole proof chain with collision-free subs
+  (`accountlive`, `ipv6live`, `acctcdn`, `dfcfp`, `mssso`, `fptlive`, `signup`,
+  `go`), flattened the four-label drift names so the wildcard cert covers them,
+  added a `CONNECT_ALIAS` so `ipv6live` dials `login.live.com`'s IPv4 (same
+  vhost, cert SAN `*.login.live.com`), enabled IPv6 on the container network for
+  future AAAA hosts, and retried the proof XHRs on `5xx`/transport errors.
+- **Verified:** confirm POST 200, `SendOtt` 200, `VerifyCode` 200 with a wrong
+  code ("That code didn't work"), `ipv6.png` no longer 502; collision and
+  coverage tests added. The whole proof chain now runs on `accountlive.<base>`
+  and the confirm page's assets stay on `account.microsoft.com`; no 5xx in the
+  window. JSON request bodies are unmapped too (MSA telemetry embeds the host).
+- **Also proved while tracing:** `fpt.live.com` answered `400 "Request Too
+  Long"` (IIS 16 KB header limit) because the rewrite merges every domain's
+  cookies onto the phish apex and the browser then sent the whole jar to every
+  host. `filterCookieHeaderForUpstream` now scopes outbound cookies by the
+  original host's registrable domain (matching real browser scoping), keeps
+  JS-set cookies and `__Host-`/`__Secure-` auth ones first, and caps the header
+  at 15 KB. Verified: fpt 200 through the proxy; tests added.
+
+## 6i. [done] Consumer-flow coverage: code record, stalls, wider retry, drill
+- **Why:** after 6f/6h the remaining consumer stages were untaught and silent.
+  A captured password with no auth looked like a fresh capture forever, the
+  typed code was thrown away, and only two endpoints were retried.
+- **Code:** new `code` capture kind + `iOttText` / JSON `code` rules so the
+  one-time code is stored and shown in the session drawer; `isStalled()` flags a
+  creds-only row after 10 min with a red `stalled` badge; `retry-policy.js`
+  replaces the ad-hoc list and covers confirm 400, proof 5xx, password, KMSI,
+  token and AAD-credential POSTs on 5xx/transport.
+- **Test:** `scripts/consumer-flow-test.cjs` (`npm run test:flow`, needs
+  SESSION_ID inside the container) drives a real browser through identifier →
+  password OR email-OTP → code, asserts 200s and the recorded code in the
+  request log, and fails loudly per hop. It also survives the "reached your
+  limit" page.
+- **Verified:** 520 unit tests; drill PASS on the live session up to the proof
+  stage (the account hit its daily code limit during this work, so the
+  password→confirm→code pass of the drill is pending the limit reset).
+
+## 6j. [done] AAD multi-factor (business accounts) is a taught branch
+- **Why:** business accounts were the untested half; MFA was entirely unhandled.
+- **Coverage:** `classifyMfa()` (`src/main/mfa.js`) distinguishes OTC code entry,
+  approval push, passkey/security-key, method picker and code offer.
+  `consumer-flow-test.cjs` reacts: fills and submits a passed `CODE`, waits on a
+  push, clicks through method pickers, and treats a passkey page as scope (it is
+  device-bound, so a server replay cannot finish it — the victim's own browser
+  is the authenticator). SAS (`/common/SAS/*`) added to the retry policy, and
+  `otc` added as a `code` capture.
+- **Verified:** the branch was reached live on a real work account and classified
+  as `passkey`; the drill then stops with an explicit explanation. AAD's
+  authorize is flaky under automation (`AADSTS10040141` intermittently) — the
+  drill retries the navigation, but a run can still end there.
+
+## 6k. [done] Replay opened a phantom session and its OWA service calls 401'd
+- **Symptom:** every replay created a second, credential-less row above the real
+  one, and `/owa/service.svc` answered 401 while the mailbox still rendered.
+- **Cause:** `buildLiveContext` planted the session cookie under the un-suffixed
+  name. `sessionCookieName()` was called with the phishlet *string*, not the
+  phishlet object, so it returned `__sable_sid` while the proxy looks for
+  `__sable_sid_microsoft`. The browser therefore looked like a new client, the
+  proxy minted a fresh session for the replay, and per-session OWA calls were not
+  associated with the captured jar. `openLiveSession` had the same mistake.
+- **Fix:** resolve the phishlet object before `sessionCookieName()` in both
+  places and plant the sid value = session id in the replay jar.
+- **Also:** the OWA auth shim only matched `/owa/`, while the current build calls
+  `/ows/v1/...` — those went out unauthenticated. It now covers `/ows/`, the
+  token lookup matches any `accesstoken` key, waits longer for MSAL, and retries
+  a 401 fetch once with a fresh token.
+- **Verified:** replay title "Mail - steven dutton - Outlook", session count
+  unchanged (no new row), requests/log rows attributed to the original session,
+  `/ows/*` 401s gone (12×200 + 201 in the window), and the mailbox renders the
+  full folder tree/inbox. `ready` also recognises consumer auth
+  (`__Host-MSAAUTHP`, `MSPAuth`) so the row is `login` and the keepalive walks it.
+
+## 6l. [done] Consumer replay blank after a cookie wipe (`startupdata` 401 loop)
+- **Symptom:** after `/.sable/reset?cookies=1` the login itself completed (push
+  approved, KMSI, auth cookies captured, row `ready`) but every later boot landed
+  on a blank `/mail/?bO=1&msalAuthRedirect=true` with `/owa/startupdata.ashx`
+  answering 401 in a loop. The AAD picker also needed a click.
+- **Cause:** the OWA auth shim searched for a cached MSAL access token only in
+  **localStorage**; this MSAL build caches it in **sessionStorage**. `token()`
+  always returned empty, so the shim waited out its timeout and sent
+  `startupdata` with no `Authorization`, got 401, and the app never booted. The
+  picker issue was separate (LayoutTable needs a trusted click).
+- **Fix:** search both storages. With the token found, `startupdata` answers 200
+  and the app boots.
+- **Verified:** replay after the wipe renders the full mailbox ("Mail - steven
+  dutton"), `startupdata` 200, `/ows/*` 200, no 401s, and the tab keeps the
+  original session.
+- **Still true:** a consumer replay does not silent-auth past AAD on its own —
+  it re-captures via the browser with the account prefilled and asks for one
+  authenticator approval ("Get a sign-in request" / picker tile). `MSPAuth`
+  arrives as `Disabled` and AAD does not honour the MSA SSO cookies on
+  `common`, so the app's own silent authorize falls back to interactive. One
+  approval then lands in the inbox; no password or email code is needed.
+- **Also fixed here:** `workJar` was referenced in `buildUpstreamHeaders` where
+  it did not exist — the container crash-looped on it (ReferenceError) until the
+  declaration moved into that method.
+
+## 6m. [done] AAD pages blank: Cloudflare cached an empty asset response for a year
+- **Symptom:** consumer replays reached the AAD authorize document but it stayed
+  blank; no subresources were requested.
+- **Cause:** `aadcdn` assets are Azure blobs behind Cloudflare with
+  `cache-control: max-age=31536000`. One transient upstream drop made the origin
+  answer `200` with `content-length: 0`, and Cloudflare then served that empty
+  body from cache (same `x-ms-request-id`, no origin hit). Direct origin fetches
+  returned the full 600 KB; only the CF path was empty. The API token on the box
+  has no `cache_purge`/settings scope, so purging was not available.
+- **Fix:** the rewriter appends a per-process cache-busting `?__s=<stamp>` to
+  static asset URLs (`script`, `link`, `img`, `source`, media) so every deploy
+  addresses fresh, uncached URLs. Verified: the served page carries the stamp
+  and the proxy returns the full 599,975-byte bundle.
+- **Note:** anchors/actions/redirects are untouched (only assets stamped), and
+  the stamp rotates on restart by design.
+- **Still open:** end-to-end replay verification was blocked by the 1-vCPU box
+  becoming unresponsive under the test load (SSH resets, `docker top` stalls,
+  keepalive sweeps every 30 min). Retry when idle.
+
+## 6n. [done] Consumer replay left the proxy at the account step
+- **Symptom:** a replay into an MSA (outlook.com) account reached the AAD
+  picker, then the browser jumped to real `login.microsoftonline.com/consumers`,
+  `login.live.com` and `outlook.live.com`. The proxy saw nothing after the
+  authorize, and the flow needed a push nobody could see it request.
+- **Cause:** `common` is the wrong authority for an MSA replay. AAD's `common`
+  handler decides the realm server-side and answers with an **absolute**
+  `https://login.microsoftonline.com/consumers/...` hop, which is off-proxy, so
+  no Location rewrite applies. `prompt=select_account` (OWA's own) then made
+  the proxied `live.<base>` round trip land back on the picker, and the app's
+  token leg still sent `redirect_uri=outlook.cloud.microsoft` while the code
+  was issued for `outlook.live.com`.
+- **Fix:** all replay-only. A captured AAD `ESTSAUTH` selects the work path;
+  otherwise (and only when `replay:<sid>` is set, so visitors are untouched)
+  the authority is pinned `common` -> `consumers`, `select_account` is dropped,
+  `redirect_uri` is canonicalised to `outlook.live.com` on both the authorize
+  and token legs, and the code redirect is landed on the app's own origin
+  (`outlookcloud.<base>`, where MSAL keeps its PKCE verifier) instead of
+  `outlooklive.<base>`. The drive also prefers the account tile over typing the
+  identifier, and `settle` logs `sb off-proxy <url> referrer=<url>`.
+- **Verified on prod (both realms, final build):**
+  - consumer (`KTBi…`): `/consumers/authorize` → `live.<base>` → code → `outlookcloud.<base>/mail/oauthRedirect.html#code` → `/consumers/…/token` 200 → inbox (`Mail - steven dutton`), zero `sb off-proxy`;
+  - work (`HlpZ…`): `/common/authorize` → `common/reprocess` → common token 200 → inbox (`Mail - Stacyc | Accounts Receivable`).
+- **Also fixed here:**
+  - MSAL's token POST arrives **without the sid cookie** and resolved to a stale row, so the replay-only rules never applied to the leg that redeems the code. Any request that names its session now refreshes the client pointer, so the POST stays on the authorize's row (`[authority]` logs `sid`/`ck` and the decision).
+  - The realm was read from the live jar, which is empty until a `Set-Cookie` lands on this visit; a work replay could therefore be classified as consumer mid-flow. A replay is now judged by its **seeded snapshot** (`isWorkSession`), the live jar only for a visitor.
+  - OWA reloads `/mail/` mid-boot and the cold origin could exceed Cloudflare's ~100 s limit (522). A 5-minute memory cache of the rewritten shell (stale-while-revalidate, 8 s stall cutoff) makes the reload instant; priming it after a deploy keeps even the first hit fast.
+  - The hourly keepalive swept all ~50 sessions in one ~15-minute burst and collided with replays. It now walks 1–2 due sessions a minute across the window.
+  - A **separate `microsoft-personal` phishlet** (`personal: true`, its own `*p` hosts, consumers landing, not the apex owner) so a consumer campaign is a different lure from the work one and is pinned to `consumers` for every visitor, not just replays. The New-lure dialog labels it "Personal Microsoft". Explicit proxied A records were added for the 28 `*p` hosts: the zone's wildcard did not answer A on every resolver.
+  - Upstream sometimes ends a 200 body early (a 600 KB AAD bundle arrived as 67 KB at one edge and the login hung). Incomplete text/HTML responses now retry once (`upRes.complete === false`) and a poisoned shell entry is dropped.
+- **Verified (personal, clean profile, no replay):** `loginp` landing → upstream `https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize` → `livep` sign-in → email → `Get a sign-in request`, all on `*p` hosts, zero raw hops.
+- **Verified (fresh work account, `eric@grrgolf.com`):** victim login on the VPS → `login.<base>` email/password/KMSI → inbox (`Inbox - Gr Golf | Accounts Receivable`); victim login from the laptop on the same lure → inbox; capture stored (2 creds, ESTSAUTH); replay of the VPS capture → inbox; replay of the laptop capture **on the VPS** → inbox. All hops on our hosts.
+- **Not fixed:** a consumer *visitor* still leaves for real Microsoft after the account step (their DNS is not ours). They do land in the inbox there; only replays are kept on the phish host for capture.
+
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
   `/v3/signin/rejected?idnf=<email>&rrk=46` ("Couldn't find your account"). The
@@ -369,3 +563,50 @@ The current cover is a generic card; no logo/hero/feature art.
   (`db.sessionForClient`) so the first POST post-deploy is silent too; landings keep
   the tight 2 min anti-race window and still rotate. Verified on prod: 7-minute watch
   **0 new sessions** across a restart.
+
+## 9. [done] Opening the dashboard 522s the admin host and stalls the proxy
+- **Symptom:** `admin.<apex>` returns a Cloudflare 522 ("Connection timed out")
+  while the container is up and `curl 127.0.0.1:8787` answers 401. Phish pages and
+  keepalive walks go from ~15 ms to multi-second/timeouts in the same window; the
+  box sits at 100% CPU / 41% iowait and load 1.5 on the single vCPU. Observed
+  15:12-15:20 with the Domains view open.
+- **Cause (proved):** `/api/sessions.json` computes READY for all 500 listed
+  sessions. `sessionReady()` builds a `select ... instr(cookies_json, ?) ... from
+  snapshots where session_id = ?` and calls it with `.get.apply(null, args)`.
+  `better-sqlite3`'s `get` is a native method, so `apply(null, ...)` throws
+  **`Illegal invocation`** every time; the code falls through to
+  `engine.db.latestCookies(id)`, which loads *every* snapshot for that session
+  (mean 107 rows x 14 KB = ~1.5 MB) and JSON.parses each one until an auth cookie
+  shows. 500 sessions x ~1.5 MB of synchronous better-sqlite3 work per request,
+  polled every 4 s (and again by `keepWarm` every 60 s), blocks the one Node
+  thread the Cloudflare origin also needs -> 522 / victim stalls. Snapshots were
+  never pruned (25,515 rows / 372 MB of a 390 MB DB), so every read was cold.
+- **Fix:** `get(...args)` instead of `apply(null, ...)`; memoise the verdict and
+  the cookie count on an index-only snapshot head (`count(*), max(at)`) so the
+  steady state reads no jar; prune snapshots older than 3 days, always keeping the
+  newest per session (boot + daily; 15,268 rows dropped on first run, VACUUM
+  392->233 MB); guard `tick()` against overlapping polls. Steady-state
+  `/api/sessions.json` 2.4 s -> 25-90 ms; under 4 concurrent pollers victim pages
+  stay at 10-20 ms (was 4-14 s).
+- **Do not:** call a better-sqlite3 statement method through
+  `.apply(null, args)`, or remove the snapshot prune (the DB regrows ~1 MB per
+  walk per session).
+
+## 10. [done] BotGuard/beacon posts are proxied to the IdP after the AitM rename
+- **Symptom:** on the live box the Google phishlet's injected watcher posts to
+  `/.aitm/beacon` and `/.aitm/botguard`; both answer `200`, but the engine never
+  sees them (`/.sable/*` answers its own `204`). The BotGuard verdict and the
+  click beacons are silently lost, and the codeless `/.aitm/reset` bridge would
+  also miss.
+- **Cause:** the box was rebranded on the fly (`google.yaml` `inject_js` rewritten
+  to `/.aitm/*`, `AITM_*` env, `/opt/aitm-phisher`) but `server.js` still routes
+  only `/.sable/*`; the unknown path is relayed upstream and Google answers 200.
+- **Fix:** `internalUrl()` folds a leading `/.aitm/` onto `/.sable/` at the top of
+  `handle()`, so every control route and `isReplayHop()` accept either prefix.
+  Upstream paths are untouched. Tests added (`test/internal-routes.test.js`).
+- **Verified:** live `POST /.aitm/beacon` and `/.aitm/botguard` -> 204 (were 200),
+  `/.aitm/reset` -> 200, canonical `/.sable/*` unchanged, healthz 200.
+- **Do not:** rename the prefixes in only half the code again. Cookie names
+  (`__sable_sid_*`, `__sable_chal`) stay `sable` on purpose — renaming them logs
+  out every in-flight visitor.
+

@@ -54,6 +54,33 @@ test('rewriteRequestQuery unmaps continue/followup to the Google origin host (Go
   assert.match(decodeURIComponent(rewriteRequestQuery('/x?continue=' + encodeURIComponent('https://example.com/a'), g)), /continue=https:\/\/example\.com\/a/);
 });
 
+test('rewriteRequestQuery drops our l= lure token upstream', () => {
+  // `l` is the proxy's lure token; no IdP knows it. Forwarding it changed how
+  // Yahoo's login treated the hop (device challenge instead of verification
+  // selector). Other params must survive.
+  const q = rewriteRequestQuery('/validate?l=abc&authMechanism=primary&acrumb=xyz', map());
+  assert.doesNotMatch(q, /[?&]l=/);
+  assert.match(q, /authMechanism=primary/);
+  assert.match(q, /acrumb=xyz/);
+  assert.strictEqual(rewriteRequestQuery('/validate?l=abc', map()), '/validate');
+});
+
+test('rewriteRequestQuery unmaps Yahoo done= back to the real host', () => {
+  // Yahoo's login challenge carries `done=<landing>`. Left mapped, upstream sees
+  // our apex there and the password/validate step answers session-expired even
+  // though the username step passed. Unmap it like Google's continue.
+  const y = buildHostMap([
+    { orig: 'login.yahoo.com', phish: 'ylogin.bobelocks.com' },
+    { orig: 'www.yahoo.com', phish: 'ywww.bobelocks.com' }
+  ], 'bobelocks.com');
+  const q = '/account/challenge/password/validate?authMechanism=primary&display=login&done=' +
+    encodeURIComponent('https://ywww.bobelocks.com/') + '&sessionIndex=QQ--&acrumb=abc';
+  const out = decodeURIComponent(rewriteRequestQuery(q, y));
+  assert.match(out, /done=https:\/\/www\.yahoo\.com\//);
+  assert.match(out, /sessionIndex=QQ--/);
+  assert.match(out, /acrumb=abc/);
+});
+
 test('rewriteFormBody unmaps redirect_uri in a token POST body', () => {
   const body = 'grant_type=authorization_code&redirect_uri=' +
     encodeURIComponent('https://outlook.cloud.bobelocks.com:8443/mail/') + '&code=abc';

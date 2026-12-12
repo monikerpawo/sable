@@ -55,8 +55,8 @@ async function booted(fetchImpl) {
 
 test('keepalive walks the app with the jar and carries upstream cookies forward', async () => {
   const calls = [];
-  const { engine, sid } = await booted(async (url, { cookie }) => {
-    calls.push({ url, cookie });
+  const { engine, sid } = await booted(async (url, { cookie, headers }) => {
+    calls.push({ url, cookie, headers });
     if (calls.length === 1) {
       return { status: 302, headers: { location: '/authorize' }, setCookie: ['ESTSAUTH=fresh; Path=/; Secure; HttpOnly'] };
     }
@@ -68,6 +68,10 @@ test('keepalive walks the app with the jar and carries upstream cookies forward'
     assert.strictEqual(calls.length, 2, 'the redirect is followed once');
     // The proxy finds the session by this cookie; a capture does not always carry it.
     assert.match(calls[0].cookie, /__sable_sid_microsoft=s-keepalive/);
+    // Marked on EVERY hop: sessionFrom must not rotate a keepalive walk (that
+    // minted a new session per refresh and refreshed nothing).
+    assert.strictEqual(calls[0].headers['x-sable-keepalive'], '1');
+    assert.strictEqual(calls[1].headers['x-sable-keepalive'], '1');
     assert.match(calls[0].cookie, /ESTSAUTH=old/);
     // The renewed value from the first hop is what the second hop sends.
     assert.match(calls[1].cookie, /ESTSAUTH=fresh/);

@@ -26,6 +26,7 @@
     <button class="tab" data-tab="devicecode" role="tab">Device code</button>
     <button class="tab" data-tab="phishlets" role="tab">Phishlets</button>
     <button class="tab" data-tab="lures" role="tab">Lures</button>
+    <button class="tab" data-tab="gateways" role="tab">Gateways</button>
     <button class="tab" data-tab="burn" role="tab">Burn</button>
     <button class="tab" data-tab="log" role="tab">Request log</button>
   </nav>
@@ -117,6 +118,9 @@
           <label>Label
             <input id="lure-label" placeholder="q4-invoice-campaign" />
           </label>
+          <label>Pre-fill address <span class="muted">(optional)</span>
+            <input id="lure-email" type="email" placeholder="victim@example.com" autocomplete="off" />
+          </label>
           <div class="row">
             <label>Max uses
               <input id="lure-uses" type="number" min="0" value="0" />
@@ -138,6 +142,19 @@
             <tbody></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- Gateways ------------------------------------------------------- -->
+    <section class="pane" id="pane-gateways">
+      <div class="card wide">
+        <h2>Gateway pages</h2>
+        <p class="hint">
+          The words on each hand-off page. Changes apply on the next visit — including to
+          links already sent. Fields come from the page's own wording; use <em>Make editable</em>
+          on a page that has none yet.
+        </p>
+        <div id="gateway-list"></div>
       </div>
     </section>
 

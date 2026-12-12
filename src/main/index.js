@@ -141,6 +141,10 @@ function registerIpc() {
   ipcMain.handle('lures:list', () => (engine ? engine.listLures() : []));
   ipcMain.handle('lures:create', (_e, spec) => engine.createLure(spec));
   ipcMain.handle('lures:revoke', (_e, token) => engine.revokeLure(token));
+  ipcMain.handle('gateways:list', () => (engine ? engine.listGateways() : []));
+  ipcMain.handle('gateways:update', (_e, { id, patch }) => engine.updateGateway(id, patch));
+  ipcMain.handle('gateways:adopt', (_e, id) => engine.adoptGatewayFields(id));
+  ipcMain.handle('gateways:preview', (_e, { id, html }) => engine.previewGateway(id, html));
   ipcMain.handle('burn:status', () => (engine ? engine.burnReport() : { active: false }));
   ipcMain.handle('burn:start', (_e, opts) => engine.burn(opts || {}));
   ipcMain.handle('burn:end', () => engine.endBurn());

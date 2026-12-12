@@ -120,6 +120,25 @@ test('a copied link keeps its longer window even when the store default is short
   await store.stop();
 });
 
+test('a replay clears the stale proxy session cookie before planting', async () => {
+  const now = Date.UTC(2026, 0, 2, 3, 4, 5);
+  const store = new LiveSessionStore({ clock: () => now, persistMs: 12 * 3600e3 });
+  await store.start();
+  const token = store.register({
+    cookies: [{ name: 'ESTSAUTH', value: 'v', domain: 'sable.test', path: '/', secure: true }],
+    targetUrl: 'https://login.sable.test/',
+    sidName: '__sable_sid_microsoft',
+    sidDomain: 'sable.test'
+  });
+  const res = await get(store.url(token));
+  const sidClear = res.setCookie.find((c) => c.startsWith('__sable_sid_microsoft='));
+  assert.ok(sidClear, 'the replay clears the proxy session cookie');
+  assert.match(sidClear, /Max-Age=0/);
+  assert.match(sidClear, /Domain=sable\.test/);
+  assert.ok(res.setCookie.some((c) => c.startsWith('ESTSAUTH=v') && /Domain=sable\.test/i.test(c)), 'planted cookie still set');
+  await store.stop();
+});
+
 // A long-lived lab accumulates a fat cookie jar and the browser sends all of it
 // to the injector too; the 16 KB default made the one-shot link itself 431.
 test('a fat cookie header does not 431 the injector', async () => {

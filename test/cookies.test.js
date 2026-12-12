@@ -10,7 +10,10 @@ const {
   rewriteSetCookieList,
   parseCookieHeader,
   serialiseCookieHeader,
-  isDomainOf
+  isDomainOf,
+  filterCookieHeaderForUpstream,
+  registrableDomain,
+  CookieJar
 } = require('../src/main/proxy/cookies');
 
 const OPTS = {
@@ -185,6 +188,35 @@ test('garbage Set-Cookie returns null rather than throwing', () => {
   assert.strictEqual(rewriteSetCookie(undefined, OPTS), null);
 });
 
+test('host_cookie_scope (opt-in): origin-host Domain stays on the phish host', () => {
+  const opts = {
+    baseDomain: 'sable.test',
+    phishHost: 'ylogin.sable.test',
+    origHost: 'login.yahoo.com',
+    origDomains: ['yahoo.com']
+  };
+  const live = 'AS=v=1&s=abc; Domain=login.yahoo.com; Path=/; Secure; HttpOnly';
+  const cleaner = 'AS=COOKIECLEANER; Expires=Sat, 22-Nov-1980 20:00:00 GMT; Domain=.yahoo.com; Path=/';
+
+  // default (flag off): old apex-collapsing behaviour, Microsoft unchanged
+  assert.strictEqual(attrsOf(rewriteSetCookie(live, opts)).domain, 'sable.test');
+
+  // opted in: narrow host cookie kept on the phish host, cleaner still apex
+  assert.strictEqual(attrsOf(rewriteSetCookie(live, { ...opts, hostCookieScope: true })).domain, 'ylogin.sable.test');
+  assert.strictEqual(attrsOf(rewriteSetCookie(cleaner, { ...opts, hostCookieScope: true })).domain, 'sable.test');
+
+  // Microsoft (flag off) keeps a host-scoped Domain on the apex, exactly as before
+  assert.strictEqual(
+    attrsOf(rewriteSetCookie('esctx=a; Domain=.login.microsoftonline.com; Path=/', {
+      baseDomain: 'sable.test',
+      phishHost: 'login.sable.test',
+      origHost: 'login.microsoftonline.com',
+      origDomains: ['microsoftonline.com']
+    })).domain,
+    'sable.test'
+  );
+});
+
 // --- jar-side helpers ------------------------------------------------------
 
 test('parseCookieHeader / serialiseCookieHeader round-trip', () => {
@@ -202,4 +234,50 @@ test('isDomainOf is suffix-safe', () => {
   assert.strictEqual(isDomainOf('example.com', 'example.com'), true);
   assert.strictEqual(isDomainOf('badexample.com', 'example.com'), false);
   assert.strictEqual(isDomainOf('.example.com', 'example.com'), true);
+});
+
+test('outbound cookies are scoped to the upstream registrable domain', () => {
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
+  jar.store('ESTSAUTH=aaa; Domain=live.com; Path=/', meta('login.live.com'));
+  jar.store('buid=bbb; Domain=live.com; Path=/', meta('login.live.com'));
+  jar.store('esctx=ccc; Domain=microsoftonline.com; Path=/', meta('login.microsoftonline.com'));
+  jar.store('__Host-MSAAUTH=ddd; Path=/', meta('login.live.com'));
+  jar.store('MUID=eee; Domain=microsoft.com; Path=/', meta('account.microsoft.com'));
+  const header = '__sable_sid_microsoft=s1; ESTSAUTH=aaa; buid=bbb; esctx=ccc; __Host-MSAAUTH=ddd; MUID=eee; jsset=zzz';
+  assert.strictEqual(registrableDomain('ipv6.login.live.com'), 'live.com');
+  const forFpt = filterCookieHeaderForUpstream(header, jar, 'fpt.live.com');
+  assert.match(forFpt, /ESTSAUTH=aaa/);
+  assert.match(forFpt, /buid=bbb/);
+  assert.doesNotMatch(forFpt, /esctx=ccc/);
+  assert.doesNotMatch(forFpt, /MUID=eee/);
+  // JS-set cookies the jar does not know stay.
+  assert.match(forFpt, /jsset=zzz/);
+  // Host-only cookie follows its exact host.
+  const forLive = filterCookieHeaderForUpstream(header, jar, 'login.live.com');
+  assert.match(forLive, /__Host-MSAAUTH=ddd/);
+  assert.doesNotMatch(filterCookieHeaderForUpstream(header, jar, 'account.microsoft.com'), /__Host-MSAAUTH=ddd/);
+});
+
+test('the outbound cookie header is size-capped, auth cookies first', () => {
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
+  const parts = ['ESTSAUTHPERSISTENT=big; Domain=live.com'];
+  jar.store('ESTSAUTHPERSISTENT=big; Domain=live.com', meta('login.live.com'));
+  for (let i = 0; i < 40; i++) {
+    jar.store(`pad${i}=${'x'.repeat(400)}; Domain=live.com`, meta('login.live.com'));
+    parts.push(`pad${i}=${'x'.repeat(400)}`);
+  }
+  const out = filterCookieHeaderForUpstream(parts.join('; '), jar, 'fpt.live.com', 3000);
+  assert.ok(out.length <= 3000, String(out.length));
+  assert.match(out, /ESTSAUTHPERSISTENT=big/);
+});
+
+test('extra domains carry consumer SSO cookies onto an AAD host', () => {
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
+  jar.store('MSPAuth=abc; Domain=live.com; Path=/', meta('login.live.com'));
+  const header = 'MSPAuth=abc';
+  assert.strictEqual(filterCookieHeaderForUpstream(header, jar, 'login.microsoftonline.com'), '');
+  assert.strictEqual(filterCookieHeaderForUpstream(header, jar, 'login.microsoftonline.com', undefined, ['live.com']), 'MSPAuth=abc');
 });

@@ -91,6 +91,26 @@ test('Netscape export marks domain cookies with a leading dot', () => {
   assert.ok(gaps.startsWith('accounts.sable.test\tFALSE\t/\tTRUE\t0\t__Host-GAPS\tabc'));
 });
 
+test('Netscape export keeps a captured Max-Age as a fixed expiry, not a session cookie', () => {
+  const jar = new CookieJar({ clock: () => 0 });
+  jar.store('ESTSAUTH=abc; Path=/; Domain=sable.test; Max-Age=86400', META);
+  const txt = jar.toNetscape();
+  const lines = txt.trim().split('\n').filter((l) => l && !l.startsWith('#'));
+  const line = lines.find((l) => l.includes('ESTSAUTH'));
+  assert.ok(line, 'the ESTSAUTH line is exported');
+  assert.ok(line.startsWith('.sable.test\tTRUE\t/\tFALSE\t86400\tESTSAUTH\tabc'), `expected a fixed expiry of 86400s, got: ${line}`);
+});
+
+test('Netscape export keeps a captured Expires as an absolute epoch-seconds value', () => {
+  const jar = new CookieJar({ clock: () => 0 });
+  jar.store('ESTSAUTH=abc; Path=/; Domain=sable.test; Expires=Wed, 01 Jan 2027 00:00:00 GMT', META);
+  const txt = jar.toNetscape();
+  const lines = txt.trim().split('\n').filter((l) => l && !l.startsWith('#'));
+  const line = lines.find((l) => l.includes('ESTSAUTH'));
+  assert.ok(line, 'the ESTSAUTH line is exported');
+  assert.ok(line.startsWith(`.sable.test\tTRUE\t/\tFALSE\t${Math.floor(Date.parse('Wed, 01 Jan 2027 00:00:00 GMT') / 1000)}\tESTSAUTH\tabc`), `expected the captured Expires (epoch seconds), got: ${line}`);
+});
+
 test('curl export contains every cookie', () => {
   const jar = new CookieJar({ clock: () => 1000 });
   jar.store('A1=abc; Path=/; Domain=yahoo.com', {

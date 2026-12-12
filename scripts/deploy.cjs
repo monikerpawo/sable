@@ -22,9 +22,17 @@ const { spawnSync } = require('child_process');
 const readline = require('readline');
 
 const CF = 'api.cloudflare.com';
-const CREDS_FILE = path.join(os.homedir(), '.sable', 'creds.json');
+// The box (and this dev account) were renamed AitM; keep the old Sable home
+// readable so a deploy script from either generation finds the same creds.
+const CREDS_FILE = path.join(os.homedir(), '.aitm', 'creds.json');
+const LEGACY_CREDS_FILE = path.join(os.homedir(), '.sable', 'creds.json');
 
-function loadCreds() { try { return JSON.parse(fs.readFileSync(CREDS_FILE, 'utf8')); } catch (e) { return {}; } }
+function loadCreds() {
+  for (const f of [CREDS_FILE, LEGACY_CREDS_FILE]) {
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { /* try next */ }
+  }
+  return {};
+}
 function saveCreds(c) {
   fs.mkdirSync(path.dirname(CREDS_FILE), { recursive: true });
   fs.writeFileSync(CREDS_FILE, JSON.stringify(c, null, 2), { mode: 0o600 });
@@ -40,21 +48,24 @@ const DOMAIN = (process.argv[2] || '').trim().toLowerCase().replace(/^https?:\/\
 if (!DOMAIN) { console.error('usage: node scripts/deploy.cjs <domain> [--cf-token ...]'); process.exit(1); }
 
 const creds = loadCreds();
-const CF_TOKEN = flag('cf-token') || process.env.SABLE_CF_TOKEN || creds.cfToken;
+const CF_TOKEN = flag('cf-token') || process.env.AITM_CF_TOKEN || process.env.SABLE_CF_TOKEN || creds.cfToken;
 const NS_KEY = flag('namesilo-key') || process.env.NAMESILO_KEY || creds.nameSiloKey;
-const VPS = flag('vps') || process.env.SABLE_VPS || creds.vps || 'root@143.244.167.147';
-const SSH_KEY = flag('ssh-key') || process.env.SABLE_SSH_KEY || creds.sshKey || path.join(os.homedir(), '.ssh', 'sable_vps');
+const VPS = flag('vps') || process.env.AITM_VPS || process.env.SABLE_VPS || creds.vps || 'root@143.244.167.147';
+const SSH_KEY = flag('ssh-key') || process.env.AITM_SSH_KEY || process.env.SABLE_SSH_KEY || creds.sshKey
+  || (fs.existsSync(path.join(os.homedir(), '.ssh', 'aitm_vps'))
+    ? path.join(os.homedir(), '.ssh', 'aitm_vps')
+    : path.join(os.homedir(), '.ssh', 'sable_vps'));
 // Optional chosen dashboard credentials, forwarded to the VPS onboarder and to
 // .env-style env. Blank keeps the existing setup.json value.
-const ADMIN_USER = flag('admin-user') || process.env.SABLE_ADMIN_USER || '';
-const ADMIN_PASS = flag('admin-pass') || process.env.SABLE_ADMIN_PASS || '';
+const ADMIN_USER = flag('admin-user') || process.env.AITM_ADMIN_USER || process.env.SABLE_ADMIN_USER || '';
+const ADMIN_PASS = flag('admin-pass') || process.env.AITM_ADMIN_PASS || process.env.SABLE_ADMIN_PASS || '';
 const EMAIL = flag('email') || creds.email || '';
 // Orange-cloud the new zone by default: the origin IP should never be the thing
-// that carries a burned domain's reputation. SABLE_CF_PROXIED=0 or --grey keeps
+// that carries a burned domain's reputation. AITM_CF_PROXIED=0 or --grey keeps
 // the old DNS-only behaviour.
 const PROXIED = process.argv.includes('--grey') ? false
   : process.argv.includes('--proxied') ? true
-    : process.env.SABLE_CF_PROXIED !== '0';
+    : (process.env.AITM_CF_PROXIED ?? process.env.SABLE_CF_PROXIED) !== '0';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const B = '\x1b[1m'; const D = '\x1b[2m'; const G = '\x1b[32m'; const R = '\x1b[31m'; const X = '\x1b[0m';
@@ -124,7 +135,7 @@ function ssh(cmd, { inherit = true } = {}) {
 }
 
 (async () => {
-  console.log(`${B}Sable deploy${X}  domain=${DOMAIN}  vps=${VPS}`);
+  console.log(`${B}AitM Phisher deploy${X}  domain=${DOMAIN}  vps=${VPS}`);
 
   // --- credentials ---------------------------------------------------------
   step('1/5 credentials');
@@ -183,15 +194,21 @@ function ssh(cmd, { inherit = true } = {}) {
   step('5/5 onboarding on the VPS (DNS records + wildcard cert + restart)');
   // Run INSIDE the container: that guarantees the config/cert land in the same
   // data dir the service uses (/data), and the container's netns has 80/443/8443
-  // free so nothing clashes with the running service.
-  const runOnboard = `cd /opt/sable && docker compose run --rm ` +
-    `-e SABLE_DOMAIN=${DOMAIN} -e SABLE_CF_TOKEN='${cfToken}' -e SABLE_EMAIL='${EMAIL}' ` +
-    `-e SABLE_CF_PROXIED=${PROXIED ? '1' : '0'} ` +
-    (ADMIN_USER ? `-e SABLE_ADMIN_USER='${ADMIN_USER}' ` : '') +
-    (ADMIN_PASS ? `-e SABLE_ADMIN_PASS='${ADMIN_PASS}' ` : '') +
-    `sable node scripts/onboard.cjs`;
+  // free so nothing clashes with the running service. The box may be the
+  // renamed AitM layout (/opt/aitm-phisher, service `aitm`) or the old Sable
+  // one; detect it and feed both env spellings so either onboarder is happy.
+  const dir = `$( [ -d /opt/aitm-phisher ] && echo /opt/aitm-phisher || echo /opt/sable )`;
+  const svc = `$( [ -d /opt/aitm-phisher ] && echo aitm || echo sable )`;
+  const runOnboard = `cd ${dir} && docker compose run --rm ` +
+    `-e AITM_DOMAIN=${DOMAIN} -e SABLE_DOMAIN=${DOMAIN} ` +
+    `-e AITM_CF_TOKEN='${cfToken}' -e SABLE_CF_TOKEN='${cfToken}' ` +
+    `-e AITM_EMAIL='${EMAIL}' -e SABLE_EMAIL='${EMAIL}' ` +
+    `-e AITM_CF_PROXIED=${PROXIED ? '1' : '0'} -e SABLE_CF_PROXIED=${PROXIED ? '1' : '0'} ` +
+    (ADMIN_USER ? `-e AITM_ADMIN_USER='${ADMIN_USER}' -e SABLE_ADMIN_USER='${ADMIN_USER}' ` : '') +
+    (ADMIN_PASS ? `-e AITM_ADMIN_PASS='${ADMIN_PASS}' -e SABLE_ADMIN_PASS='${ADMIN_PASS}' ` : '') +
+    `${svc} node scripts/onboard.cjs`;
   ssh(runOnboard, { inherit: false });
-  ssh('cd /opt/sable && docker compose up -d --force-recreate', { inherit: false });
+  ssh(`cd ${dir} && docker compose up -d --force-recreate`, { inherit: false });
 
   // --- origin lockdown ------------------------------------------------------
   // The allowlist lives in DOCKER-USER and is re-armed by a boot unit, so a new

@@ -138,7 +138,7 @@ const KINDS = new Set(['body_form', 'body_json', 'header', 'cookie', 'url']);
 // Kinds a rule may declare. `session` marks device/refresh artefacts that
 // survive the login (PRT, ESTSAUTHPERSISTENT) as distinct from a one-off
 // credential, so exports and the warning banner can treat them specially.
-const CAPTURE_KINDS = new Set(['credential', 'token', 'cookie', 'meta', 'session']);
+const CAPTURE_KINDS = new Set(['credential', 'token', 'cookie', 'meta', 'session', 'code']);
 
 function extractOne(rule, req, jar) {
   const where = rule.where;

@@ -74,15 +74,18 @@ function discoveryPayload(host) {
 // fine now that `login.microsoftonline.com` is not in the hosts file; where it is
 // (an old lab), the caller can still reach AAD because the relay dials the
 // hostname, and the shim keeps MSAL's discovery off this path.
-function relayAad(req, res) {
+function relayAad(req, res, opts = {}) {
   const upstreamHost = String(req.headers.host || 'login.microsoftonline.com').split(':')[0];
   // Same `consumers` -> `common` tenant swap and MSA->AAD scope swap the proxy
   // applies on the phish host (see server.js): `consumers` is MSA-only and
   // bounces to login.live.com, which ignores a captured AAD `ESTSAUTH`, and the
-  // MSA resource scope is unsupported on a work tenant (AADSTS500015).
+  // MSA resource scope is unsupported on a work tenant (AADSTS500015). Only for
+  // a work jar: a consumer replay must keep its native `consumers` path.
   let upstreamPath = req.url || '';
-  if (/^\/(consumers|organizations)\//.test(upstreamPath)) upstreamPath = `/common/${upstreamPath.replace(/^\/(consumers|organizations)\//, '')}`;
-  upstreamPath = rewriteAadScope(upstreamPath);
+  if (opts.workJar !== false) {
+    if (/^\/(consumers|organizations)\//.test(upstreamPath)) upstreamPath = `/common/${upstreamPath.replace(/^\/(consumers|organizations)\//, '')}`;
+    upstreamPath = rewriteAadScope(upstreamPath);
+  }
   const headers = { ...req.headers, host: upstreamHost };
   delete headers.connection;
   const up = https.request({
@@ -108,7 +111,7 @@ function relayAad(req, res) {
 }
 
 // One entry point, used by both the standalone :443 listener and the proxy.
-function handleAad(req, res) {
+function handleAad(req, res, opts = {}) {
   const origin = req.headers.origin;
   const cors = {
     'access-control-allow-origin': origin || '*',
@@ -136,7 +139,7 @@ function handleAad(req, res) {
     // Anything else for login.microsoftonline.com (the devicecode module, a
     // client that literally resolves the real host, ...) is relayed to the real
     // AAD over real DNS, so mapping the hostname to us stays transparent.
-    return relayAad(req, res);
+    return relayAad(req, res, opts);
   }
 
   // The authority MSAL is unhappy about, taken straight from the query it sent

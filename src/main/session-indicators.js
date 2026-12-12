@@ -165,7 +165,8 @@ function sessionWarnings(session, cookies) {
 }
 
 function indicatorsFor(phishlet) {
-  return INDICATORS[phishlet] || null;
+  // A `-personal` clone is the same IdP with a different realm entry point.
+  return INDICATORS[String(phishlet || '').replace(/-personal$/, '')] || null;
 }
 
 module.exports = { sessionWarnings, indicatorsFor, INDICATORS };

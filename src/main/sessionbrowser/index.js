@@ -136,7 +136,8 @@ class SessionBrowserManager {
       rec.lastActivity = Date.now();
       // Recover from the cold-boot marketing drift server-side (don't depend on
       // the page's window.name / inject_js). Fire-and-forget so open() returns.
-      this.settle(cdpPort, target).then((ok) => this.onLog(`sb settle ${id} ${ok ? 'ok' : 'gave up'}`)).catch(() => {});
+      const upn = this.engine.loginName ? this.engine.loginName(id) : '';
+      this.settle(cdpPort, target, upn).then((ok) => this.onLog(`sb settle ${id} ${ok ? 'ok' : 'gave up'}`)).catch(() => {});
       return this.describe(id);
     } catch (err) {
       await this.close(id);
@@ -233,18 +234,49 @@ class SessionBrowserManager {
   }
 
   // If the app drifts to the apex marketing page on a cold boot, re-navigate to
-  // the target (bounded). Independent of the page's own self-heal.
-  async settle(port, targetUrl) {
+  // the target (bounded). Independent of the page's own self-heal. A consumer
+  // replay boots into AAD first: fill the identifier and pick the account so the
+  // operator does not have to.
+  async settle(port, targetUrl, upn) {
     const sep = targetUrl.includes('?') ? '&' : '?';
     let tries = 0, stable = 0;
-    for (let i = 0; i < 18; i++) {
+    const rawSeen = new Set();
+    for (let i = 0; i < 30; i++) {
       await sleep(2000);
-      let url = '', title = '', err = false;
+      let url = '', title = '', err = false, text = '';
       try {
         url = String((await this.evalIn(port, 'location.href')) || '');
         title = String((await this.evalIn(port, 'document.title')) || '');
-        err = Boolean(await this.evalIn(port, '/Something went wrong/i.test(document.body?document.body.innerText:"")'));
+        text = String((await this.evalIn(port, 'document.body?document.body.innerText.slice(0,400):""')) || '');
+        err = /Something went wrong/i.test(text);
+        // A host outside the base domain means the replay left the proxy. Log
+        // the hop and the referrer: a raw login.live.com / outlook.live.com
+        // landing is a rewrite miss, not a slow page, and the referrer says
+        // which document handed off. Without this it only shows as a blank.
+        let h = '';
+        try { h = new URL(url).host; } catch (e) { /* about:blank */ }
+        if (h && this.baseDomain && !h.endsWith(this.baseDomain) && !rawSeen.has(url)) {
+          rawSeen.add(url);
+          const ref = String((await this.evalIn(port, 'document.referrer')) || '');
+          this.onLog(`sb off-proxy ${port} ${url.slice(0, 150)} referrer=${ref.slice(0, 150)}`);
+        }
       } catch (e) { continue; }
+      // AAD identifier / account picker: drive it instead of waiting for a human.
+      if (upn && /\/common\/oauth2\/|login\./i.test(url)) {
+        try {
+          const q = JSON.stringify(upn);
+          if (/We found an account|Choose an account/i.test(text)) {
+            // The tile is the better hop: it goes straight to the MSA front on
+            // our own host. Typing the identifier instead re-runs realm
+            // detection and AAD sends an absolute login.microsoftonline.com
+            // /consumers hop that leaves the proxy.
+            await this.evalIn(port, `(()=>{const u=${q};const el=[...document.querySelectorAll('table,tr,td,div,button')].filter(function(x){return (x.innerText||'').indexOf(u)>=0});if(!el.length)return false;el[el.length-1].click();return true})()`);
+          } else if (await this.evalIn(port, "(()=>{const e=document.querySelector('input[type=email],#i0116,input[name=loginfmt]');return !!(e && !e.value)})()")) {
+            await this.evalIn(port, `(()=>{const e=document.querySelector('input[type=email],#i0116,input[name=loginfmt]');if(!e)return false;const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(e,${q});e.dispatchEvent(new Event('input',{bubbles:true}));const b=document.querySelector('#idSIButton9,button[type=submit],input[type=submit]');if(b)b.click();return true})()`);
+          }
+        } catch (e) { /* */ }
+        stable = 0;
+      }
       if (err) { stable = 0; if (tries < 4) { tries++; try { await this.navigate(port, `${targetUrl}${sep}__retry=1`); } catch (e) { /* */ } } continue; }
       const marketing = /\/microsoft-365\//.test(url) || /[?&]deeplink=/.test(url);
       if (marketing) {

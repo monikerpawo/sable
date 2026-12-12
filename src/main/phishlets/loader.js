@@ -19,7 +19,7 @@ const ALLOWED_WHERE = new Set(['body_form', 'body_json', 'header', 'cookie', 'ur
 const ALLOWED_TRANSFORMS = new Set(['trim', 'lower', 'urlencode', 'urldecode', 'base64', 'json']);
 const ALLOWED_TOP = new Set([
   'name', 'target_domain', 'proxy_hosts', 'auth_urls', 'credential_keys',
-  'capture', 'inject_js', 'base_domain', 'cloak', 'rewrite_policy', 'notes', 'live_target', 'apex_owner'
+  'capture', 'inject_js', 'base_domain', 'cloak', 'rewrite_policy', 'notes', 'live_target', 'apex_owner', 'host_cookie_scope', 'personal'
 ]);
 const ALLOWED_HOST = new Set(['phish_sub', 'orig_sub', 'domain', 'landing', 'rewrite_policy']);
 const ALLOWED_CAPTURE = new Set(['name', 'where', 'path', 'regex', 'regex_flags', 'session', 'transform', 'kind']);
@@ -171,8 +171,8 @@ function validateDocument(doc, file) {
       }
       if (rule.kind !== undefined) {
         asString(file, rule.kind, `${at}.kind`);
-        if (!['credential', 'token', 'cookie', 'meta', 'session'].includes(rule.kind)) {
-          throw new ValidationError(file, `${at}.kind`, 'must be credential, token, cookie, meta or session');
+        if (!['credential', 'token', 'cookie', 'meta', 'session', 'code'].includes(rule.kind)) {
+          throw new ValidationError(file, `${at}.kind`, 'must be credential, token, cookie, meta, session or code');
         }
       }
     });

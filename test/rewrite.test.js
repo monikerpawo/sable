@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -14,7 +14,9 @@ const {
   fixFlightRows,
   fixRscFlightHtml,
   streamHtml,
-  unmapHostsInText
+  unmapHostsInText,
+  unmapUrl,
+  mapHost
 } = require('../src/main/proxy/rewrite');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -30,8 +32,7 @@ const HOSTS = [
 
 const map = buildHostMap(HOSTS, 'sable.test');
 
-test('unmapHostsInText puts every phish host in a body back to the origin', () => {
-  // Google's batchexecute f.req carries several percent-encoded URLs; all of
+test('unmapHostsInText puts every phish host in a body back to the origin', () => {  // Google's batchexecute f.req carries several percent-encoded URLs; all of
   // them must reach Google as its own hosts, not ours.
   const gmap = buildHostMap([
     { orig: 'accounts.google.com', phish: 'accounts.sable.test' },
@@ -46,6 +47,22 @@ test('unmapHostsInText puts every phish host in a body back to the origin', () =
   assert.ok(out.includes('%5C%22a%40b.com%5C%22'));
 });
 
+test('drift hosts are unmapped in Origin/Referer and bodies too', () => {
+  // account.microsoft.com is pulled in by MSA's identity-confirm hop and has no
+  // declared entry. Once the rewrite has learned it (rememberDrift), the reverse
+  // pass must put the real host back as well or upstream sees a phish Origin.
+  const dmap = buildHostMap(HOSTS, 'sable.test');
+  const phish = mapHost('account.microsoft.com', dmap);
+  assert.strictEqual(phish, 'account.sable.test');
+  assert.strictEqual(dmap.drift.get(phish), 'account.microsoft.com');
+  assert.strictEqual(unmapUrl(`https://${phish}/identity/confirm?x=1`, dmap),
+    'https://account.microsoft.com/identity/confirm?x=1');
+  const body = `ru=https%3A%2F%2F${phish}%2Fx&h=${phish}`;
+  const out = unmapHostsInText(body, dmap);
+  assert.ok(!out.includes('sable.test'), out);
+  assert.ok(out.includes('account.microsoft.com'));
+});
+
 test('parse5-sax-parser is a Transform constructor (D2 pin)', () => {  const SAX = require('parse5-sax-parser');
   assert.strictEqual(typeof SAX, 'function');
   const p = new SAX();
@@ -57,9 +74,9 @@ test('parse5-sax-parser is a Transform constructor (D2 pin)', () => {  const SAX
 
 test('microsoft fixture: URL attributes rewritten', () => {
   const out = rewriteHtml(fixture('microsoft.html'), { hostMap: map });
-  assert.match(out, /href="https:\/\/logincdn\.sable\.test\/16\.000\.1\/css\/style\.css"/);
-  assert.match(out, /src="https:\/\/aadcdn\.sable\.test\/shared\/1\.0\/js\/app\.js"/);
-  assert.match(out, /src="https:\/\/aadcdn\.sable\.test\/logo\.svg"/);
+  assert.match(out, /href="https:\/\/logincdn\.sable\.test\/16\.000\.1\/css\/style\.css(?:\?__s=[a-z0-9]+)?"/);
+  assert.match(out, /src="https:\/\/aadcdn\.sable\.test\/shared\/1\.0\/js\/app\.js(?:\?__s=[a-z0-9]+)?"/);
+  assert.match(out, /src="https:\/\/aadcdn\.sable\.test\/logo\.svg(?:\?__s=[a-z0-9]+)?"/);
   assert.match(out, /href="https:\/\/live\.sable\.test\/oauth20_authorize\.srf\?x=1"/);
   assert.match(out, /href="https:\/\/ms\.sable\.test\/"/);
   assert.match(out, /action="https:\/\/login\.sable\.test\/common\/login"/);
@@ -117,7 +134,7 @@ test('microsoft fixture: onclick handler rewritten', () => {
 
 test('microsoft fixture: noscript inner HTML is parsed and rewritten', () => {
   const out = rewriteHtml(fixture('microsoft.html'), { hostMap: map });
-  assert.match(out, /<noscript><img src="https:\/\/aadcdn\.sable\.test\/noscript\.png"><\/noscript>/);
+  assert.match(out, /<noscript><img src="https:\/\/aadcdn\.sable\.test\/noscript\.png(?:\?__s=[a-z0-9]+)?"><\/noscript>/);
 });
 
 test('google fixture: accounts hosts mapped, integrity stripped', () => {
@@ -129,7 +146,7 @@ test('google fixture: accounts hosts mapped, integrity stripped', () => {
     { orig: 'www.gstatic.com', phish: 'www.sable.test' }
   ], 'sable.test');
   const out = rewriteHtml(fixture('google.html'), { hostMap: gmap });
-  assert.match(out, /href="https:\/\/ssl\.sable\.test\/accounts\/ui\/1\.0\/style\.css"/);
+  assert.match(out, /href="https:\/\/ssl\.sable\.test\/accounts\/ui\/1\.0\/style\.css(?:\?__s=[a-z0-9]+)?"/);
   assert.match(out, /href="https:\/\/accounts\.sable\.test\/signin\/v2\/identifier\?continue=https%3A%2F%2Fmyaccount\.sable\.test"/);
   assert.match(out, /href="https:\/\/yt\.sable\.test\/accounts\/SetSID\?ssdc=1"/);
   assert.match(out, /href="https:\/\/www\.sable\.test\/images\/branding\/googlelogo\/1x\/logo\.png"/);
@@ -420,7 +437,7 @@ test('fixFlightRows: rewrites a length row and repairs its stale hex length', ()
 
 test('fixFlightRows: length is recomputed in UTF-8 bytes for a trailing row', () => {
   const replace = buildTextReplacer(map);
-  const content = 'café https://login.live.com/x ✅';
+  const content = 'cafÃ© https://login.live.com/x âœ…';
   const out = fixFlightRows(flightT('2e', content), replace);
   const { declared, start, next } = lenOfT(out, '2e');
   assert.strictEqual(Buffer.byteLength(out.slice(start, start + declared), 'utf8'), declared);
@@ -464,3 +481,35 @@ test('fixRscFlightHtml + rewriteHtml: a host-bearing T row keeps a valid length'
   assert.strictEqual(next, '');
   assert.ok(joined.includes('https://live.sable.test/a'), joined);
 });
+
+test('text/x-component: a bare flight body needs its row lengths recomputed', () => {
+  // The RSC soft-nav fetch (`_rsc`) has content-type text/x-component: a bare
+  // flight stream, NOT wrapped in self.__next_f.push. The plain-text whole-body
+  // branch used to rewrite hosts and leave the hex length stale, so the reader
+  // consumed the wrong byte count, the tail desynced and Next threw React #412
+  // ("closed incomplete") -> the page fell to "Something went wrong".
+  const replace = buildTextReplacer(map);
+  const flight = flightJson('0', '{"q":""}') + flightT('2e', 'a https://login.live.com/x') + flightJson('35', '["$L34"]');
+
+  // Blind whole-body rewrite drifts: the declared length is now too short.
+  const blind = replace(flight);
+  const d = lenOfT(blind, '2e');
+  assert.ok(!blind.slice(d.start + d.declared).startsWith('35:'), 'blind rewrite should drift');
+
+  // Parsing the rows and recomputing the byte length keeps the stream in sync.
+  const fixed = fixFlightRows(flight, replace);
+  const { declared, start, next } = lenOfT(fixed, '2e');
+  assert.strictEqual(Buffer.byteLength(fixed.slice(start, start + declared), 'utf8'), declared);
+  assert.ok(next.startsWith('35:'), next);
+  assert.ok(fixed.includes('https://live.sable.test/x'), fixed);
+});
+
+test('static asset URLs get a cache-busting stamp, navigation links do not', () => {
+  const html = '<html><head><link rel="stylesheet" href="https://aadcdn.msftauth.net/x.css"><script src="https://aadcdn.msftauth.net/y.js"></script></head><body><a href="https://aadcdn.msftauth.net/page">p</a><img src="https://aadcdn.msftauth.net/i.png"></body></html>';
+  const out = rewriteHtml(html, { hosts: HOSTS, baseDomain: 'sable.test' });
+  assert.match(out, /x\.css\?__s=/);
+  assert.match(out, /y\.js\?__s=/);
+  assert.match(out, /i\.png\?__s=/);
+  assert.doesNotMatch(out, /page\?__s=/);
+});
+

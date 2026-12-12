@@ -462,3 +462,34 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 
 .wizard-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .wizard-foot .spacer { flex: 1; }
+
+/* gateway page wording */
+.gw { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.gw-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.gw-head b { font-size: 12.5px; }
+.gw-head .muted { font-size: 11px; }
+.gw-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.gw-fields label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+.gw-fields input { width: 100%; font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+.gw-fields input:focus { outline: 1px solid var(--accent-dim); }
+.gw-actions { display: flex; gap: 8px; }
+.gw-fields + .gw-actions { margin-top: 2px; }
+
+.gw-raw { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.gw-raw summary { cursor: pointer; font-size: 11.5px; color: var(--muted); user-select: none; }
+.gw-raw summary:hover { color: var(--text); }
+.gw-raw .hint { font-size: 11px; margin: 6px 0; }
+.gw-raw code { font-size: 11px; background: var(--panel-2); padding: 1px 4px; border-radius: 3px; }
+.gw-raw textarea { width: 100%; min-height: 220px; margin: 6px 0 8px; font: 11.5px/1.45 ui-monospace, Consolas, monospace;
+  padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+  resize: vertical; white-space: pre; }
+.gw-raw textarea:focus { outline: 1px solid var(--accent-dim); }
+
+/* gateway draft preview */
+.gw-pv { position: fixed; inset: 0; z-index: 90; background: rgba(8,10,14,.72); display: flex;
+  flex-direction: column; padding: 24px; }
+.gw-pv-head { display: flex; align-items: center; gap: 10px; color: #fff; margin-bottom: 10px; font-size: 12.5px; }
+.gw-pv-head .muted { color: #9aa4b2; font-size: 11.5px; }
+.gw-pv-frame { flex: 1; min-height: 0; background: #fff; border-radius: 8px; overflow: hidden; }
+.gw-pv-frame iframe { width: 100%; height: 100%; border: 0; display: block; }

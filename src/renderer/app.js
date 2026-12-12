@@ -81,6 +81,7 @@
       tab.classList.add('active');
       $(`#pane-${tab.dataset.tab}`).classList.add('active');
       if (tab.dataset.tab === 'lures') renderLures();
+      if (tab.dataset.tab === 'gateways') renderGateways();
       if (tab.dataset.tab === 'burn') refreshBurn();
       if (tab.dataset.tab === 'devicecode') { dcRefresh().then(renderDcConfig); dcEnsureTicker(); }
       if (tab.dataset.tab === 'log') renderLog();
@@ -519,7 +520,7 @@
       : state.lures.map((l) => {
         const url = l.url || `${l.target || '/'}?l=${l.token}`;
         return `<tr>
-          <td>${esc(l.label || '-')}</td>
+          <td>${esc(l.label || '-')}${l.email ? `<br><span class="muted">${esc(l.email)}</span>` : ''}</td>
           <td>${esc(l.phishlet || '-')}</td>
           <td class="url" title="Click Copy to put the full URL on the clipboard">${esc(url)}</td>
           <td>${l.uses}${l.maxUses ? ` / ${l.maxUses}` : ''}</td>
@@ -554,6 +555,7 @@
         phishlet,
         path: $('#lure-path').value || '/',
         label: $('#lure-label').value || '',
+        email: ($('#lure-email').value || '').trim(),
         maxUses: Number($('#lure-uses').value) || 0,
         ttlMs: ttlHours > 0 ? ttlHours * 3600 * 1000 : 0
       });
@@ -566,8 +568,104 @@
     }
   });
 
-  // ------------------------------------------------------------------ burn
+  // --------------------------------------------------------------- gateways
+  async function renderGateways() {
+    const box = $('#gateway-list');
+    if (!box) return;
+    let list = [];
+    try { list = await window.api.gateways.list(); } catch (err) { box.innerHTML = `<p class="muted">${esc(err.message)}</p>`; return; }
+    if (!list.length) {
+      box.innerHTML = '<p class="muted">No gateways on this install.</p>';
+      return;
+    }
+    box.innerHTML = list.map((g) => {
+      const fields = g.fields || [];
+      const body = fields.length
+        ? `<div class="gw-fields">${fields.map((f) => `
+            <label>${esc(f.key)}
+              <input data-gw-field="${esc(f.key)}" value="${esc(g.vars[f.key] || '')}" placeholder="${esc(f.default)}" />
+            </label>`).join('')}</div>
+          <div class="gw-actions">
+            <button class="btn small" data-gw-save="${esc(g.id)}">Save wording</button>
+            <button class="btn ghost small" data-gw-reset="${esc(g.id)}">Reset</button>
+          </div>`
+        : `<p class="muted">This page has no editable fields.</p>
+           <div class="gw-actions"><button class="btn small" data-gw-adopt="${esc(g.id)}">Make editable</button></div>`;
+      return `<div class="gw" data-gw="${esc(g.id)}">
+        <div class="gw-head">
+          <b>${esc(g.name)}</b>
+          <span class="muted">${esc(g.host)} &middot; ${g.hits} hit${g.hits === 1 ? '' : 's'}</span>
+        </div>
+        ${body}
+        <details class="gw-raw">
+          <summary>Edit HTML</summary>
+          <p class="hint">Wrap any words in <code>{{name|original}}</code> to make them a field above. Saving prunes fields whose slot you removed.</p>
+          <textarea data-gw-html spellcheck="false">${esc(g.html || '')}</textarea>
+          <div class="gw-actions">
+            <button class="btn small" data-gw-savehtml="${esc(g.id)}">Save HTML</button>
+            <button class="btn ghost small" data-gw-previewhtml="${esc(g.id)}">Preview</button>
+          </div>
+        </details>
+      </div>`;
+    }).join('');
 
+    box.querySelectorAll('[data-gw-save]').forEach((btn) => btn.addEventListener('click', async () => {
+      const card = btn.closest('[data-gw]');
+      const vars = {};
+      card.querySelectorAll('[data-gw-field]').forEach((i) => { vars[i.dataset.gwField] = i.value; });
+      try {
+        await window.api.gateways.update(btn.dataset.gwSave, { vars });
+        toast('Wording saved');
+        renderGateways();
+      } catch (err) { toast(`Save failed: ${err.message}`, true); }
+    }));
+    box.querySelectorAll('[data-gw-reset]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        await window.api.gateways.update(btn.dataset.gwReset, { vars: {} });
+        toast('Reset to the page defaults');
+        renderGateways();
+      } catch (err) { toast(`Reset failed: ${err.message}`, true); }
+    }));
+    box.querySelectorAll('[data-gw-savehtml]').forEach((btn) => btn.addEventListener('click', async () => {
+      const card = btn.closest('[data-gw]');
+      const html = card.querySelector('[data-gw-html]').value;
+      try {
+        await window.api.gateways.update(btn.dataset.gwSavehtml, { html });
+        toast('Page HTML saved');
+        renderGateways();
+      } catch (err) { toast(`Save failed: ${err.message}`, true); }
+    }));
+    box.querySelectorAll('[data-gw-previewhtml]').forEach((btn) => btn.addEventListener('click', async () => {
+      const card = btn.closest('[data-gw]');
+      const html = card.querySelector('[data-gw-html]').value;
+      try {
+        showPreview(await window.api.gateways.preview(btn.dataset.gwPreviewhtml, html));
+      } catch (err) { toast(`Preview failed: ${err.message}`, true); }
+    }));
+    box.querySelectorAll('[data-gw-adopt]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        const r = await window.api.gateways.adopt(btn.dataset.gwAdopt);
+        toast(r.changed ? 'Fields added — edit and save' : 'No known wording found on this page', !r.changed);
+        renderGateways();
+      } catch (err) { toast(`Failed: ${err.message}`, true); }
+    }));
+  }
+
+  function showPreview(r) {
+    const ov = document.createElement('div');
+    ov.className = 'gw-pv';
+    ov.innerHTML = '<div class="gw-pv-head"><b>Draft preview</b><span class="muted" data-pv-meta></span>' +
+      '<span class="spacer"></span><button class="btn ghost small" data-pv-close>Close</button></div>' +
+      '<div class="gw-pv-frame"><iframe sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>';
+    ov.querySelector('iframe').srcdoc = r.html;
+    ov.querySelector('[data-pv-meta]').textContent =
+      r.bytes + ' B · ' + r.fields.length + ' field' + (r.fields.length === 1 ? '' : 's') +
+      (r.fields.length ? ' · ' + r.fields.map((f) => f.key).join(', ') : '');
+    ov.querySelector('[data-pv-close]').addEventListener('click', () => ov.remove());
+    document.body.appendChild(ov);
+  }
+
+  // ------------------------------------------------------------------ burn
   function fmtDur(sec) {
     sec = Math.max(0, Math.round(Number(sec) || 0));
     const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;

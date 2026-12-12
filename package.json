@@ -15,6 +15,7 @@
     "build:dir": "electron-builder --win --dir",
     "build:linux": "electron-builder --linux",
     "test": "node --test",
+    "test:flow": "node scripts/consumer-flow-test.cjs",
     "capture": "node scripts/capture.cjs",
     "smoke:1": "node scripts/smoke-1.mjs",
     "smoke:2": "node scripts/smoke-2.mjs",

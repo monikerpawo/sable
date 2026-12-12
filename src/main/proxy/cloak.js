@@ -57,11 +57,40 @@ const DEFAULT_CONFIG = {
   // 404. A scanner that indexes a real-looking site reads as less suspicious
   // than one that hits a 404, and a human who types the domain sees a portal
   // instead of "not found". 200, not the 404 decoy.
-  cover: { enabled: true, org: '', tagline: 'Sign in to your account' },
-  // Cloudflare Turnstile (optional): set siteKey+secret to gate the cover's
-  // "sign in" behind a bot check. Free, and adds a trust signal.
-  turnstile: { siteKey: '', secret: '' }
+  cover: {
+    enabled: true,
+    org: '',
+    tagline: '',
+    // Bare host, no lure, no session: bounce to a real, high-reputation site
+    // instead of showing a portal nobody asked for. A link-checker that strips
+    // the query string lands somewhere plausible and indexes nothing of ours.
+    // '' disables it. The Turnstile gate, when configured, wins over this.
+    bare_redirect: 'https://www.allbusiness.com/'
+  },
+  // Cloudflare Turnstile (optional): set siteKey+secret. `mode` decides where
+  // the human check sits:
+  //   'cover' - as a widget on the cover's sign-in form (the old behaviour)
+  //   'gate'  - on its own interstitial served *before* the cover, so a visitor
+  //             never sees branded copy until Cloudflare has cleared them
+  turnstile: { siteKey: '', secret: '', mode: 'cover' }
 };
+
+// Cover copy variants. The kit this came from regenerated class names and a
+// five-character title on every hit; for a page whose *content* is what a
+// scanner scores, varying the text is the half worth keeping. One variant is
+// picked per render, so a body-hash signature never matches twice.
+const COVER_COPY = [
+  { sub: 'Sign in to your account.', cta: 'Sign in with Microsoft 365', foot: 'Use your work account to continue.', li: ['Microsoft 365 and business apps', 'Single sign-on for staff'] },
+  { sub: 'Use your work account to continue.', cta: 'Continue to Microsoft 365', foot: 'Corporate sign-in for staff.', li: ['Microsoft 365, Outlook and Teams', 'One account for every app'] },
+  { sub: 'Continue to your organisation portal.', cta: 'Open Microsoft 365', foot: 'Accounts are managed by your organisation.', li: ['Single sign-on for staff', 'Managed by IT'] },
+  { sub: 'Sign in with your work email.', cta: 'Sign in to continue', foot: 'Use the address your organisation issued.', li: ['Microsoft 365 and business apps', 'Support from your IT desk'] }
+];
+
+function pickCoverCopy(seed) {
+  const n = Number.parseInt(seed, 10);
+  const i = Number.isFinite(n) ? Math.abs(n) : Math.floor(Math.random() * COVER_COPY.length);
+  return COVER_COPY[i % COVER_COPY.length];
+}
 
 function mergeConfig(base, override) {
   const out = JSON.parse(JSON.stringify(base));
@@ -151,7 +180,8 @@ function prettify(domain) {
 // turns into a real login still gets captured.
 function coverPage(options = {}) {
   const org = options.org || prettify(options.domain) || 'Company';
-  const tagline = options.tagline || 'Sign in to your account';
+  const copy = pickCoverCopy(options.variant);
+  const sub = options.tagline ? `${options.tagline}.` : copy.sub;
   const next = options.next || '';
   const turnstile = options.turnstile && options.turnstile.siteKey ? options.turnstile : null;
   const action = next ? `/.sable/cover?next=${encodeURIComponent(next)}` : '/';
@@ -189,24 +219,84 @@ ${turnstile ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.j
 <main>
   <div class="card">
     <h1>${org}</h1>
-    <p class="sub">${tagline}.</p>
+    <p class="sub">${sub}</p>
     <form method="post" action="${action}">
       ${turnstile ? `<div class="cf-turnstile" data-sitekey="${turnstile.siteKey}" data-callback="tsOk" data-size="flexible"></div>` : ''}
-      <button type="submit" id="go" ${turnstile ? 'disabled' : ''}>Sign in with Microsoft 365</button>
+      <button type="submit" id="go" ${turnstile ? 'disabled' : ''}>${copy.cta}</button>
     </form>
   </div>
-  <p class="sub" style="margin-top:1rem">Use your work account to continue.</p>
+  <p class="sub" style="margin-top:1rem">${copy.foot}</p>
 </main>
 <footer>
   <b>${org}</b> — internal systems
   <ul>
-    <li>Microsoft 365 and business apps</li>
-    <li>Single sign-on for staff</li>
+    <li>${copy.li[0]}</li>
+    <li>${copy.li[1]}</li>
   </ul>
 </footer>
 ${turnstile ? `<script>function tsOk(){var b=document.getElementById('go'); if(b) b.disabled=false;}</script>` : ''}
 </body>
 </html>`;
+}
+
+// ------------------------------------------------------------ turnstile gate
+
+// A checked-before-anything interstitial. Deliberately unbranded: the visitor
+// sees a neutral bot check, not the organisation's name, until Cloudflare has
+// cleared them - so a scanner that only grabs the first document gets a WAF
+// page and no branding to match on.
+function turnstileGatePage(options = {}) {
+  const siteKey = options.siteKey || '';
+  const returnTo = options.returnTo || '/';
+  const tid = options.tid || '';
+  const error = options.error || '';
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security check</title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: radial-gradient(circle at top right, #f1f5f9, #f8fafc);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 24px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 40px 32px;
+          box-shadow: 0 10px 25px -5px rgba(0,0,0,.05); max-width: 400px; width: 100%; text-align: center; }
+  h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 .4rem; }
+  p { margin: 0 0 1.5rem; color: #64748b; font-size: .95rem; }
+  .slot { min-height: 66px; display: flex; justify-content: center; }
+  .err { color: #dc2626; font-size: .85rem; margin-top: 1rem; min-height: 1.2em; }
+  .fine { margin-top: 1.4rem; font-size: .78rem; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Checking your browser</h1>
+  <p>This step keeps automated traffic off the site.</p>
+  <form method="post" action="/.sable/ts" id="f">
+    <input type="hidden" name="rt" value="${escapeAttr(returnTo)}">
+    <input type="hidden" name="tid" value="${escapeAttr(tid)}">
+    <div class="slot"><div class="cf-turnstile" data-sitekey="${escapeAttr(siteKey)}" data-callback="go" data-size="flexible" data-theme="light"></div></div>
+  </form>
+  <div class="err">${error ? escapeText(error) : ''}</div>
+  <div class="fine">Protected by Cloudflare</div>
+</div>
+<script>
+  function go() { var f = document.getElementById('f'); if (f) f.submit(); }
+</script>
+</body>
+</html>`;
+}
+
+function escapeAttr(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function escapeText(v) {
+  return escapeAttr(v);
 }
 
 // -------------------------------------------------------------- lure tokens
@@ -240,13 +330,14 @@ class LureStore {
         createdAt: l.createdAt || this.clock(),
         ttlMs: l.ttlMs || 0,
         lastUsed: l.lastUsed || null,
-        phishlet: l.phishlet || ''
+        phishlet: l.phishlet || '',
+        email: l.email || ''
       });
     }
     return this;
   }
 
-  create({ label = '', target = '', maxUses = 0, ttlMs = 0, phishlet = '' } = {}) {
+  create({ label = '', target = '', maxUses = 0, ttlMs = 0, phishlet = '', email = '' } = {}) {
     // 9 bytes = 12 base64url chars: comfortably above brute-force range for a
     // short-lived lure, and short enough that a table cell is far less likely
     // to clip it. (A 15-of-16 token copy once cost an operator an afternoon.)
@@ -260,7 +351,8 @@ class LureStore {
       createdAt: this.clock(),
       ttlMs,
       lastUsed: null,
-      phishlet
+      phishlet,
+      email
     });
     return token;
   }
@@ -525,13 +617,45 @@ class Cloak {
 
   cover(host) {
     const cfg = this.coverConfig();
+    // In 'gate' mode the human check has already happened on the interstitial,
+    // so the cover must not mount a second widget.
+    const gate = this.gateMode();
     return coverPage({
       org: cfg.org || prettify(this.baseDomain || host),
-      tagline: cfg.tagline,
+      tagline: cfg.tagline || '',
       domain: this.baseDomain || host,
-      turnstile: this.turnstile(),
+      turnstile: gate ? null : this.turnstile(),
+      variant: Math.floor(Math.random() * COVER_COPY.length),
       next: this.coverToken()
     });
+  }
+
+  // ------------------------------------------------------------ turnstile gate
+
+  // 'gate' only counts when a secret exists: without siteverify the pass cookie
+  // could be handed out by anything.
+  gateMode() {
+    const ts = this.turnstile();
+    return Boolean(ts && ts.secret && ts.secret.trim() && ts.mode === 'gate');
+  }
+
+  bareRedirect() {
+    const cfg = this.coverConfig();
+    return cfg.enabled === false ? '' : String(cfg.bare_redirect || '');
+  }
+
+  issueGatePass(tid) {
+    return signedValue(this.secret, `ts:${tid}:${this.clock()}`);
+  }
+
+  gatePassed(tid, value) {
+    if (!tid || !value) return false;
+    const payload = verifySigned(this.secret, value);
+    return Boolean(payload && payload.startsWith(`ts:${tid}:`));
+  }
+
+  gatePage(options = {}) {
+    return turnstileGatePage({ siteKey: this.turnstile().siteKey, ...options });
   }
 
   config(phishlet) {
@@ -907,6 +1031,9 @@ module.exports = {
   Cloak,
   LureStore,
   coverPage,
+  turnstileGatePage,
+  COVER_COPY,
+  pickCoverCopy,
   prettify,
   DEFAULT_CONFIG,
   DEFAULT_UA_DENY,

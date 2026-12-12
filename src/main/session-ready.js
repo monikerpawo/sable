@@ -5,7 +5,11 @@
 // the same way in both places. Keyed by phishlet so Yahoo (A1/A1S/T/Y) and
 // Google aren't judged by the Microsoft ESTSAUTH set.
 const READY_NAMES = {
-  microsoft: ['ESTSAUTH', 'ESTSAUTHPERSISTENT', 'ESTSAUTHLIGHT'],
+  // ESTSAUTH* is the AAD (work) set. Pure consumer MSA never issues it — the
+  // proof flow ends with the MSA auth pair instead, so those must count too or a
+  // fully signed-in consumer mailbox reads as "creds only". `__Host-MSAAUTH`
+  // alone is set before the proof, so it is deliberately not in the list.
+  microsoft: ['ESTSAUTH', 'ESTSAUTHPERSISTENT', 'ESTSAUTHLIGHT', '__Host-MSAAUTHP', 'MSPAuth'],
   yahoo: ['A1', 'A1S', 'T', 'Y'],
   google: ['SAPISID', '__Secure-1PSID', '__Secure-3PSID', '__Secure-1PSIDTS']
 };

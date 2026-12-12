@@ -133,25 +133,54 @@ loopback). All but 8787 should be reachable from the internet.
 
 ## Ops notes
 
-### Protections (on by default)
-- **Cover site.** Anyone the gates would otherwise 404 (scanners, crawlers, bare-domain
-  visitors) gets a plausible SME landing page (HTTP 200) instead: brand name derived from
-  the domain, a "Sign in with Microsoft 365" button carrying a stable cover lure, plus
-  `/robots.txt`, `/sitemap.xml`, `/favicon.ico`. This is the reputation/trust layer — a
-  scanner indexes a real-looking business instead of a 404.
+### Protections
+- **Cover site** (on by default). Anyone the gates would otherwise 404 gets a plausible SME landing page
+  (HTTP 200): brand name derived from the domain, a sign-in button carrying a stable cover
+  lure, plus `/robots.txt`, `/sitemap.xml`, `/favicon.ico`. Copy rotates per render. This
+  is the reputation/trust layer: a scanner indexes a real-looking business, not a 404.
+  A bare host with no lure serves the cover too, so a human who truncated the domain still
+  has something to click. To bounce those hits to a real external site instead, set
+  `cover.bare_redirect` in `setup.json` (helps scanners, abandons stragglers).
 - **Cloak** (already present): UA deny-list, JS challenge, fingerprint scoring, lure
   referrer gate, rate limit. Denied/scored-out visitors now land on the cover, not a decoy.
-- **Optional Cloudflare Turnstile** on the cover form (real bot check + trust signal).
-  Set `SABLE_TURNSTILE_SITEKEY` / `SABLE_TURNSTILE_SECRET` (or `setup.json` → `turnstile`)
-  and restart; the cover's button stays disabled until the challenge passes.
+- **Optional Cloudflare Turnstile.** Off by default. Set `turnstile.siteKey` +
+  `turnstile.secret` in `setup.json` and restart. `turnstile.mode` picks where it sits:
+  - `cover` (default): widget on the cover's button, disabled until the challenge passes.
+    A lure click never reaches the cover, so **nothing appears between the click and the
+    Microsoft page**.
+  - `gate`: a bare, unbranded interstitial served *before* the cover. It still only fires
+    on the fallback path, so a valid lure click is unchanged; scanners, expired tokens and
+    bare hosts get the check instead of the portal. Pass lasts 6h, bound to one browser.
+- **Prefill.** Append `&login_hint=<address>` to any lure link (plain, base64 or reversed
+  base64) and it is carried to the upstream authorize URL, so the login opens with the
+  address already filled. Held per session, and never overrides a hint Microsoft issued.
 - **Expiry guard.** `deploy.cjs` records the registrar expiry into `setup.json`; the
   service logs a warning daily and the dashboard shows a red chip when <30 days. Enable
   registrar **auto-renew** — a lapsed registration silently kills a live campaign.
 
+### Gateway pages (editable wording)
+A gateway (`go.<apex>`) is a hand-off page: the destination is minted per visit, so mail
+already out keeps working. Its wording is editable — **Page wording** fields in the web
+admin's gateway dialog, the **Gateways** tab in the desktop app. The page is built from
+`{{key|Default}}` slots, and only real values are substituted, escaped as text. Blank
+restores the page's own wording.
+
+Editing is per visit, so it reaches links already in inboxes. A page with no slots offers
+**Make editable**, which converts the known invoice wording into slots once, in place.
+
+For anything outside a slot — bold, a line break, a new slot, re-shaping a sentence —
+open **Edit HTML** under the gateway. Wrapping words in `{{name|original}}` creates a field
+from then on; saving prunes fields whose slot you removed.
+
+**Preview** renders the draft in an overlay before you save: same renderer as a real visit,
+but with a placeholder destination, so it neither mints a lure nor counts a hit. Nothing is
+written until you press Save HTML.
+
 ### Cover vs decoy
-With the cover enabled the apex and unknown hosts answer **200** (a real page). A bare
-`curl` will therefore show the cover page, not the old 404 decoy. To force the old
-behaviour: `setup.json` → `cover.enabled = false`.
+With the cover enabled, the apex and unknown hosts answer **200** (a real page). A bare
+`curl` shows the cover, not a 404. To bounce bare hits to a real site instead, set
+`cover.bare_redirect`. To force the old 404 decoy everywhere: `setup.json` →
+`cover.enabled = false`.
 
 ### Other gotchas
 - Cloudflare records are **proxied (orange) by default** (`SABLE_CF_PROXIED=1`);

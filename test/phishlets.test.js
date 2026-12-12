@@ -234,7 +234,7 @@ test('session and session-kind captures validate', () => {
   const text = MINIMAL + 'capture:\n  - name: prt\n    kind: session\n    where: cookie\n    path: x\n';
   assert.strictEqual(loadFile(tmpYaml('t.yaml', text)).capture[0].kind, 'session');
   const bad = MINIMAL + 'capture:\n  - name: a\n    kind: sandwich\n    where: cookie\n    path: x\n';
-  assert.throws(() => loadFile(tmpYaml('t.yaml', bad)), /must be credential, token, cookie, meta or session/);
+  assert.throws(() => loadFile(tmpYaml('t.yaml', bad)), /must be credential, token, cookie, meta, session or code/);
 });
 
 test('microsoft phishlet maps the office/outlook/sharepoint entry points', () => {
@@ -246,6 +246,14 @@ test('microsoft phishlet maps the office/outlook/sharepoint entry points', () =>
     'office.com',
     'outlook.live.com',
     'sharepoint.com',
+    // the MSA identity-confirm hop and the assets/proof hosts it needs
+    'account.microsoft.com',
+    'account.live.com',
+    'acctcdn.msauth.net',
+    'ms-sso.copilot.microsoft.com',
+    'df.cfp.microsoft.com',
+    'fpt.live.com',
+    'signup.live.com',
     // drift targets that office.com's own redirects land on
     'cloud.microsoft',
     'outlook.office365.com'
@@ -254,12 +262,52 @@ test('microsoft phishlet maps the office/outlook/sharepoint entry points', () =>
   }
 });
 
-test('tenant sharepoint hosts resolve through the parent rule', () => {
-  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+test('tenant sharepoint hosts resolve through the parent rule', () => {  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
   const compiled = compilePhishlet(doc);
   const { mapHost } = require('../src/main/proxy/rewrite');
   assert.strictEqual(mapHost('contoso.sharepoint.com', compiled.hostMap), `contoso.sharepoint.${compiled.baseDomain}`);
   assert.strictEqual(mapHost('contoso-my.sharepoint.com', compiled.hostMap), `contoso-my.sharepoint.${compiled.baseDomain}`);
+});
+
+test('no phishlet gives two origin hosts the same phish host', () => {
+  // One phish host can only resolve to one upstream (exact entry or drift), so a
+  // duplicate would make requests flap between two real hosts.
+  for (const name of ['microsoft', 'google', 'yahoo']) {
+    const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', `${name}.yaml`));
+    const compiled = compilePhishlet(doc);
+    const seen = new Map();
+    for (const h of compiled.hosts) {
+      const phish = h.phish_sub ? `${h.phish_sub}.${compiled.baseDomain}` : compiled.baseDomain;
+      const orig = h.orig_sub ? `${h.orig_sub}.${h.domain}` : h.domain;
+      if (seen.has(phish)) assert.fail(`${name}: ${seen.get(phish)} and ${orig} both map to ${phish}`);
+      seen.set(phish, orig);
+    }
+  }
+});
+
+test('account.live.com and account.microsoft.com do not collide', () => {
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  const compiled = compilePhishlet(doc);
+  const { mapHost } = require('../src/main/proxy/rewrite');
+  const a = mapHost('account.microsoft.com', compiled.hostMap);
+  // Mapping account.live.com must not reuse account.<base>: the drift memory
+  // would then flip account.<base> between the two whenever a page rewrote.
+  const b = mapHost('account.live.com', compiled.hostMap);
+  assert.notStrictEqual(a, b);
+  assert.strictEqual(a, `account.${compiled.baseDomain}`);
+  assert.strictEqual(compiled.hostMap.drift.get(`account.${compiled.baseDomain}`), undefined);
+});
+
+test('the AAAA-only ipv6 pixel gets a flat host on the IPv4 upstream', () => {
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  const compiled = compilePhishlet(doc);
+  const { mapHost } = require('../src/main/proxy/rewrite');
+  const phish = mapHost('ipv6.login.live.com', compiled.hostMap);
+  assert.strictEqual(phish, `ipv6live.${compiled.baseDomain}`);
+  const entry = compiled.hosts.find((h) => h.phish_sub === 'ipv6live');
+  assert.strictEqual(`${entry.orig_sub}.${entry.domain}`, 'ipv6.login.live.com');
+  // The connect alias is what makes that reachable.
+  assert.strictEqual(require('../src/main/proxy/server').CONNECT_ALIAS['ipv6.login.live.com'], 'login.live.com');
 });
 
 test('microsoft captures the PRT and persistent-auth artefacts as session kind', () => {
@@ -272,6 +320,22 @@ test('microsoft captures the PRT and persistent-auth artefacts as session kind',
     assert.strictEqual(rule.session, true, `${name} should be flagged session: true`);
     assert.strictEqual(rule.where, 'cookie');
   }
+});
+
+test('microsoft records the one-time proof code', () => {
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  const rule = doc.capture.find((r) => r.kind === 'code');
+  assert.ok(rule, 'missing code capture rule');
+  assert.strictEqual(rule.name, 'code');
+  assert.strictEqual(rule.where, 'body_form');
+  assert.strictEqual(rule.path, 'iOttText');
+});
+
+test('the OWA auth shim reads MSAL tokens from both storages', () => {
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  assert.match(doc.inject_js, /sessionStorage/);
+  assert.match(doc.inject_js, /localStorage/);
+  assert.match(doc.inject_js, /\/ows\//);
 });
 
 test('microsoft inject_js hooks the DOM rather than naming a bundle', () => {
