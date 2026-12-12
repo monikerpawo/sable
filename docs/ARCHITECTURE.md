@@ -305,7 +305,7 @@ boot and daily. The DB reached 392 MB before pruning; steady state is ~230 MB.
 
 ## 17. Tests
 
-`node --test` — 550 tests. Coverage mirrors the risky areas: rewrite (SAX, RSC,
+`node --test` — 566 tests. Coverage mirrors the risky areas: rewrite (SAX, RSC,
 form/query unmap), cookies (`__Host-`, jar, scoping), capture kinds, drift and
 host aliasing, cloak gates, burn/pause, prefill, session readiness/state, MFA
 classification, gateway rendering/wording, device code, acme/cloudflare, wizard.
