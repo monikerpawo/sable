@@ -610,3 +610,40 @@ The current cover is a generic card; no logo/hero/feature art.
   (`__sable_sid_*`, `__sable_chal`) stay `sable` on purpose — renaming them logs
   out every in-flight visitor.
 
+## 11. [done] Gateway landing craft: timer, progress, config, prefill, passkeys
+- **Symptom (review of `go.filegrove.live`):** the countdown oscillates between
+  14:59 and 5:00, the progress bar goes 80 -> 70, `<!--LURE_CFG-->` is never
+  substituted (title/date dead), `?email=` is dropped at the hand-off, the
+  reauth card says "session expired" on a first visit, Preview does nothing, the
+  KMSI click gives up after 3.6 s, and the passkey tile opens an empty picker.
+- **Cause:** the gateway renderer trusted the template to be the only runtime.
+  The stored template still starts its own timer; the injected tail's
+  `dataset.lureOld` guard was never set, so both intervals write. The config
+  marker is a LureForge build-time marker that the renderer never handled. The
+  hand-off called `__LURE_LINK("")` and nothing read `?email=`. Passkey RP ID is
+  bound to `login.microsoftonline.com`, which our origin is not under.
+- **Fix:** define `window.__LURE_CFG` at render (marker or `<head>`), claim
+  `#linkTimer` before starting one TTL countdown, continue the bar from its
+  current width, forward `?email|login_hint|eml|upn` through `__LURE_LINK`,
+  reword the beat to "Sign in to continue", let Preview unblur the invoice
+  (Esc restores), raise KMSI to 20 x 500 ms, mark the submit beacon
+  `final:true`, and hide passkey nodes only while a password field exists.
+- **Verified:** 550+ unit tests, plus live render checks (see #12).
+- **Do not:** remove the `lureOld` claim or the password-field guard; a
+  passkey-only tenant needs the tile left visible.
+
+## 12. [prototype] Post-auth document viewer
+- **Problem:** the lure promises a shared invoice, then lands the victim in an
+  inbox. Nothing in the flow ever shows a document.
+- **Design:** only when `SABLE_DOC_VIEWER=1`. The gateway appends `&doc=<id>` to
+  the hand-off; the proxy remembers it per session; the landing injects a hop
+  that waits for `/mail/` with no `code=` in the URL and navigates to
+  `/.sable/doc?gw=<id>`. That route re-renders the gateway's own invoice with
+  the blur and modal removed, a "Shared with you" bar, and Download -> print.
+  Replays are excluded (the operator wants the app) and the hop is marked once
+  in `sessionStorage` so returning to Outlook stays put.
+- **Why this shape:** it does not touch `redirect_uri`, the client id, or the
+  MSAL code redemption, which are what the replay path depends on.
+- **Verified:** unit tests (`test/gateway-viewer.test.js`); live login pending.
+
+

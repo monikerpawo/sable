@@ -148,3 +148,94 @@ test('moving a gateway changes the host it answers on', async () => {
     await engine.stop();
   }
 });
+
+test('the renderer defines the lure config instead of leaving the marker', async () => {
+  const engine = await booted();
+  try {
+    const raw = '<!DOCTYPE html><html><head><title>{{docName|Invoice.pdf}} - SharePoint</title></head>'
+      + '<body><!--LURE_CFG--><h2>{{title|Invoice due}}</h2><span id="linkTimer">14:59</span></body></html>';
+    const gw = engine.createGateway({ name: 'cfg', host: 'go.other.test', html: raw });
+    engine.updateGateway(gw.id, { vars: { docName: 'INV-2026-1049.pdf', title: 'Invoice INV-2026-1049' } });
+    const page = engine.gatewayPage(engine.db.getGateway(gw.id));
+    assert.ok(!page.html.includes('<!--LURE_CFG-->'), 'marker is consumed');
+    assert.match(page.html, /window\.__LURE_CFG=\{"title":"Invoice INV-2026-1049"/);
+    assert.match(page.html, /"docName":"INV-2026-1049\.pdf"/);
+    assert.match(page.html, /if\(CFG\.docName\)document\.title=CFG\.docName/);
+    assert.match(page.html, /__LURE_TITLE=document\.title/);
+    assert.match(page.html, /else if\(window\.__LURE_TITLE\)document\.title=window\.__LURE_TITLE/);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test('the hand-off forwards ?email and keeps the progress bar monotonic', async () => {
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: 'mail', host: 'go.other.test' });
+    const page = engine.gatewayPage(gw);
+    assert.match(page.html, /function address\(\)/);
+    assert.match(page.html, /o\.email\|\|o\.login_hint\|\|o\.eml\|\|o\.upn/);
+    assert.match(page.html, /window\.__LURE_LINK \(em\)|__LURE_LINK\(em\)/);
+    assert.match(page.html, /Math\.max\(cur,45\)\+10/);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test('one timer owns the countdown', async () => {
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: 'tick', host: 'go.other.test' });
+    const page = engine.gatewayPage(gw);
+    assert.match(page.html, /t\.dataset\.lureOld="1"/);
+    assert.match(page.html, /setInterval\(function\(\)\{if\(rem>0\)rem--;t\.textContent=f\(rem\)\}/);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test('the sign-in beat does not claim an expired session on a first visit', async () => {
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: 'beat', host: 'go.other.test' });
+    const page = engine.gatewayPage(gw);
+    assert.match(page.html, /Sign in to continue/);
+    assert.match(page.html, /Sign in with your Microsoft 365 account to open this document\./);
+    assert.ok(!page.html.includes('Your session has expired'), 'no expired copy');
+    assert.match(page.html, /go\.textContent="Signing in/);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test('Preview reveals the blurred document', async () => {
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: 'peek', host: 'go.other.test' });
+    const page = engine.gatewayPage(gw);
+    assert.match(page.html, /paper-blur\.__clear\{filter:none/);
+    assert.match(page.html, /modal-wrap\.__doc\{opacity:\.12\}/);
+    assert.match(page.html, /Press Preview again/);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test('the document page drops the modal and keeps the invoice readable', async () => {
+  const before = process.env.SABLE_DOC_VIEWER;
+  process.env.SABLE_DOC_VIEWER = '1';
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: 'doc', host: 'go.other.test' });
+    const html = engine.gatewayDocument(gw.id);
+    assert.match(html, /id="__docbar"/);
+    assert.match(html, /paper-blur\{filter:none!important/);
+    assert.match(html, /window\.print\(\)/);
+    assert.match(html, /Shared with you/);
+    assert.match(html, /modal-scrim,\.modal-wrap\{display:none!important\}/);
+  } finally {
+    await engine.stop();
+    if (before == null) delete process.env.SABLE_DOC_VIEWER;
+    else process.env.SABLE_DOC_VIEWER = before;
+  }
+});

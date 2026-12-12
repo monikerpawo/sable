@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const { internalUrl } = require('../src/main/proxy/server');
 
 test('the AitM control prefix folds onto the engine prefix', () => {
-  for (const p of ['beacon', 'botguard', 'fp', 'resync', 'reset', 'cover', 'ts']) {
+  for (const p of ['beacon', 'botguard', 'fp', 'resync', 'reset', 'cover', 'ts', 'doc']) {
     assert.strictEqual(internalUrl(`/.aitm/${p}`), `/.sable/${p}`);
   }
 });
