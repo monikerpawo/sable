@@ -685,5 +685,32 @@ The current cover is a generic card; no logo/hero/feature art.
 - **Verified:** live — code landing → mailbox → `/.sable/doc` with the bar; a
   reload after a container restart still hops.
 
+## 15. [done] The document is the landing, not a hop after the mailbox
+- **Problem:** the client-side hop made the document a third state (lure → sign-in
+  → mailbox → document), put it behind the least reliable component (the OWA
+  boot), and lost it on tab close. Preview also hid the Download CTA.
+- **Design:** `SABLE_DOC_LANDING=1` (needs the viewer flag). The first `/mail/`
+  navigation for a visitor with a promised document is answered with the document
+  itself on the app origin; the mailbox boots in a same-origin frame for the code
+  redemption, and "Open in Outlook" reveals that frame in place (`replaceState`,
+  no navigation) so the app is instant. `?__inbox=1`, `Sec-Fetch-Dest: iframe`
+  and every replay get the app. The doc page drops OWA's service worker and its
+  caches first — otherwise the SW controls `/mail/` and serves a stale cached
+  copy (proved: the frame was handed the document back).
+- **Preview:** the unblurred invoice now keeps a floating Download/Preview bar
+  instead of hiding the card, so the CTA survives the preview.
+- **Verified live:** frame boots the real mailbox behind the doc, Open reveals it
+  with no reload, address becomes `/mail/?__inbox=1`. Replay path covered by
+  test.
+
+## 16. [done] Keepalive refresh failures were silent
+- **Problem:** a session that can no longer refresh dies on Microsoft's clock and
+  nothing says so; the operator finds out when a replay fails.
+- **Fix:** the engine counts consecutive refresh failures, records a `refresh`
+  meta capture (shown under Sign-in signals with the AAD reset) on the third and
+  every tenth, and sends the Telegram alert when configured. Success resets it.
+  Both the keepalive scheduler and the replay resync feed it.
+
+
 
 

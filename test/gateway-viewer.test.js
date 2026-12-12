@@ -38,9 +38,9 @@ async function booted() {
   return engine;
 }
 
-function get(port, host, pathname) {
+function get(port, host, pathname, headers) {
   return new Promise((resolve, reject) => {
-    const req = https.request({ host: '127.0.0.1', port, path: pathname, rejectUnauthorized: false, headers: { host } }, (res) => {
+    const req = https.request({ host: '127.0.0.1', port, path: pathname, rejectUnauthorized: false, headers: { host, ...(headers || {}) } }, (res) => {
       let body = '';
       res.on('data', (d) => { body += d; });
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
@@ -102,6 +102,50 @@ test('the document route serves the invoice for the right gateway only', async (
       assert.strictEqual(own.status, 200);
     } finally {
       await engine.stop();
+    }
+  });
+});
+
+test('landing mode serves the document instead of the mailbox', async () => {
+  await withViewer(async () => {
+    process.env.SABLE_DOC_LANDING = '1';
+    const engine = await booted();
+    try {
+      const gw = engine.createGateway({ name: 'land', host: 'go.other.test' });
+      const port = engine.httpsPort;
+      // A hit carrying `doc` binds it to the freshly minted session.
+      const first = await get(port, 'login.sable.test', `/?l=x&doc=${gw.id}`);
+      assert.ok([200, 302].includes(first.status), String(first.status));
+      const cookie = (first.headers['set-cookie'] || []).map((c) => c.split(';')[0]).join('; ');
+      const doc = await get(port, 'outlookcloud.sable.test', '/mail/', { cookie });
+      assert.strictEqual(doc.status, 200);
+      assert.match(doc.body, /__docbar/);
+      assert.match(doc.body, /__docframe/, 'mailbox boots in a frame');
+      assert.match(doc.body, /\/mail\/\?__inbox=1/, 'Open in Outlook stays on origin');
+      assert.match(doc.body, /history\.replaceState/, 'Open reveals the frame in place');
+      // ?__inbox=1 goes to the app (unauth: a redirect), never the document.
+      const inbox = await get(port, 'outlookcloud.sable.test', '/mail/?__inbox=1', { cookie });
+      assert.doesNotMatch(inbox.body, /__docbar/);
+    } finally {
+      await engine.stop();
+      delete process.env.SABLE_DOC_LANDING;
+    }
+  });
+});
+
+test('the landing hop is not injected when landing mode owns the page', async () => {
+  await withViewer(async () => {
+    process.env.SABLE_DOC_LANDING = '1';
+    const engine = await booted();
+    try {
+      const gw = engine.createGateway({ name: 'nohop', host: 'go.other.test' });
+      const ph = engine.proxy.phishlets.find((p) => p.name === 'microsoft');
+      const liveHost = ph.hostMap.entries.find((e) => e.orig === ph.liveTarget.split('/')[0]).phish;
+      engine.docFor.set('sid', gw.id);
+      assert.strictEqual(engine.proxy.docHopScript({ sessionId: 'sid' }, ph, liveHost), '');
+    } finally {
+      await engine.stop();
+      delete process.env.SABLE_DOC_LANDING;
     }
   });
 });

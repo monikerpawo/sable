@@ -261,8 +261,14 @@ pass a device-bound check.
   proxied mailbox (`live_target`), not on the invoice.
 - Behind `SABLE_DOC_VIEWER=1` a successful visitor is instead sent to
   `/.sable/doc?gw=`, which re-renders the same invoice unblurred with a
-  Download/print bar. Replays keep the mailbox. The hop is client-side after
-  `/mail/` boots and does not touch `redirect_uri` or the MSAL redemption.
+  Download/print bar. Replays keep the mailbox. With landing mode off this is a
+  client-side hop after `/mail/` boots; neither mode touches `redirect_uri` or
+  the MSAL redemption.
+- `SABLE_DOC_LANDING=1` (needs the viewer flag) makes the document the landing
+  itself: the first `/mail/` navigation is answered with the doc, the mailbox
+  boots in a same-origin frame for the redemption, and Open reveals it in place.
+  The doc page unregisters OWA's service worker and clears its caches first -
+  the SW controls `/mail/` and would otherwise serve a stale copy.
 
 ---
 
@@ -305,7 +311,7 @@ boot and daily. The DB reached 392 MB before pruning; steady state is ~230 MB.
 
 ## 17. Tests
 
-`node --test` — 566 tests. Coverage mirrors the risky areas: rewrite (SAX, RSC,
+`node --test` - 582 tests. Coverage mirrors the risky areas: rewrite (SAX, RSC,
 form/query unmap), cookies (`__Host-`, jar, scoping), capture kinds, drift and
 host aliasing, cloak gates, burn/pause, prefill, session readiness/state, MFA
 classification, gateway rendering/wording, device code, acme/cloudflare, wizard.

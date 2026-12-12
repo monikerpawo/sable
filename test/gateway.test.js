@@ -214,7 +214,7 @@ test('Preview reveals the blurred document', async () => {
     const gw = engine.createGateway({ name: 'peek', host: 'go.other.test' });
     const page = engine.gatewayPage(gw);
     assert.match(page.html, /paper-blur\.__clear\{filter:none/);
-    assert.match(page.html, /modal-wrap\.__doc\{opacity:0;pointer-events:none\}/);
+    assert.match(page.html, /modal-wrap\.__doc \.btn-row\{display:flex;position:fixed/);
     assert.match(page.html, /Press Esc or Close preview/);
     assert.match(page.html, /__lureClose/);
   } finally {
