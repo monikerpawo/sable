@@ -9,6 +9,7 @@ extraMetadata:
 files:
   - src/**/*
   - phishlets/**/*
+  - lureforge/**/*
   - package.json
   - "!src/**/*.md"
   - "!**/*.map"

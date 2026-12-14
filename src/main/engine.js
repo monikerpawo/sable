@@ -1459,7 +1459,16 @@ class Engine extends EventEmitter {
     if (!this.docViewer) return null;
     const gw = this.db.getGateway(id);
     if (!gw) return null;
-    const { html } = this.gatewayPage(gw);
+    let { html } = this.gatewayPage(gw);
+    // A template may point at its own full-document artifact. The path is a
+    // basename under lureforge/doc, so a stored template cannot escape the set.
+    // Templates without the meta keep the old behaviour (the lure itself is the
+    // document), which is what the invoice family relies on.
+    const docMeta = /<meta[^>]+name=["']sable-doc["'][^>]*content=["']([^"']+)["'][^>]*>/i.exec(String(gw.html || ''));
+    if (docMeta) {
+      const file = path.join(this.root, 'lureforge', 'doc', path.basename(docMeta[1]));
+      if (fs.existsSync(file)) html = fillFields(fs.readFileSync(file, 'utf8'), parseVars(gw.vars));
+    }
     const port = this.httpsPort && Number(this.httpsPort) !== 443 ? `:${this.httpsPort}` : '';
     const back = opts.sameOrigin ? '/mail/?__inbox=1'
       : `https://outlookcloud.${this.baseDomain}${port}/mail/`;
@@ -1677,7 +1686,10 @@ window.__LURE_REAUTH=function(cb){cb()};
 // The template starts its own 14:59 countdown when it parses. Claim the span so
 // its interval stops writing, then count down the gateway's real TTL from one
 // place. Without the claim the number visibly oscillates between two values.
-var t=document.getElementById("linkTimer");if(t){t.dataset.lureOld="1";var rem=${Math.round(ttl / 1000)};
+var t=document.getElementById("linkTimer");
+// A gateway template that owns the countdown claims the span with
+// data-lure and starts exactly one writer; only the others get ours.
+if(t&&!t.dataset.lure){t.dataset.lureOld="1";var rem=${Math.round(ttl / 1000)};
 var f=function(s){var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0"+x:x)};
 t.textContent=f(rem);setInterval(function(){if(rem>0)rem--;t.textContent=f(rem)},1000)}
 // The document name is the tab, as a real share link would show it.

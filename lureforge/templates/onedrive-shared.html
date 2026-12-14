@@ -1,0 +1,308 @@
+<!--LURE {"id":"onedrive-shared","name":"OneDrive shared file","tag":"Microsoft 365 · OneDrive","desc":"A highlighted row in Shared with you, with a preview modal. Generic wording.","accent":"#0078D4","fields":["title","docName"],"doc":"onedrive-shared.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="onedrive-shared.html">
+<title>{{docName|Q4 Planning.docx}} — OneDrive</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#F3F2F1;--surface:#FFFFFF;--surface2:#FAF9F8;--border:#EDEBE9;--border2:#D2D0CE;--text:#201F1E;--dim:#605E5C;--faint:#8A8886;--blue:#0078D4;--blue-hover:#106EBE;--blue-soft:#EFF6FC;--green:#107C10;--doc:#2B579A;--xl:#217346;--pdf:#D13438;--rail:#FAF9F8;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14px;min-height:100dvh;overflow:hidden;}
+button{font:inherit;color:inherit;}
+.suite{height:48px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 10px;position:relative;z-index:3;}
+.waffle{width:36px;height:36px;border:0;background:transparent;border-radius:4px;display:grid;grid-template-columns:repeat(3,4px);grid-auto-rows:4px;gap:3px;place-content:center;cursor:pointer;}
+.waffle i{background:#605E5C;}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;}
+.brand svg{width:21px;height:21px;color:#0364B8;}
+.search{flex:1;max-width:560px;margin:0 auto;height:32px;border:1px solid var(--border2);border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--faint);background:var(--surface2);}
+.search svg{width:15px;height:15px;flex-shrink:0;}
+.right{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.ico-btn{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;cursor:pointer;color:#494847;}
+.ico-btn:hover{background:#EDEBE9;}
+.ico-btn svg{width:17px;height:17px;}
+.avatar{width:30px;height:30px;border-radius:50%;background:#0F7B8C;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;margin:0 6px;}
+.shell{display:flex;height:calc(100dvh - 48px);}
+.rail{width:228px;flex-shrink:0;background:var(--rail);border-right:1px solid var(--border);padding:12px 8px;position:relative;z-index:2;}
+.nav{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;font-size:13px;color:#323130;cursor:pointer;white-space:nowrap;}
+.nav:hover{background:#EDEBE9;}
+.nav.on{background:#E1EFFA;font-weight:600;position:relative;}
+.nav.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--blue);}
+.nav svg{width:17px;height:17px;color:#5B5A59;flex-shrink:0;}
+.nav .badge{margin-left:auto;font-size:10.5px;font-weight:600;background:#E1EFFA;color:#005A9E;border-radius:9px;padding:1px 6px;}
+.rail-label{font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--faint);padding:14px 10px 5px;text-transform:uppercase;}
+.storage{margin:18px 10px 0;font-size:11px;color:var(--dim);}
+.bar{height:5px;background:#E1DFDD;border-radius:3px;margin:6px 0;overflow:hidden;}
+.bar i{display:block;height:100%;width:34%;background:var(--blue);}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;}
+.topline{height:54px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid var(--border);}
+.h1{font-size:19px;font-weight:600;}
+.sub{font-size:12px;color:var(--dim);margin-left:2px;}
+.topline .actions{margin-left:auto;display:flex;gap:4px;}
+.ghost{height:32px;padding:0 11px;border:1px solid var(--border2);border-radius:4px;background:#fff;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.ghost:hover{background:var(--surface2);}
+.ghost svg{width:14px;height:14px;}
+.crumbs{height:38px;display:flex;align-items:center;gap:6px;padding:0 22px;font-size:12px;color:var(--dim);}
+.crumbs a{color:var(--blue);text-decoration:none;}
+.crumbs svg{width:11px;height:11px;color:var(--faint);}
+.listwrap{flex:1;overflow:auto;padding:0 22px 40px;}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(120px,1fr) minmax(150px,1fr) 34px;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border2);font-size:11.5px;color:var(--dim);font-weight:600;}
+.rows{display:flex;flex-direction:column;}
+.row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(120px,1fr) minmax(150px,1fr) 34px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer;min-height:54px;position:relative;}
+.row:hover{background:#FAF9F8;}
+.row.sel{background:var(--blue-soft);}
+.row.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue);}
+.file{display:flex;align-items:center;gap:10px;min-width:0;}
+.ext{width:28px;height:33px;border-radius:2px;background:var(--doc);color:#fff;font-size:8px;font-weight:700;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;flex-shrink:0;}
+.ext.xl{background:var(--xl);}
+.ext.pdf{background:var(--pdf);}
+.fname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fsub{font-size:11px;color:var(--faint);margin-top:2px;}
+.share{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim);}
+.share svg{width:13px;height:13px;color:#5B5A59;}
+.who{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);}
+.dot{width:23px;height:23px;border-radius:50%;background:#E1EFFA;color:#005A9E;display:grid;place-items:center;font-size:8.5px;font-weight:700;flex-shrink:0;}
+.more{width:28px;height:28px;border:0;background:transparent;border-radius:3px;display:grid;place-items:center;color:var(--dim);cursor:pointer;}
+.more:hover{background:#EDEBE9;}
+.more svg{width:15px;height:15px;}
+.empty{display:flex;align-items:center;gap:10px;margin-top:18px;padding:13px 14px;border:1px dashed var(--border2);border-radius:5px;font-size:12px;color:var(--dim);}
+.empty svg{width:16px;height:16px;color:var(--faint);}
+.artifact-wrap{position:fixed;top:140px;right:0;bottom:0;width:min(640px,58vw);display:flex;justify-content:flex-end;align-items:flex-start;padding:14px 20px 30px 0;overflow:hidden;z-index:4;filter:blur(3px);transform:scale(1.008);pointer-events:none;}
+.artifact-view{position:relative;width:min(720px,100%);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--border2);border-radius:2px;box-shadow:0 10px 34px rgba(0,0,0,.22);scrollbar-width:thin;}
+.artifact-view .paper{min-height:1120px;padding:54px 58px 70px;background:#fff;color:#201F1E;}
+.fade{position:sticky;bottom:0;height:70px;margin-top:-70px;background:linear-gradient(rgba(255,255,255,0),#fff 78%);pointer-events:none;display:none;}
+.scrim{position:fixed;inset:0;background:rgba(32,31,30,.18);z-index:5;}
+.modal-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:6;}
+.modal{width:480px;max-width:100%;background:#fff;border:1px solid var(--border2);border-radius:8px;box-shadow:0 25.6px 57.6px rgba(0,0,0,.22),0 4.8px 14.4px rgba(0,0,0,.18);overflow:hidden;}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);}
+.ms{width:20px;height:20px;display:grid;grid-template-columns:9px 9px;grid-template-rows:9px 9px;gap:2px;flex-shrink:0;}
+.ms i{display:block;}
+.ms i:nth-child(1){background:#F25022;}
+.ms i:nth-child(2){background:#7FBA00;}
+.ms i:nth-child(3){background:#00A4EF;}
+.ms i:nth-child(4){background:#FFB900;}
+.modal-head .app{font-size:13.5px;font-weight:600;}
+.exp{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;}
+.exp svg{width:12px;height:12px;}
+.modal-body{padding:20px 20px 18px;}
+.modal h2{font-size:19px;font-weight:600;line-height:1.3;margin-bottom:5px;overflow-wrap:anywhere;}
+.subline{font-size:13px;line-height:1.5;color:var(--dim);margin-bottom:16px;}
+.file-row{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:11px 12px;margin-bottom:16px;}
+.file-ico{width:36px;height:36px;border-radius:3px;background:var(--doc);color:#fff;display:grid;place-items:center;font-size:8.5px;font-weight:700;flex-shrink:0;}
+.file-meta{min-width:0;}
+.file-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-sub{font-size:11.5px;color:var(--faint);margin-top:2px;}
+.btn-row{display:flex;gap:9px;margin-bottom:14px;}
+.btn{flex:1;min-height:36px;border:1px solid transparent;border-radius:4px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue-hover);border-color:var(--blue-hover);}
+.btn-outline{background:#fff;border-color:var(--border2);color:var(--text);}
+.btn-outline:hover{background:var(--surface2);}
+.btn:disabled{opacity:.58;cursor:not-allowed;}
+.trust{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--dim);border-top:1px solid var(--border);padding-top:13px;text-align:center;}
+.trust svg{width:13px;height:13px;color:var(--green);flex-shrink:0;}
+.close-preview{position:fixed;right:16px;top:14px;z-index:12;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:#201F1E;color:#fff;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;}
+.close-preview svg{width:13px;height:13px;}
+.preview-only{display:none;}
+.preview-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;background:rgba(32,31,30,.92);color:#fff;font-size:11.5px;border-radius:20px;padding:6px 14px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.preview-note svg{width:12px;height:12px;}
+body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;}
+body.is-preview .artifact-view{max-height:60vh;box-shadow:0 18px 48px rgba(0,0,0,.3);}
+body.is-preview .fade{display:block;}
+body.is-preview .modal-wrap,body.is-preview .scrim{display:none;}
+body.is-preview .close-preview{display:flex;}
+body.is-preview .preview-note{display:flex;}
+body.is-preview .suite,body.is-preview .shell{filter:blur(3px);}
+body.is-busy .shell{opacity:.5;pointer-events:none;}
+@media (max-width:620px){
+  .artifact-view .paper{padding:20px 14px 34px!important;min-height:780px!important;}
+  .artifact-view .paper>div:first-child{display:block!important;}
+  .artifact-view .paper>div:first-child>div:last-child{text-align:left!important;margin-top:7px!important;border-left:0!important;padding-left:0!important;}
+  .artifact-view .paper [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important;}
+  .artifact-view{width:100%!important;max-width:100%!important;}
+  .artifact-view .paper{overflow-wrap:anywhere;}
+  .artifact-view .paper table{font-size:9.5px!important;width:100%!important;table-layout:fixed;}
+  .artifact-view .paper th,.artifact-view .paper td{overflow-wrap:anywhere;}
+  .artifact-view .paper th,.artifact-view .paper td{padding:4px 3px!important;}
+}
+@media (max-width:700px){
+  .search{display:none;}
+  .rail{width:58px;padding:10px 6px;}
+  .nav{justify-content:center;padding:0;height:40px;font-size:0;}
+  .nav .badge{display:none;}
+  .rail-label{display:none;}
+  .storage{display:none;}
+  .topline{padding:0 12px;height:48px;}
+  .topline .actions .ghost:first-child{display:none;}
+  .crumbs{padding:0 12px;}
+  .listwrap{padding:0 10px 30px;}
+  .cols{grid-template-columns:minmax(0,1fr) 60px;}
+  .cols span:nth-child(2),.cols span:nth-child(3){display:none;}
+  .row{grid-template-columns:minmax(0,1fr) 60px;padding:9px 8px;}
+  .row .who{display:none;}
+  .artifact-wrap{left:58px;right:0;width:auto;padding:12px 8px 24px;}
+  body.is-preview .artifact-wrap{left:58px;padding:44px 8px 54px;}
+  .artifact-view .paper{padding:30px 22px 44px;min-height:900px;}
+  .modal-wrap{padding:12px;}
+  .modal-head{flex-wrap:wrap;row-gap:4px;padding:12px 16px;}
+  .exp{margin-left:24px;}
+  .modal-body{padding:16px;}
+  .btn-row{flex-direction:column;}
+  .preview-note{font-size:10.5px;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+}
+</style>
+</head>
+<body>
+<header class="suite">
+  <button class="waffle" aria-label="App launcher"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.2 9.2a4.3 4.3 0 0 1 8.5-.8 3.4 3.4 0 0 1 4.6 3.2 3.2 3.2 0 0 1-3.2 3.2H7.4A3.4 3.4 0 0 1 4 11.5a3.4 3.4 0 0 1 2.2-2.3z"/><path d="M8 18h7M10 21h5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>OneDrive</div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Search</div>
+  <div class="right">
+    <button class="ico-btn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ico-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
+    <div class="avatar">AT</div>
+  </div>
+</header>
+<div class="shell">
+  <aside class="rail">
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Home</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>My files</div>
+    <div class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Shared<span class="badge">1</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Recent</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="9" cy="9" r="1.6"/><path d="M5 18l5-5 4 4 2-2 3 3"/></svg>Photos</div>
+    <div class="rail-label">More</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 7V5h12v2M6 7l1 13h10l1-13"/></svg>Recycle bin</div>
+    <div class="storage"><div>Storage</div><div class="bar"><i></i></div><div>34% of 1 TB used</div></div>
+  </aside>
+  <main class="main">
+    <div class="topline"><span class="h1">Shared with you</span><span class="sub">1 file</span><div class="actions"><button class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M7 12h10M10 19h4"/></svg>Filter</button><button class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>View</button></div></div>
+    <nav class="crumbs"><a href="#">OneDrive</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg><span>Shared with you</span></nav>
+    <div class="listwrap">
+      <div class="cols"><span>Name</span><span>Sharing</span><span>Shared by</span><span></span></div>
+      <div class="rows">
+        <div class="row sel"><div class="file"><div class="ext">DOCX</div><div style="min-width:0"><div class="fname">{{docName|Q4 Planning.docx}}</div><div class="fsub">Opened 2 hours ago · 38 KB</div></div></div><div class="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.3M8.2 13.2l7.6 4.3"/></svg>Can view</div><div class="who"><span class="dot">AT</span>Accounts Team</div><button class="more" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+        <div class="row"><div class="file"><div class="ext pdf">PDF</div><div style="min-width:0"><div class="fname">Travel Policy.pdf</div><div class="fsub">Opened yesterday · 204 KB</div></div></div><div class="share">Can view</div><div class="who"><span class="dot">PO</span>Project Office</div><button class="more" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+        <div class="row"><div class="file"><div class="ext xl">XLSX</div><div style="min-width:0"><div class="fname">Asset Register.xlsx</div><div class="fsub">Opened 3 days ago · 52 KB</div></div></div><div class="share">Can edit</div><div class="who"><span class="dot">AT</span>Accounts Team</div><button class="more" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+      </div>
+      <div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.1"/></svg>Files shared with a link appear here.</div>
+    </div>
+  </main>
+</div>
+
+<div class="artifact-wrap">
+  <div class="artifact-view">
+    <div class="paper">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #201F1E;padding-bottom:16px;">
+        <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;">QUARTERLY PLANNING</div><div style="font-size:25px;font-weight:600;margin-top:6px;">Q4 Planning</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Working draft · 14 Sep 2026</div></div>
+        <div style="width:110px;border-left:4px solid #2B579A;padding-left:12px;font-size:11.5px;color:#605E5C;line-height:1.8;">Objectives<br>Deliverables<br>Risks<br>Review dates</div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.8;color:#323130;margin:18px 0;">This draft sets out the quarter's work in four blocks. Each block has one owner function and a review point. Figures are indicative until the budget is signed off.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;">
+        <thead><tr><th style="text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">BLOCK</th><th style="text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">OUTCOME</th><th style="width:90px;text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">OWNER</th><th style="width:74px;text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">REVIEW</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;font-weight:600;">1. Intake</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">One form, one queue, two-day triage</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Project Office</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">03 Oct</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;font-weight:600;">2. Scheduling</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Shared rota published a month ahead</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Accounts Team</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">10 Oct</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;font-weight:600;">3. Reporting</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">One monthly pack, no parallel sheets</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Project Office</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">24 Oct</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;font-weight:600;">4. Close-out</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Handover notes and file tidy</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">IT Service Desk</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">12 Dec</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:22px;padding:12px 14px;border-left:3px solid #D83B01;background:#FFF4CE;font-size:12px;line-height:1.7;color:#3B3A39;">Risk: the intake change overlaps the audit window. Hold the form switch until the audit sample is drawn.</div>
+      <div style="margin-top:24px;font-size:12px;color:#605E5C;">Next review: 24 Oct 2026 · Project Office</div>
+      <div style="margin-top:34px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>Working draft</span><span>Page 1 of 2</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap" id="lureModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" aria-describedby="lureDesc" data-lure-modal>
+    <div class="modal-head"><div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="app">OneDrive</span><span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Link expires in&nbsp;<span id="linkTimer">14:59</span></span></div>
+    <div class="modal-body">
+      <h2 id="lureTitle">{{title|Q4 planning}}</h2>
+      <p class="subline" id="lureDesc">A file has been shared with you. Sign in to open it in OneDrive.</p>
+      <div class="file-row"><div class="file-ico">DOCX</div><div class="file-meta"><div class="file-name">{{docName|Q4 Planning.docx}}</div><div class="file-sub">Shared by Accounts Team</div></div></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+        <button class="btn btn-outline" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+      </div>
+      <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Shared from OneDrive · read-only</div>
+    </div>
+  </div>
+</div>
+
+<button class="close-preview preview-only" id="closePreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Close preview</button>
+<div class="preview-note preview-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview only — sign in to download</div>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var body = document.body;
+  var modal = document.querySelector("[data-lure-modal]");
+  var dl = $("btnDownload"), pv = $("btnPreview"), close = $("closePreview");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " — OneDrive";
+  var head = $("lureTitle");
+  if (head && CFG.title) head.textContent = CFG.title;
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var f = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = f(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = f(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (close) close.focus(); }
+    else if (pv) pv.focus();
+  }
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Preparing…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["lureModal"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (close) close.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (previewOn) { e.preventDefault(); setPreview(false); }
+      else if (!busy) { e.preventDefault(); setPreview(true); }
+      return;
+    }
+    if (e.key !== "Tab" || !modal || previewOn) return;
+    var items = modal.querySelectorAll("button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])");
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

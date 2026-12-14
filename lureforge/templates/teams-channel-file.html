@@ -1,0 +1,389 @@
+<!--LURE {"id":"teams-channel-file","name":"Teams channel file","tag":"Microsoft 365 · Teams","desc":"A file card and message in a channel Files tab, with a preview modal. Generic wording.","accent":"#5B5FC7","fields":["title","docName"],"doc":"teams-channel-file.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="teams-channel-file.html">
+<title>{{docName|Project Kickoff Notes.docx}} — General | Microsoft Teams</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#F5F5F5;--surface:#FFFFFF;--surface2:#FAF9F8;--border:#EDEBE9;--border2:#D2D0CE;--text:#201F1E;--dim:#605E5C;--faint:#8A8886;--blue:#0078D4;--blue-hover:#106EBE;--teams:#5B5FC7;--teams-soft:#EBEBFA;--green:#107C10;--doc:#2B579A;--rail:#EBEBEB;--presence:#13A10E;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14px;min-height:100dvh;overflow:hidden;}
+button,input{font:inherit;color:inherit;}
+.widget-nav{display:flex;align-items:center;gap:4px;}
+.appbar{height:48px;background:#EBEBEB;border-bottom:1px solid #E0E0E0;display:flex;align-items:center;gap:8px;padding:0 10px;position:relative;z-index:4;}
+.waffle{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:grid;grid-template-columns:repeat(3,3.5px);grid-auto-rows:3.5px;gap:3px;place-content:center;cursor:pointer;}
+.waffle i{background:#424242;}
+.appbar .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:0 4px;white-space:nowrap;}
+.appbar .brand svg{width:20px;height:20px;color:var(--teams);}
+.shell{display:flex;height:calc(100dvh - 48px);min-height:0;}
+.rail{width:68px;flex-shrink:0;background:var(--rail);border-right:1px solid #E0E0E0;display:flex;flex-direction:column;align-items:center;padding:4px 0 8px;position:relative;z-index:3;}
+.rail-top{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;}
+.rail button{width:44px;height:42px;border:0;background:transparent;border-radius:5px;display:grid;place-items:center;color:#424242;cursor:pointer;position:relative;margin:1px 0;}
+.rail button:hover{background:#E0E0E0;}
+.rail button.on{background:#E0E0E0;color:var(--teams);}
+.rail button.on::before{content:"";position:absolute;left:-12px;top:11px;bottom:11px;width:3px;border-radius:0 2px 2px 0;background:var(--teams);}
+.rail svg{width:21px;height:21px;}
+.rail .badge{position:absolute;right:7px;top:5px;min-width:15px;height:15px;border-radius:8px;background:#C4314B;color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;padding:0 3px;border:1.5px solid var(--rail);}
+.rail-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;}
+.rail .me{width:30px;height:30px;border-radius:50%;background:var(--teams);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;position:relative;margin:4px 0 2px;cursor:pointer;}
+.me .presence{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--presence);border:1.5px solid var(--rail);}
+.teams-pane{width:286px;flex-shrink:0;background:var(--surface2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:relative;z-index:2;min-height:0;}
+.pane-head{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;border-bottom:1px solid var(--border);}
+.pane-head .t{font-size:17px;font-weight:700;letter-spacing:-.2px;}
+.pane-head .tools{margin-left:auto;display:flex;gap:1px;}
+.tool{width:30px;height:30px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#424242;cursor:pointer;}
+.tool:hover{background:#EDEBE9;}
+.tool svg{width:15px;height:15px;}
+.filterbar{padding:8px 10px;}
+.filterbox{height:30px;background:#fff;border:1px solid #E0E0E0;border-radius:4px;display:flex;align-items:center;gap:7px;padding:0 9px;font-size:12px;color:#8A8886;}
+.filterbox svg{width:13px;height:13px;}
+.pane-scroll{flex:1;overflow:auto;padding:2px 6px 12px;}
+.pane-label{font-size:11px;font-weight:600;color:#616161;padding:10px 9px 4px;display:flex;align-items:center;justify-content:space-between;}
+.pane-label svg{width:12px;height:12px;color:#616161;}
+.team{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:4px;font-size:12.5px;font-weight:600;color:#242424;cursor:pointer;}
+.team:hover{background:#EDEBE9;}
+.team .glyph{width:24px;height:24px;border-radius:4px;background:var(--teams);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.team .chev{width:12px;height:12px;color:#616161;margin-left:auto;}
+.channel{display:flex;align-items:center;gap:8px;height:31px;margin-left:16px;padding:0 8px;border-radius:4px;font-size:12.5px;color:#424242;cursor:pointer;position:relative;}
+.channel:hover{background:#EDEBE9;}
+.channel.on{background:#E8E8F5;color:#444791;font-weight:600;}
+.channel.on::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2.5px;border-radius:2px;background:var(--teams);}
+.channel svg{width:14px;height:14px;flex-shrink:0;color:#616161;}
+.channel.on svg{color:#444791;}
+.channel .dot{margin-left:auto;width:5px;height:5px;border-radius:50%;background:var(--teams);}
+.team-foot{padding:8px 12px 12px;font-size:11px;color:#616161;}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;}
+.topbar{height:48px;display:flex;align-items:center;gap:3px;padding:0 8px;border-bottom:1px solid var(--border);z-index:1;}
+.navbtn{width:30px;height:30px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#424242;cursor:pointer;}
+.navbtn:hover{background:#EDEBE9;}
+.navbtn svg{width:15px;height:15px;}
+.searchbar{flex:1;max-width:620px;height:32px;margin:0 auto;background:#F5F5F5;border:1px solid #E0E0E0;border-radius:5px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;color:#707070;cursor:text;}
+.searchbar svg{width:14px;height:14px;}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.top-actions .tool{width:32px;height:32px;}
+.top-avatar{width:28px;height:28px;border-radius:50%;background:#5B5FC7;color:#fff;display:grid;place-items:center;font-size:9.5px;font-weight:700;margin-left:5px;}
+.ch-head{height:50px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--border);}
+.ch-glyph{font-size:18px;font-weight:600;color:#616161;}
+.ch-name{font-size:16px;font-weight:700;}
+.ch-head .spacer{flex:1;}
+.tabs{display:flex;align-items:center;gap:2px;height:42px;padding:0 10px;border-bottom:1px solid var(--border);}
+.tab{height:42px;border:0;background:transparent;padding:0 12px;font-size:12.5px;font-weight:600;color:#616161;display:inline-flex;align-items:center;gap:6px;cursor:pointer;position:relative;}
+.tab:hover{color:#242424;}
+.tab.on{color:var(--teams);}
+.tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:2px 2px 0 0;background:var(--teams);}
+.tab svg{width:14px;height:14px;}
+.tab-sep{width:1px;height:18px;background:#E0E0E0;margin:0 6px;}
+.tab-add{width:30px;height:30px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#424242;cursor:pointer;}
+.tab-add:hover{background:#EDEBE9;}
+.tab-add svg{width:14px;height:14px;}
+.body{flex:1;overflow:auto;background:#fff;padding:20px 22px 90px;}
+.body-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.body-head h2{font-size:16px;font-weight:700;}
+.count{font-size:11.5px;color:var(--faint);}
+.body-head .spacer{flex:1;}
+.small-btn{height:30px;padding:0 10px;border:1px solid #D1D1D1;border-radius:4px;background:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.small-btn:hover{background:#FAF9F8;}
+.small-btn svg{width:13px;height:13px;}
+.post{border:1px solid var(--border);border-radius:6px;overflow:hidden;max-width:760px;background:#fff;}
+.post-head{display:flex;align-items:flex-start;gap:10px;padding:13px 15px 10px;}
+.pavatar{width:32px;height:32px;border-radius:50%;background:#0F7B8C;color:#fff;display:grid;place-items:center;font-size:9.5px;font-weight:700;flex-shrink:0;position:relative;}
+.pavatar .presence{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--presence);border:2px solid #fff;}
+.who{min-width:0;}
+.wname{font-size:12.5px;font-weight:700;}
+.wtime{font-size:11px;color:#8A8886;margin-top:2px;}
+.post-more{margin-left:auto;color:#616161;}
+.post-more svg{width:14px;height:14px;}
+.post-copy{padding:0 15px 12px 57px;font-size:13px;color:#242424;line-height:1.5;}
+.post-copy b{font-weight:600;color:var(--teams);}
+.file-card{display:flex;align-items:center;gap:11px;margin:0 15px 14px 57px;border:1px solid var(--border2);border-radius:5px;padding:10px 12px;background:#FAF9F8;cursor:pointer;}
+.file-card:hover{background:#F3F2F1;}
+.card-ext{width:34px;height:40px;border-radius:3px;background:var(--doc);color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:8px;font-weight:700;flex-shrink:0;}
+.card-meta{min-width:0;flex:1;}
+.card-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-sub{font-size:11px;color:#8A8886;margin-top:2px;}
+.card-open{width:28px;height:28px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#616161;cursor:pointer;}
+.card-open:hover{background:#EDEBE9;}
+.card-open svg{width:14px;height:14px;}
+.post-foot{display:flex;align-items:center;gap:2px;padding:2px 10px 9px 52px;}
+.react{height:27px;border:0;background:transparent;border-radius:4px;padding:0 8px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#616161;cursor:pointer;}
+.react:hover{background:#F3F2F1;}
+.react svg{width:13px;height:13px;}
+.more-posts{max-width:760px;margin-top:14px;}
+.mini{display:flex;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border);}
+.mini .pavatar{width:28px;height:28px;font-size:8.5px;}
+.mini .txt{font-size:12px;color:#424242;line-height:1.6;}
+.mini .txt b{font-weight:600;}
+.mini .txt span{color:#8A8886;font-size:11px;margin-left:4px;}
+.composer{position:absolute;left:354px;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);padding:9px 18px 11px;}
+.composebox{border:1px solid #D1D1D1;border-radius:5px;background:#fff;height:52px;padding:8px 10px;font-size:12.5px;color:#8A8886;display:flex;flex-direction:column;justify-content:space-between;}
+.compose-tools{display:flex;gap:3px;color:#616161;}
+.compose-tools svg{width:15px;height:15px;}
+.artifact-wrap{position:fixed;top:140px;right:0;bottom:0;width:min(640px,58vw);display:flex;justify-content:flex-end;align-items:flex-start;padding:14px 20px 30px 0;overflow:hidden;z-index:4;filter:blur(3px);transform:scale(1.008);pointer-events:none;}
+.artifact-view{position:relative;width:min(720px,100%);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--border2);border-radius:2px;box-shadow:0 10px 34px rgba(0,0,0,.22);scrollbar-width:thin;}
+.artifact-view .paper{min-height:1120px;padding:50px 56px 66px;background:#fff;color:#201F1E;}
+.fade{position:sticky;bottom:0;height:70px;margin-top:-70px;background:linear-gradient(rgba(255,255,255,0),#fff 78%);pointer-events:none;display:none;}
+.scrim{position:fixed;inset:0;background:rgba(32,31,30,.18);z-index:5;}
+.modal-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:6;}
+.modal{width:480px;max-width:100%;background:#fff;border:1px solid var(--border2);border-radius:8px;box-shadow:0 25.6px 57.6px rgba(0,0,0,.22),0 4.8px 14.4px rgba(0,0,0,.18);overflow:hidden;}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);}
+.ms{width:20px;height:20px;display:grid;grid-template-columns:9px 9px;grid-template-rows:9px 9px;gap:2px;flex-shrink:0;}
+.ms i{display:block;}
+.ms i:nth-child(1){background:#F25022;}
+.ms i:nth-child(2){background:#7FBA00;}
+.ms i:nth-child(3){background:#00A4EF;}
+.ms i:nth-child(4){background:#FFB900;}
+.modal-head .app{font-size:13.5px;font-weight:600;}
+.exp{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;}
+.exp svg{width:12px;height:12px;}
+.modal-body{padding:20px 20px 18px;}
+.modal h2{font-size:19px;font-weight:600;line-height:1.3;margin-bottom:5px;overflow-wrap:anywhere;}
+.subline{font-size:13px;line-height:1.5;color:var(--dim);margin-bottom:16px;}
+.file-row{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:11px 12px;margin-bottom:16px;}
+.file-ico{width:36px;height:36px;border-radius:3px;background:var(--doc);color:#fff;display:grid;place-items:center;font-size:8.5px;font-weight:700;flex-shrink:0;}
+.file-meta{min-width:0;}
+.file-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-sub{font-size:11.5px;color:var(--faint);margin-top:2px;}
+.btn-row{display:flex;gap:9px;margin-bottom:14px;}
+.btn{flex:1;min-height:36px;border:1px solid transparent;border-radius:4px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn-primary{background:var(--teams);border-color:var(--teams);color:#fff;}
+.btn-primary:hover{background:#4F52B2;border-color:#4F52B2;}
+.btn-outline{background:#fff;border-color:var(--border2);color:var(--text);}
+.btn-outline:hover{background:var(--surface2);}
+.btn:disabled{opacity:.58;cursor:not-allowed;}
+.trust{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--dim);border-top:1px solid var(--border);padding-top:13px;text-align:center;}
+.trust svg{width:13px;height:13px;color:var(--green);flex-shrink:0;}
+.close-preview{position:fixed;right:16px;top:14px;z-index:12;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:#201F1E;color:#fff;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;}
+.close-preview svg{width:13px;height:13px;}
+.preview-only{display:none;}
+.preview-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;background:rgba(32,31,30,.92);color:#fff;font-size:11.5px;border-radius:20px;padding:6px 14px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.preview-note svg{width:12px;height:12px;}
+body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;}
+body.is-preview .artifact-view{max-height:60vh;box-shadow:0 18px 48px rgba(0,0,0,.3);}
+body.is-preview .fade{display:block;}
+body.is-preview .modal-wrap,body.is-preview .scrim{display:none;}
+body.is-preview .close-preview{display:flex;}
+body.is-preview .preview-note{display:flex;}
+body.is-preview .appbar,body.is-preview .shell{filter:blur(3px);}
+body.is-busy .shell{opacity:.5;pointer-events:none;}
+@media (max-width:620px){
+  .artifact-view .paper{padding:20px 14px 34px!important;min-height:780px!important;}
+  .artifact-view .paper>div:first-child{display:block!important;}
+  .artifact-view .paper>div:first-child>div:last-child{text-align:left!important;margin-top:7px!important;border-left:0!important;padding-left:0!important;}
+  .artifact-view .paper [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important;}
+  .artifact-view{width:100%!important;max-width:100%!important;}
+  .artifact-view .paper{overflow-wrap:anywhere;}
+  .artifact-view .paper table{font-size:9.5px!important;width:100%!important;table-layout:fixed;}
+  .artifact-view .paper th,.artifact-view .paper td{overflow-wrap:anywhere;}
+  .artifact-view .paper th,.artifact-view .paper td{padding:4px 3px!important;}
+
+  .rail{width:52px;}
+  .rail button{width:38px;height:38px;}
+  .rail button.on::before{left:-8px;}
+  .rail .badge{right:3px;}
+  .teams-pane{display:none;}
+  .appbar{padding:0 6px;gap:4px;}
+  .appbar .brand{font-size:12.5px;}
+  .appbar .brand svg{display:none;}
+  .appbar .navbtn{display:none;}
+  .searchbar{margin:0 4px;}
+  .ch-head{height:46px;padding:0 12px;}
+  .tabs{padding:0 4px;overflow-x:auto;}
+  .tab{padding:0 9px;}
+  .body{padding:14px 12px 84px;}
+  .post-copy{padding-left:15px;}
+  .file-card{margin-left:15px;}
+  .post-foot{padding-left:10px;}
+  .composer{left:52px;padding:7px 10px 9px;}
+  .artifact-wrap{left:52px;right:0;width:auto;padding:12px 8px 24px;}
+  body.is-preview .artifact-wrap{left:52px;padding:44px 8px 54px;}
+  .artifact-view .paper{padding:28px 20px 42px;min-height:900px;}
+  .modal-wrap{padding:12px;}
+  .modal-head{flex-wrap:wrap;row-gap:4px;padding:12px 16px;}
+  .exp{margin-left:24px;}
+  .modal-body{padding:16px;}
+  .btn-row{flex-direction:column;}
+  .preview-note{font-size:10.5px;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <button class="waffle" aria-label="App launcher"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9.5" r="2.2"/><path d="M16 15.2a5 5 0 0 1 5 4.8"/></svg>Microsoft Teams</div>
+  <button class="navbtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <button class="navbtn" aria-label="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Search</div>
+  <div class="top-actions"><button class="tool" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M7 12h10M10 19h4"/></svg></button><button class="tool" aria-label="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M9 8h6M12 5v6"/></svg></button><div class="top-avatar">AT</div></div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Teams">
+    <div class="rail-top">
+      <button aria-label="Activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="badge">3</span></button>
+      <button aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg></button>
+      <button class="on" aria-label="Teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9.5" r="2.2"/><path d="M16 15.2a5 5 0 0 1 5 4.8"/></svg></button>
+      <button aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></button>
+      <button aria-label="Calls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3l2 5-2.5 1.5a12 12 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button>
+      <button aria-label="Files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></button>
+      <button aria-label="Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+      <button aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4"/><line x1="12" y1="17.5" x2="12" y2="17.6"/></svg></button>
+    </div>
+    <div class="rail-bottom">
+      <button aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <div class="me" aria-label="Account">AT<span class="presence"></span></div>
+    </div>
+  </nav>
+
+  <aside class="teams-pane">
+    <div class="pane-head"><span class="t">Teams</span><div class="tools"><button class="tool" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M7 12h10M10 19h4"/></svg></button><button class="tool" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div></div>
+    <div class="filterbar"><div class="filterbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Filter</div></div>
+    <div class="pane-scroll">
+      <div class="pane-label"><span>Your teams</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M7 12h10M10 19h4"/></svg></div>
+      <div class="team"><span class="glyph">PO</span>Project Office<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="channel on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="15" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="3" y1="15" x2="19" y2="15"/></svg>General<span class="dot"></span></div>
+      <div class="channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="15" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="3" y1="15" x2="19" y2="15"/></svg>Planning</div>
+      <div class="channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="15" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="3" y1="15" x2="19" y2="15"/></svg>Site</div>
+      <div class="channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="15" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="3" y1="15" x2="19" y2="15"/></svg>Suppliers</div>
+      <div class="pane-label" style="margin-top:8px;"><span>Hidden teams</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="team-foot">Join or create a team</div>
+  </aside>
+
+  <main class="main">
+    <div class="ch-head"><span class="ch-glyph">#</span><span class="ch-name">General</span><span class="spacer"></span><button class="navbtn" aria-label="Meet now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/></svg></button><button class="navbtn" aria-label="Pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6l-1 7 4 3v2H6v-2l4-3z"/><line x1="12" y1="15" x2="12" y2="21"/></svg></button><button class="navbtn" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+    <div class="tabs"><button class="tab">Posts</button><button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Files</button><span class="tab-sep"></span><button class="tab-add" aria-label="Add tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="body">
+      <div class="body-head"><h2>Shared files</h2><span class="count">1 file</span><span class="spacer"></span><button class="small-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Upload</button><button class="small-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 12v5M9.5 14.5h5"/></svg>New</button></div>
+      <article class="post">
+        <div class="post-head"><div class="pavatar">IT<span class="presence"></span></div><div class="who"><div class="wname">IT Service Desk</div><div class="wtime">Today at 09:42</div></div><span class="post-more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span></div>
+        <div class="post-copy">Shared a file in <b>General</b>. Use the notes from the kickoff for the room and dial-in details.</div>
+        <div class="file-card"><div class="card-ext">DOCX</div><div class="card-meta"><div class="card-name">{{docName|Project Kickoff Notes.docx}}</div><div class="card-sub">Word document · 41 KB</div></div><button class="card-open" aria-label="Open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div>
+        <div class="post-foot"><button class="react"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M7 10l4-7a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.2l-1 6A2 2 0 0 1 18 19H7"/></svg>Like</button><button class="react"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>Reply</button></div>
+      </article>
+      <div class="more-posts"><div class="mini"><div class="pavatar" style="background:#8764B8;">PO</div><div class="txt"><b>Project Office</b><span>Yesterday at 16:10</span><br>The room is booked for the kickoff. Add the dial-in to the notes if anyone joins remotely.</div></div></div>
+    </div>
+    <div class="composer"><div class="composebox"><span>Type a message</span><div class="compose-tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9" y2="9.1"/><line x1="15" y1="9" x2="15" y2="9.1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></div></div></div>
+  </main>
+</div>
+
+<div class="artifact-wrap">
+  <div class="artifact-view">
+    <div class="paper">
+      <div style="display:flex;justify-content:space-between;border-bottom:2px solid #201F1E;padding-bottom:15px;">
+        <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;">PROJECT OFFICE · GENERAL</div><div style="font-size:24px;font-weight:600;margin-top:6px;">Project Kickoff Notes</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Meeting notes · 08 Sep 2026 · 10:00</div></div>
+        <div style="font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;">Room 2.04<br>Dial-in: 884 210 06<br>Chair: Project Office</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 0;border-bottom:1px solid #EDEBE9;font-size:12px;">
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">PRESENT</div>Project Office · Accounts Team<br>IT Service Desk · Facilities</div>
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">APOLOGIES</div>Compliance</div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.8;color:#323130;margin:18px 0;">The kickoff covered scope, dates and the handover points. Actions are listed below. Anything not on the list stays open until the next meeting.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr><th style="text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">#</th><th style="text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">ACTION</th><th style="width:96px;text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">OWNER</th><th style="width:66px;text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">DUE</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">1</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Issue the site access list</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Facilities</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">11 Sep</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">2</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Confirm the audit sample date</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Accounts Team</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">12 Sep</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">3</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Publish the rota template</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Project Office</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">15 Sep</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">4</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Move the shared folder to the new library</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">IT Service Desk</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">16 Sep</td></tr>
+          <tr><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">5</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Circulate the revised agenda</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">Project Office</td><td style="padding:9px 6px;border-bottom:1px solid #F3F2F1;">18 Sep</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:22px;font-size:12px;line-height:1.8;color:#3B3A39;"><b>Decisions:</b> the intake form goes live after the audit sample is drawn. The reporting pack is reduced to one sheet. The supplier channel stays read-only until October.</div>
+      <div style="margin-top:28px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>Project Office · meeting notes</span><span>Page 1 of 2</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap" id="lureModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" aria-describedby="lureDesc" data-lure-modal>
+    <div class="modal-head"><div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="app">Microsoft Teams</span><span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Link expires in&nbsp;<span id="linkTimer">14:59</span></span></div>
+    <div class="modal-body">
+      <h2 id="lureTitle">{{title|Kickoff notes}}</h2>
+      <p class="subline" id="lureDesc">A file was shared in a channel. Sign in to open it in Teams.</p>
+      <div class="file-row"><div class="file-ico">DOCX</div><div class="file-meta"><div class="file-name">{{docName|Project Kickoff Notes.docx}}</div><div class="file-sub">Shared by IT Service Desk · #General</div></div></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+        <button class="btn btn-outline" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+      </div>
+      <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Shared in a team · read-only</div>
+    </div>
+  </div>
+</div>
+
+<button class="close-preview preview-only" id="closePreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Close preview</button>
+<div class="preview-note preview-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview only — sign in to download</div>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var body = document.body;
+  var modal = document.querySelector("[data-lure-modal]");
+  var dl = $("btnDownload"), pv = $("btnPreview"), close = $("closePreview");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " — General | Microsoft Teams";
+  var head = $("lureTitle");
+  if (head && CFG.title) head.textContent = CFG.title;
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var f = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = f(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = f(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (close) close.focus(); }
+    else if (pv) pv.focus();
+  }
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Preparing…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["lureModal"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (close) close.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (previewOn) { e.preventDefault(); setPreview(false); }
+      else if (!busy) { e.preventDefault(); setPreview(true); }
+      return;
+    }
+    if (e.key !== "Tab" || !modal || previewOn) return;
+    var items = modal.querySelectorAll("button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])");
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

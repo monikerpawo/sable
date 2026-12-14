@@ -9,6 +9,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 const https = require('node:https');
 
 const { Engine } = require('../src/main/engine');
@@ -23,6 +24,7 @@ function portPair(offset = 0) {
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sable-gw-'));
   for (const d of ['data', 'certs', 'phishlets']) fs.mkdirSync(path.join(root, d), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'lureforge'), path.join(root, 'lureforge'), { recursive: true });
   for (const f of fs.readdirSync(path.join(ROOT, 'phishlets')).filter((x) => /\.ya?ml$/i.test(x))) {
     fs.copyFileSync(path.join(ROOT, 'phishlets', f), path.join(root, 'phishlets', f));
   }
@@ -238,5 +240,169 @@ test('the document page drops the modal and keeps the invoice readable', async (
     await engine.stop();
     if (before == null) delete process.env.SABLE_DOC_VIEWER;
     else process.env.SABLE_DOC_VIEWER = before;
+  }
+});
+
+// ---------------------------------------------------------------- lure set --
+// The gateway lure set: one self-contained page per M365 container. These are
+// rendered by the same engine as any pasted template, so every rule the runtime
+// depends on is asserted on the raw file as well as on the rendered page.
+
+const LUREFORGE = path.join(ROOT, 'lureforge');
+const TEMPLATES = ['sp-library-generic', 'onedrive-shared', 'teams-channel-file',
+  'outlook-attachment', 'loop-workspace'];
+
+function lureFile(id) { return path.join(LUREFORGE, 'templates', id + '.html'); }
+function lureHtml(id) { return fs.readFileSync(lureFile(id), 'utf8'); }
+
+function metaOf(id) {
+  const m = /^<!--LURE\s+(\{[\s\S]*?\})\s*-->/.exec(lureHtml(id));
+  assert.ok(m, `${id} has a leading LURE meta`);
+  return JSON.parse(m[1]);
+}
+
+// A DOM small enough for the template runtime: elements are stubs with the few
+// properties the page touches; listeners are recorded so a click can be sent.
+function runLure(id, contract = {}) {
+  const html = lureHtml(id);
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(script, `${id} ships its own runtime`);
+  const assigned = [];
+  const intervals = [];
+  const listeners = {};
+  const cls = new Set();
+  const el = () => {
+    const own = {};
+    return {
+      dataset: {}, textContent: "", disabled: false, hidden: false,
+      addEventListener: (n, fn) => { (own[n] = own[n] || []).push(fn); },
+      fire: (n) => (own[n] || []).forEach((fn) => fn({ preventDefault() {} })),
+      focus: () => { ctx.document.activeElement = stub; },
+      querySelectorAll: () => [],
+      lastChild: { textContent: "Download" }
+    };
+  };
+  const dl = el(), pv = el(), close = el(), title = el(), timer = el();
+  const stub = dl;
+  const modal = {
+    querySelectorAll: () => [dl, pv],
+    addEventListener: () => {}
+  };
+  const document = {
+    body: { classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c), add: (c) => cls.add(c), remove: (c) => cls.delete(c) } },
+    title: "",
+    activeElement: null,
+    addEventListener: (n, fn) => { (listeners[n] = listeners[n] || []).push(fn); },
+    getElementById: (x) => ({ lureTitle: title, linkTimer: timer, btnDownload: dl, btnPreview: pv, closePreview: close })[x] || null,
+    querySelector: (sel) => sel === "[data-lure-modal]" ? modal : (sel === ".subject" ? el() : null)
+  };
+  const ctx = {
+    document, console,
+    location: { assign: (u) => assigned.push(u) },
+    setInterval: (fn) => { intervals.push(fn); return intervals.length; },
+    setTimeout: () => 1
+  };
+  ctx.window = ctx;
+  ctx.__LURE_CFG = { title: "A title", docName: "A name.pdf" };
+  ctx.__LURE_DEST = "https://dest.test/?l=t";
+  for (const [k, v] of Object.entries(contract)) ctx[k] = v;
+  vm.runInNewContext(script[1], ctx);
+  return { ctx, dl, pv, close, timer, assigned, intervals, cls, listeners, dispatch: (n, e) => (listeners[n] || []).forEach((fn) => fn(e)) };
+}
+
+for (const id of TEMPLATES) {
+  test(`${id}: the file follows the template convention`, () => {
+    const meta = metaOf(id);
+    assert.strictEqual(meta.id, id);
+    for (const key of ["name", "tag", "desc", "accent", "doc"]) assert.ok(meta[key], `${id} has ${key}`);
+    assert.ok(Array.isArray(meta.fields) && meta.fields.includes("title"));
+    assert.ok(fs.existsSync(path.join(LUREFORGE, "doc", meta.doc)), `${id} doc artifact exists`);
+    const html = lureHtml(id);
+    assert.ok(!/https?:\/\//i.test(html.replace(/<!--LURE[\s\S]*?-->/, "")), "no external hosts");
+    assert.ok(!/<(?:script|link)[^>]+(?:src|href)=["']https?:/i.test(html), "no CDN asset");
+    assert.match(html, /role="dialog"/);
+    assert.match(html, /aria-modal="true"/);
+    assert.match(html, /max-height:60vh/);
+    assert.match(html, /data-lure-modal/);
+  });
+
+  test(`${id}: one timer writer and the escalation path`, () => {
+    const r = runLure(id);
+    assert.strictEqual(r.intervals.length, 1, "one countdown writer");
+    assert.strictEqual(r.timer.dataset.lure, "1", "the span is claimed");
+    r.dl.fire("click");
+    assert.strictEqual(r.dl.disabled, true, "Download is disabled at the click");
+    assert.deepStrictEqual(r.assigned, ["https://dest.test/?l=t"], "no runtime still hands off");
+  });
+
+  test(`${id}: Preview is partial and Esc restores the modal`, () => {
+    const r = runLure(id);
+    r.pv.fire("click");
+    assert.ok(r.cls.has("is-preview"), "preview class on");
+    r.dispatch("keydown", { key: "Escape", preventDefault() {} });
+    assert.ok(!r.cls.has("is-preview"), "Esc closes the preview");
+    r.dispatch("keydown", { key: "Escape", preventDefault() {} });
+    assert.ok(r.cls.has("is-preview"), "Esc works on the modal too");
+    r.close.fire("click");
+    assert.ok(!r.cls.has("is-preview"), "Close preview restores the modal");
+  });
+
+  test(`${id}: the contract functions all degrade`, () => {
+    const noWait = runLure(id, { __LURE_REAUTH: (cb) => { noWait.cb = cb; }, __LURE_GO: () => { noWait.gone = true; } });
+    noWait.dl.fire("click");
+    assert.ok(typeof noWait.cb === "function", "reauth still runs without WAIT");
+    noWait.cb();
+    assert.strictEqual(noWait.gone, true, "GO still runs");
+
+    const noReauth = runLure(id, { __LURE_WAIT: (txt, cb) => { noReauth.txt = txt; } });
+    noReauth.dl.fire("click");
+    assert.strictEqual(noReauth.txt, "Preparing your document\u2026");
+    noReauth.dl.fire("click");
+    assert.strictEqual(noReauth.dl.disabled, true, "a second click does not re-run");
+  });
+}
+
+test("the lure set has unique ids and document names", () => {
+  const docs = new Set();
+  for (const id of TEMPLATES) {
+    const meta = metaOf(id);
+    assert.ok(!docs.has(meta.doc), `${meta.doc} is used once`);
+    docs.add(meta.doc);
+  }
+  assert.strictEqual(docs.size, TEMPLATES.length);
+});
+
+test("the doc route serves each template's own artifact", async () => {
+  const before = process.env.SABLE_DOC_VIEWER;
+  process.env.SABLE_DOC_VIEWER = "1";
+  const engine = await booted();
+  try {
+    for (const id of TEMPLATES) {
+      const meta = metaOf(id);
+      const gw = engine.createGateway({ name: id, host: id + ".other.test", html: lureHtml(id) });
+      engine.updateGateway(gw.id, { vars: { docName: "A name.pdf", title: "A title" } });
+      const doc = engine.gatewayDocument(gw.id);
+      assert.ok(doc && doc.length > 0, `${id} has a document`);
+      assert.match(doc, /__docbar/);
+      assert.match(doc, /modal-scrim,\.modal-wrap\{display:none!important\}/);
+      assert.ok(!doc.includes("data-lure-modal"), "the gate modal is dropped");
+      assert.ok(doc.includes("A name.pdf"), "the rendered name is carried into the artifact");
+    }
+  } finally {
+    await engine.stop();
+    if (before == null) delete process.env.SABLE_DOC_VIEWER;
+    else process.env.SABLE_DOC_VIEWER = before;
+  }
+});
+
+test("a lure with data-lure keeps the engine's writer out of the way", async () => {
+  const engine = await booted();
+  try {
+    const gw = engine.createGateway({ name: "own", host: "own.other.test", html: lureHtml("teams-channel-file") });
+    const page = engine.gatewayPage(gw);
+    assert.match(page.html, /if\(t&&!t\.dataset\.lure\)/);
+    assert.match(page.html, /t\.dataset\.lure = "1"/);
+  } finally {
+    await engine.stop();
   }
 });

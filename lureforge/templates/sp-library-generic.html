@@ -1,0 +1,353 @@
+<!--LURE {"id":"sp-library-generic","name":"SharePoint document library","tag":"Microsoft 365 · SharePoint","desc":"File card in a document library grid with a preview modal. Generic wording.","accent":"#0078D4","fields":["title","docName"],"doc":"sp-library-generic.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="sp-library-generic.html">
+<title>{{docName|Onboarding Checklist.pdf}} — Project Office</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#F3F2F1;--surface:#FFFFFF;--surface2:#FAF9F8;--border:#EDEBE9;--border2:#D2D0CE;--text:#201F1E;--dim:#605E5C;--faint:#8A8886;--blue:#0078D4;--blue-hover:#106EBE;--blue-soft:#EFF6FC;--red:#D13438;--green:#107C10;--pdf:#D13438;--doc:#2B579A;--xl:#217346;--suite:#F3F2F1;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14px;min-height:100dvh;overflow:hidden;}
+button{font:inherit;color:inherit;}
+.suite{height:48px;background:var(--suite);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 10px;position:relative;z-index:3;}
+.waffle{width:36px;height:36px;border:0;background:transparent;border-radius:4px;display:grid;grid-template-columns:repeat(3,4px);grid-auto-rows:4px;gap:3px;place-content:center;cursor:pointer;}
+.waffle i{display:block;background:#605E5C;}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;}
+.brand svg{width:20px;height:20px;color:var(--blue);}
+.suite-search{flex:1;max-width:520px;margin-left:12px;height:32px;background:#fff;border:1px solid var(--border2);border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--faint);}
+.suite-search svg{width:15px;height:15px;flex-shrink:0;}
+.suite-right{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.ico-btn{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;cursor:pointer;color:#494847;}
+.ico-btn:hover{background:#EDEBE9;}
+.ico-btn svg{width:17px;height:17px;}
+.avatar{width:30px;height:30px;border-radius:50%;background:#8764B8;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;margin:0 6px;}
+.site-head{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 20px;position:relative;z-index:3;}
+.site-mark{width:36px;height:36px;border-radius:4px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0;}
+.site-name{font-size:16px;font-weight:600;}
+.site-sub{font-size:11.5px;color:var(--dim);margin-top:1px;}
+.follow{margin-left:auto;display:flex;align-items:center;gap:6px;}
+.ghost-btn{height:32px;padding:0 12px;border:1px solid var(--border2);border-radius:4px;background:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.ghost-btn:hover{background:var(--surface2);}
+.ghost-btn svg{width:14px;height:14px;}
+.crumbs{height:40px;display:flex;align-items:center;gap:6px;padding:0 20px;font-size:12.5px;color:var(--dim);background:var(--bg);position:relative;z-index:2;}
+.crumbs a{color:var(--blue);text-decoration:none;}
+.crumbs svg{width:11px;height:11px;color:var(--faint);}
+.cmdbar{height:44px;display:flex;align-items:center;gap:5px;padding:0 14px;background:#fff;border-bottom:1px solid var(--border);position:relative;z-index:2;}
+.cmd{height:32px;border:0;background:transparent;border-radius:4px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;white-space:nowrap;}
+.cmd:hover{background:#F3F2F1;}
+.cmd.primary{background:var(--blue);color:#fff;font-weight:600;}
+.cmd.primary:hover{background:var(--blue-hover);}
+.cmd svg{width:15px;height:15px;flex-shrink:0;}
+.cmd-sep{width:1px;height:20px;background:var(--border);margin:0 4px;}
+.viewbar{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.viewbar select{border:1px solid var(--border2);border-radius:4px;background:#fff;height:30px;padding:0 8px;font-size:12.5px;color:var(--dim);}
+.seg{display:flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden;}
+.seg button{width:32px;height:30px;border:0;background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--dim);}
+.seg button.on{background:#EDEBE9;color:var(--text);}
+.seg svg{width:15px;height:15px;}
+.lib{height:calc(100dvh - 188px);overflow:auto;padding:18px 20px 60px;position:relative;z-index:1;}
+.lib-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.lib-title{font-size:20px;font-weight:600;}
+.count{font-size:12px;color:var(--faint);}
+.spacer{flex:1;}
+.filter{height:30px;border:1px solid var(--border2);background:#fff;border-radius:4px;padding:0 9px;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);}
+.filter svg{width:13px;height:13px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(194px,1fr));gap:14px;max-width:1180px;}
+.card{background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.card:hover{border-color:var(--border2);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);}
+.card-top{height:108px;background:var(--surface2);border-bottom:1px solid var(--border);display:grid;place-items:center;position:relative;}
+.card-top .ext{width:40px;height:48px;border-radius:3px;background:var(--pdf);color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;font-weight:700;letter-spacing:.4px;}
+.card-top .ext.doc{background:var(--doc);}
+.card-top .ext.xl{background:var(--xl);}
+.thumb{width:74px;height:96px;background:#fff;border:1px solid #E1DFDD;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:9px;display:flex;flex-direction:column;gap:4px;}
+.thumb b{display:block;height:4px;background:#C8C6C4;border-radius:1px;width:70%;}
+.thumb b.w{width:92%;background:#D2D0CE;}
+.thumb b.s{width:45%;}
+.thumb .rule{height:2px;background:var(--blue);width:100%;margin:2px 0 3px;}
+.check{position:absolute;left:8px;top:8px;width:17px;height:17px;border:1px solid #8A8886;border-radius:3px;background:#fff;display:none;}
+.card.sel .check{display:block;background:var(--blue);border-color:var(--blue);}
+.card.sel .check::after{content:"";display:block;width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);margin:4px 0 0 4px;}
+.shared-dot{position:absolute;right:8px;top:9px;display:flex;align-items:center;gap:4px;font-size:10px;color:var(--blue);background:var(--blue-soft);border-radius:9px;padding:2px 6px;font-weight:600;}
+.shared-dot svg{width:10px;height:10px;}
+.card-body{padding:9px 11px 11px;}
+.card-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-meta{font-size:11px;color:var(--faint);margin-top:3px;display:flex;justify-content:space-between;gap:6px;}
+.card-meta span:last-child{white-space:nowrap;}
+.artifact-wrap{position:fixed;top:104px;right:0;bottom:0;width:min(640px,58vw);display:flex;justify-content:flex-end;align-items:flex-start;padding:14px 18px 30px 0;overflow:hidden;z-index:4;filter:blur(3px);transform:scale(1.008);pointer-events:none;}
+.artifact-view{position:relative;width:min(720px,100%);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--border2);border-radius:2px;box-shadow:0 10px 34px rgba(0,0,0,.22);scrollbar-width:thin;}
+.artifact-view .paper{min-height:1120px;padding:54px 58px 70px;background:#fff;color:#201F1E;}
+.fade{position:sticky;bottom:0;height:70px;margin-top:-70px;background:linear-gradient(rgba(255,255,255,0),#fff 78%);pointer-events:none;display:none;}
+.scrim{position:fixed;inset:0;background:rgba(32,31,30,.18);z-index:5;}
+.modal-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:6;}
+.modal{width:480px;max-width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;box-shadow:0 25.6px 57.6px rgba(0,0,0,.22),0 4.8px 14.4px rgba(0,0,0,.18);overflow:hidden;}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);}
+.ms{width:20px;height:20px;display:grid;grid-template-columns:9px 9px;grid-template-rows:9px 9px;gap:2px;flex-shrink:0;}
+.ms i{display:block;}
+.ms i:nth-child(1){background:#F25022;}
+.ms i:nth-child(2){background:#7FBA00;}
+.ms i:nth-child(3){background:#00A4EF;}
+.ms i:nth-child(4){background:#FFB900;}
+.modal-head .app{font-size:13.5px;font-weight:600;white-space:nowrap;}
+.exp{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;}
+.exp svg{width:12px;height:12px;}
+.modal-body{padding:20px 20px 18px;}
+.modal h2{font-size:19px;font-weight:600;line-height:1.3;margin-bottom:5px;overflow-wrap:anywhere;}
+.sub{font-size:13px;line-height:1.5;color:var(--dim);margin-bottom:16px;}
+.file-row{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:11px 12px;margin-bottom:16px;}
+.file-ico{width:36px;height:36px;border-radius:3px;background:var(--pdf);color:#fff;display:grid;place-items:center;font-size:9px;font-weight:700;flex-shrink:0;}
+.file-meta{min-width:0;}
+.file-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-sub{font-size:11.5px;color:var(--faint);margin-top:2px;}
+.btn-row{display:flex;gap:9px;margin-bottom:14px;}
+.btn{flex:1;min-height:36px;border:1px solid transparent;border-radius:4px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue-hover);border-color:var(--blue-hover);}
+.btn-outline{background:#fff;border-color:var(--border2);color:var(--text);}
+.btn-outline:hover{background:var(--surface2);}
+.btn:disabled{opacity:.58;cursor:not-allowed;}
+.trust{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--dim);border-top:1px solid var(--border);padding-top:13px;text-align:center;}
+.trust svg{width:13px;height:13px;color:var(--green);flex-shrink:0;}
+.close-preview{position:fixed;right:16px;top:14px;z-index:12;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:#201F1E;color:#fff;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;}
+.close-preview svg{width:13px;height:13px;}
+.preview-only{display:none;}
+.preview-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;background:rgba(32,31,30,.92);color:#fff;font-size:11.5px;border-radius:20px;padding:6px 14px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.preview-note svg{width:12px;height:12px;}
+body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;}
+body.is-preview .artifact-view{max-height:60vh;box-shadow:0 18px 48px rgba(0,0,0,.3);}
+body.is-preview .fade{display:block;}
+body.is-preview .modal-wrap,body.is-preview .scrim{display:none;}
+body.is-preview .close-preview{display:flex;}
+body.is-preview .preview-note{display:flex;}
+body.is-preview .suite,body.is-preview .site-head,body.is-preview .crumbs,body.is-preview .cmdbar,body.is-preview .lib{filter:blur(3px);}
+body.is-busy .cmdbar{opacity:.5;pointer-events:none;}
+@media (max-width:620px){
+  .artifact-view .paper{padding:20px 14px 34px!important;min-height:780px!important;}
+  .artifact-view .paper>div:first-child{display:block!important;}
+  .artifact-view .paper>div:first-child>div:last-child{text-align:left!important;margin-top:7px!important;border-left:0!important;padding-left:0!important;}
+  .artifact-view .paper [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important;}
+  .artifact-view{width:100%!important;max-width:100%!important;}
+  .artifact-view .paper{overflow-wrap:anywhere;}
+  .artifact-view .paper table{font-size:9.5px!important;width:100%!important;table-layout:fixed;}
+  .artifact-view .paper th,.artifact-view .paper td{overflow-wrap:anywhere;}
+  .artifact-view .paper th,.artifact-view .paper td{padding:4px 3px!important;}
+
+  .suite-search{display:none;}
+  .site-head{padding:0 12px;}
+  .site-sub{display:none;}
+  .follow .ghost-btn span{display:none;}
+  .crumbs{padding:0 12px;height:36px;}
+  .cmdbar{overflow-x:auto;padding:0 8px;}
+  .cmd{padding:0 8px;}
+  .viewbar{display:none;}
+  .lib{height:calc(100dvh - 180px);padding:12px;}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .card-top{height:88px;}
+  .thumb{width:58px;height:76px;}
+  .artifact-wrap{left:0;right:0;width:auto;padding:12px 8px 24px;}
+  body.is-preview .artifact-wrap{left:0;padding:44px 8px 54px;}
+  .artifact-view{max-height:60vh;}
+  .artifact-view .paper{padding:30px 22px 44px;min-height:900px;}
+  .modal-wrap{padding:12px;}
+  .modal-head{flex-wrap:wrap;row-gap:4px;padding:12px 16px;}
+  .exp{margin-left:24px;}
+  .modal-body{padding:16px;}
+  .btn-row{flex-direction:column;}
+  .preview-note{font-size:10.5px;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+}
+</style>
+</head>
+<body>
+<header class="suite">
+  <button class="waffle" aria-label="App launcher"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7.6" r="2.5"/><circle cx="7.4" cy="17" r="2.5"/><circle cx="17" cy="17" r="3.2"/></svg>SharePoint</div>
+  <div class="suite-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Search this site</div>
+  <div class="suite-right">
+    <button class="ico-btn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ico-btn" aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4"/><line x1="12" y1="17.5" x2="12" y2="17.6"/></svg></button>
+    <div class="avatar">PO</div>
+  </div>
+</header>
+
+<div class="site-head">
+  <div class="site-mark">P</div>
+  <div><div class="site-name">Project Office</div><div class="site-sub">Team site</div></div>
+  <div class="follow"><button class="ghost-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg><span>Follow</span></button><button class="ico-btn" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>
+</div>
+
+<nav class="crumbs"><a href="#">Home</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg><a href="#">Documents</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg><span>Onboarding</span></nav>
+
+<div class="cmdbar">
+  <button class="cmd primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New</button>
+  <button class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Upload</button>
+  <span class="cmd-sep"></span>
+  <button class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.3M8.2 13.2l7.6 4.3"/></svg>Share</button>
+  <button class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
+  <button class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+  <span class="cmd-sep"></span>
+  <button class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="12" r="9"/></svg>Details</button>
+  <div class="viewbar">
+    <select aria-label="View"><option>All items</option></select>
+    <div class="seg"><button class="on" aria-label="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button aria-label="Tile view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg></button></div>
+  </div>
+</div>
+
+<main class="lib">
+  <div class="lib-head"><span class="lib-title">Document library</span><span class="count">4 items</span><span class="spacer"></span><span class="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M7 12h10M10 19h4"/></svg>Filter</span></div>
+  <div class="grid">
+    <article class="card sel">
+      <div class="card-top"><span class="check"></span><span class="shared-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Shared</span><div class="thumb"><b class="w"></b><b></b><b class="s"></b><div class="rule"></div><b class="w"></b><b></b><b></b><b class="s"></b></div></div>
+      <div class="card-body"><div class="card-name">{{docName|Onboarding Checklist.pdf}}</div><div class="card-meta"><span>Project Office</span><span>PDF</span></div></div>
+    </article>
+    <article class="card">
+      <div class="card-top"><div class="thumb"><b class="w"></b><b></b><div class="rule"></div><b class="w"></b><b></b><b class="s"></b></div></div>
+      <div class="card-body"><div class="card-name">Visiting Times.docx</div><div class="card-meta"><span>Project Office</span><span>DOCX</span></div></div>
+    </article>
+    <article class="card">
+      <div class="card-top"><div class="thumb"><b class="w"></b><b class="s"></b><div class="rule"></div><b class="w"></b><b></b><b></b></div></div>
+      <div class="card-body"><div class="card-name">Desk Plan.xlsx</div><div class="card-meta"><span>Project Office</span><span>XLSX</span></div></div>
+    </article>
+    <article class="card">
+      <div class="card-top"><div class="thumb"><b class="w"></b><b></b><b class="s"></b><div class="rule"></div><b class="w"></b><b></b></div></div>
+      <div class="card-body"><div class="card-name">Site Photos.docx</div><div class="card-meta"><span>Project Office</span><span>DOCX</span></div></div>
+    </article>
+  </div>
+</main>
+
+<div class="artifact-wrap">
+  <div class="artifact-view">
+    <div class="paper">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #201F1E;padding-bottom:18px;">
+        <div><div style="font-size:10px;letter-spacing:1.6px;font-weight:700;color:#8A8886;">PROJECT OFFICE</div><div style="font-size:24px;font-weight:600;margin-top:6px;">Onboarding Checklist</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Document ref: PO-ONB-04 · Revision 2</div></div>
+        <div style="text-align:right;font-size:11.5px;color:#605E5C;line-height:1.8;">Issued 02 Mar 2026<br>Owner: People Operations<br><span style="display:inline-block;border:1px solid #D2D0CE;border-radius:3px;padding:2px 7px;margin-top:4px;font-size:10px;color:#605E5C;">CONTROLLED</span></div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.75;color:#323130;margin:18px 0;">Use this checklist during the first week. Tick each item when it is complete and return the signed copy to the document library. Items marked with an asterisk need a countersignature.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 0;border-top:1px solid #EDEBE9;border-bottom:1px solid #EDEBE9;font-size:12px;color:#323130;">
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">START DATE</div>09 Mar 2026</div>
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">REVIEW DATE</div>06 Apr 2026</div>
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">DEPARTMENT</div>Project Office</div>
+        <div><div style="font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;">LOCATION</div>Building 2</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:16px;">
+        <thead><tr><th style="width:34px;text-align:left;padding:7px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">DONE</th><th style="text-align:left;padding:7px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">ITEM</th><th style="width:78px;text-align:left;padding:7px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;color:#605E5C;">OWNER</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #107C10;background:#DFF6DD;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Collect access card and desk key</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Facilities</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #107C10;background:#DFF6DD;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Confirm working hours and break times</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Line manager</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #D2D0CE;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Read the site safety sheet *</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Project Office</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #D2D0CE;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Set up mailbox and calendar</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">IT Service Desk</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #D2D0CE;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Join the induction briefing *</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">People Operations</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #D2D0CE;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Complete the data handling module</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Compliance</td></tr>
+          <tr><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;"><span style="display:inline-block;width:11px;height:11px;border:1.5px solid #D2D0CE;"></span></td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">Add emergency contact details</td><td style="padding:8px 6px;border-bottom:1px solid #F3F2F1;">People Operations</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:26px;font-size:11.5px;">
+        <div><div style="border-bottom:1px solid #201F1E;height:28px;"></div><div style="color:#605E5C;margin-top:5px;">New starter signature</div></div>
+        <div><div style="border-bottom:1px solid #201F1E;height:28px;"></div><div style="color:#605E5C;margin-top:5px;">Line manager signature</div></div>
+      </div>
+      <div style="margin-top:34px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>Project Office · Document control</span><span>Page 1 of 3</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap" id="lureModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" aria-describedby="lureDesc" data-lure-modal>
+    <div class="modal-head"><div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="app">SharePoint</span><span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Link expires in&nbsp;<span id="linkTimer">14:59</span></span></div>
+    <div class="modal-body">
+      <h2 id="lureTitle">{{title|Onboarding checklist}}</h2>
+      <p class="sub" id="lureDesc">A file has been shared with you. Sign in to view it in the library.</p>
+      <div class="file-row"><div class="file-ico">PDF</div><div class="file-meta"><div class="file-name">{{docName|Onboarding Checklist.pdf}}</div><div class="file-sub">Shared by Project Office</div></div></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+        <button class="btn btn-outline" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+      </div>
+      <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Read-only · shared from a document library</div>
+    </div>
+  </div>
+</div>
+
+<button class="close-preview preview-only" id="closePreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Close preview</button>
+<div class="preview-note preview-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview only — sign in to download</div>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var body = document.body;
+  var modal = document.querySelector("[data-lure-modal]");
+  var dl = $("btnDownload"), pv = $("btnPreview"), close = $("closePreview");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " — Project Office";
+  var head = $("lureTitle");
+  if (head && CFG.title) head.textContent = CFG.title;
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var f = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = f(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = f(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    body.classList.toggle("is-preview", previewOn);
+    if (previewOn) {
+      if (close) close.focus();
+    } else if (pv) {
+      pv.focus();
+    }
+  }
+
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Preparing…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") {
+        window.__LURE_REAUTH(function(){ go(); }, ["lureModal"]);
+      } else { go(); }
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+
+  if (dl) dl.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (close) close.addEventListener("click", function(){ setPreview(false); });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (previewOn) { e.preventDefault(); setPreview(false); }
+      else if (!busy) { e.preventDefault(); setPreview(true); }
+      return;
+    }
+    if (e.key !== "Tab" || !modal || previewOn) return;
+    var items = modal.querySelectorAll("button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])");
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

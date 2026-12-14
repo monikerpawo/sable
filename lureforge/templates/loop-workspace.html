@@ -1,0 +1,313 @@
+<!--LURE {"id":"loop-workspace","name":"Loop workspace page","tag":"Microsoft 365 · Loop","desc":"A shared workspace page tile with a preview modal. Generic wording.","accent":"#5B5FC7","fields":["title","docName"],"doc":"loop-workspace.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="loop-workspace.html">
+<title>{{docName|Team Rota.xlsx}} — Loop</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#F3F2F1;--surface:#FFFFFF;--surface2:#FAF9F8;--border:#EDEBE9;--border2:#D2D0CE;--text:#201F1E;--dim:#605E5C;--faint:#8A8886;--blue:#0078D4;--teams:#5B5FC7;--teams-soft:#EFEFFB;--green:#107C10;--xl:#217346;--rail:#FAF9F8;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:14px;min-height:100dvh;overflow:hidden;}
+button{font:inherit;color:inherit;}
+.suite{height:48px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;z-index:3;}
+.waffle{width:36px;height:36px;border:0;background:transparent;border-radius:4px;display:grid;grid-template-columns:repeat(3,4px);grid-auto-rows:4px;gap:3px;place-content:center;cursor:pointer;}
+.waffle i{background:#605E5C;}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;}
+.brand svg{width:20px;height:20px;color:#5B5FC7;}
+.search{flex:1;max-width:540px;margin:0 auto;height:32px;border:1px solid var(--border2);border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--faint);background:var(--surface2);}
+.search svg{width:15px;height:15px;}
+.right{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.ico-btn{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;cursor:pointer;color:#494847;}
+.ico-btn:hover{background:#EDEBE9;}
+.ico-btn svg{width:17px;height:17px;}
+.avatar{width:30px;height:30px;border-radius:50%;background:#5B5FC7;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;margin:0 6px;}
+.shell{display:flex;height:calc(100dvh - 48px);}
+.rail{width:222px;flex-shrink:0;background:var(--rail);border-right:1px solid var(--border);padding:10px 8px;}
+.new{width:100%;height:35px;border:0;border-radius:4px;background:var(--teams);color:#fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer;margin-bottom:12px;}
+.new svg{width:14px;height:14px;}
+.nav{display:flex;align-items:center;gap:9px;height:34px;padding:0 9px;border-radius:4px;font-size:12.5px;color:#323130;cursor:pointer;position:relative;}
+.nav:hover{background:#EDEBE9;}
+.nav.on{background:var(--teams-soft);font-weight:600;color:#444791;}
+.nav.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--teams);}
+.nav svg{width:15px;height:15px;color:#5B5A59;flex-shrink:0;}
+.nav.on svg{color:#444791;}
+.rail-label{font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--faint);padding:14px 9px 5px;text-transform:uppercase;}
+.wslist{display:flex;align-items:center;gap:8px;height:32px;padding:0 9px;border-radius:4px;font-size:12px;color:#424242;cursor:pointer;}
+.wslist:hover{background:#EDEBE9;}
+.wslist .g{width:20px;height:20px;border-radius:3px;background:#0F7B8C;color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700;}
+.wslist .g.b{background:#8764B8;}
+.main{flex:1;min-width:0;background:#fff;display:flex;flex-direction:column;}
+.ws-head{height:64px;display:flex;align-items:center;gap:11px;padding:0 22px;border-bottom:1px solid var(--border);}
+.ws-mark{width:30px;height:30px;border-radius:4px;background:#0F7B8C;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;}
+.ws-name{font-size:16px;font-weight:700;}
+.ws-sub{font-size:11px;color:var(--dim);margin-top:1px;}
+.ws-head .spacer{flex:1;}
+.members{display:flex;margin-right:8px;}
+.mem{width:25px;height:25px;border-radius:50%;border:2px solid #fff;background:#8764B8;color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700;margin-left:-6px;}
+.mem.b{background:#0F7B8C;}
+.mem.c{background:#C4314B;}
+.ghost{height:31px;padding:0 11px;border:1px solid var(--border2);border-radius:4px;background:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.ghost:hover{background:var(--surface2);}
+.ghost svg{width:13px;height:13px;}
+.body{flex:1;overflow:auto;padding:22px 24px 40px;}
+.crumb{font-size:12px;color:var(--dim);margin-bottom:18px;display:flex;align-items:center;gap:6px;}
+.crumb a{color:var(--teams);text-decoration:none;}
+.crumb svg{width:11px;height:11px;color:var(--faint);}
+.sect{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+.sect h2{font-size:15px;font-weight:700;}
+.pill{font-size:10px;font-weight:600;color:#444791;background:var(--teams-soft);border-radius:9px;padding:2px 7px;}
+.sect .spacer{flex:1;}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;max-width:900px;}
+.tile{border:1px solid var(--border2);border-radius:7px;background:#fff;overflow:hidden;cursor:pointer;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.tile:hover{border-color:#BDBDE8;box-shadow:0 4px 14px rgba(0,0,0,.08);}
+.tile.sel{border-color:var(--teams);box-shadow:0 0 0 1px var(--teams);}
+.tile-top{height:112px;background:linear-gradient(135deg,#F1F1FB,#E7E7F7);display:grid;place-items:center;border-bottom:1px solid var(--border);position:relative;}
+.sheet{width:64px;height:82px;background:#fff;border:1px solid #D2D0CE;box-shadow:0 2px 7px rgba(0,0,0,.12);padding:9px 7px;display:flex;flex-direction:column;gap:4px;}
+.sheet b{height:4px;background:#C8C6C4;border-radius:1px;display:block;}
+.sheet b.w{width:88%;background:#D2D0CE;}
+.sheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:2px;}
+.sheet .grid i{height:11px;border:1px solid #E1DFDD;display:block;}
+.badge-share{position:absolute;left:9px;top:9px;background:#fff;border:1px solid #D2D0CE;border-radius:10px;font-size:9.5px;color:#444791;padding:2px 6px;display:flex;align-items:center;gap:4px;font-weight:600;}
+.badge-share svg{width:9px;height:9px;}
+.tile-body{padding:10px 12px 12px;}
+.tile-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tile-meta{font-size:10.5px;color:var(--faint);margin-top:3px;display:flex;justify-content:space-between;gap:6px;}
+.other{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;max-width:900px;margin-top:8px;}
+.otile{border:1px solid var(--border);border-radius:7px;background:var(--surface2);padding:14px;font-size:12px;color:#424242;display:flex;align-items:center;gap:9px;}
+.otile svg{width:15px;height:15px;color:#8A8886;}
+.artifact-wrap{position:fixed;top:140px;right:0;bottom:0;width:min(640px,58vw);display:flex;justify-content:flex-end;align-items:flex-start;padding:14px 20px 30px 0;overflow:hidden;z-index:4;filter:blur(3px);transform:scale(1.008);pointer-events:none;}
+.artifact-view{position:relative;width:min(720px,100%);max-height:60vh;overflow:auto;background:#fff;border:1px solid var(--border2);border-radius:2px;box-shadow:0 10px 34px rgba(0,0,0,.22);scrollbar-width:thin;}
+.artifact-view .paper{min-height:1120px;padding:50px 56px 66px;background:#fff;color:#201F1E;}
+.fade{position:sticky;bottom:0;height:70px;margin-top:-70px;background:linear-gradient(rgba(255,255,255,0),#fff 78%);pointer-events:none;display:none;}
+.scrim{position:fixed;inset:0;background:rgba(32,31,30,.18);z-index:5;}
+.modal-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:6;}
+.modal{width:480px;max-width:100%;background:#fff;border:1px solid var(--border2);border-radius:8px;box-shadow:0 25.6px 57.6px rgba(0,0,0,.22),0 4.8px 14.4px rgba(0,0,0,.18);overflow:hidden;}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);}
+.ms{width:20px;height:20px;display:grid;grid-template-columns:9px 9px;grid-template-rows:9px 9px;gap:2px;flex-shrink:0;}
+.ms i{display:block;}
+.ms i:nth-child(1){background:#F25022;}
+.ms i:nth-child(2){background:#7FBA00;}
+.ms i:nth-child(3){background:#00A4EF;}
+.ms i:nth-child(4){background:#FFB900;}
+.modal-head .app{font-size:13.5px;font-weight:600;}
+.exp{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;}
+.exp svg{width:12px;height:12px;}
+.modal-body{padding:20px 20px 18px;}
+.modal h2{font-size:19px;font-weight:600;line-height:1.3;margin-bottom:5px;overflow-wrap:anywhere;}
+.subline{font-size:13px;line-height:1.5;color:var(--dim);margin-bottom:16px;}
+.file-row{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:11px 12px;margin-bottom:16px;}
+.file-ico{width:36px;height:36px;border-radius:3px;background:var(--xl);color:#fff;display:grid;place-items:center;font-size:8.5px;font-weight:700;flex-shrink:0;}
+.file-meta{min-width:0;}
+.file-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-sub{font-size:11.5px;color:var(--faint);margin-top:2px;}
+.btn-row{display:flex;gap:9px;margin-bottom:14px;}
+.btn{flex:1;min-height:36px;border:1px solid transparent;border-radius:4px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn-primary{background:var(--teams);border-color:var(--teams);color:#fff;}
+.btn-primary:hover{background:#4F52B2;border-color:#4F52B2;}
+.btn-outline{background:#fff;border-color:var(--border2);color:var(--text);}
+.btn-outline:hover{background:var(--surface2);}
+.btn:disabled{opacity:.58;cursor:not-allowed;}
+.trust{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--dim);border-top:1px solid var(--border);padding-top:13px;text-align:center;}
+.trust svg{width:13px;height:13px;color:var(--green);flex-shrink:0;}
+.close-preview{position:fixed;right:16px;top:14px;z-index:12;height:34px;padding:0 13px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:#201F1E;color:#fff;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;}
+.close-preview svg{width:13px;height:13px;}
+.preview-only{display:none;}
+.preview-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;background:rgba(32,31,30,.92);color:#fff;font-size:11.5px;border-radius:20px;padding:6px 14px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.preview-note svg{width:12px;height:12px;}
+body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;}
+body.is-preview .artifact-view{max-height:60vh;box-shadow:0 18px 48px rgba(0,0,0,.3);}
+body.is-preview .fade{display:block;}
+body.is-preview .modal-wrap,body.is-preview .scrim{display:none;}
+body.is-preview .close-preview{display:flex;}
+body.is-preview .preview-note{display:flex;}
+body.is-preview .suite,body.is-preview .shell{filter:blur(3px);}
+body.is-busy .shell{opacity:.5;pointer-events:none;}
+@media (max-width:620px){
+  .artifact-view .paper{padding:20px 14px 34px!important;min-height:780px!important;}
+  .artifact-view .paper>div:first-child{display:block!important;}
+  .artifact-view .paper>div:first-child>div:last-child{text-align:left!important;margin-top:7px!important;border-left:0!important;padding-left:0!important;}
+  .artifact-view .paper [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important;}
+  .artifact-view{width:100%!important;max-width:100%!important;}
+  .artifact-view .paper{overflow-wrap:anywhere;}
+  .artifact-view .paper table{font-size:9.5px!important;width:100%!important;table-layout:fixed;}
+  .artifact-view .paper th,.artifact-view .paper td{overflow-wrap:anywhere;}
+  .artifact-view .paper th,.artifact-view .paper td{padding:4px 3px!important;}
+}
+@media (max-width:700px){
+  .search{display:none;}
+  .rail{width:52px;padding:8px 5px;}
+  .new{font-size:0;height:34px;}
+  .nav{justify-content:center;padding:0;height:36px;font-size:0;}
+  .rail-label,.wslist{display:none;}
+  .ws-head{padding:0 12px;height:58px;}
+  .ws-sub,.members{display:none;}
+  .body{padding:14px 12px 30px;}
+  .tiles,.other{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .tile-top{height:92px;}
+  .sheet{width:52px;height:68px;}
+  .artifact-wrap{left:52px;right:0;width:auto;padding:12px 8px 24px;}
+  body.is-preview .artifact-wrap{left:52px;padding:44px 8px 54px;}
+  .artifact-view .paper{padding:26px 18px 40px;min-height:900px;}
+  .modal-wrap{padding:12px;}
+  .modal-head{flex-wrap:wrap;row-gap:4px;padding:12px 16px;}
+  .exp{margin-left:24px;}
+  .modal-body{padding:16px;}
+  .btn-row{flex-direction:column;}
+  .preview-note{font-size:10.5px;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+}
+</style>
+</head>
+<body>
+<header class="suite">
+  <button class="waffle" aria-label="App launcher"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="8" height="8" rx="1"/><rect x="13" y="5" width="8" height="8" rx="1"/><rect x="3" y="15" width="8" height="8" rx="1"/><rect x="13" y="15" width="8" height="8" rx="1"/></svg>Loop</div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Search</div>
+  <div class="right"><button class="ico-btn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ico-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><div class="avatar">PO</div></div>
+</header>
+<div class="shell">
+  <aside class="rail">
+    <button class="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New page</button>
+    <div class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Workspaces</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Recent</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Shared</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="8.5" y="14" width="7" height="7"/></svg>Templates</div>
+    <div class="rail-label">Workspaces</div>
+    <div class="wslist"><span class="g">PO</span>Project Office</div>
+    <div class="wslist"><span class="g b">AT</span>Accounts Team</div>
+  </aside>
+  <main class="main">
+    <div class="ws-head"><div class="ws-mark">PO</div><div><div class="ws-name">Project Office</div><div class="ws-sub">Workspace · 4 members</div></div><div class="spacer"></div><div class="members"><span class="mem">AT</span><span class="mem b">IT</span><span class="mem c">FA</span></div><button class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.3M8.2 13.2l7.6 4.3"/></svg>Share</button></div>
+    <div class="body">
+      <nav class="crumb"><a href="#">Workspaces</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg><a href="#">Project Office</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg><span>Shared with you</span></nav>
+      <div class="sect"><h2>Shared with you</h2><span class="pill">1 page</span><span class="spacer"></span><button class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M7 12h10M10 19h4"/></svg>Filter</button></div>
+      <div class="tiles">
+        <article class="tile sel"><div class="tile-top"><span class="badge-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Shared</span><div class="sheet"><b class="w"></b><b></b><div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="tile-body"><div class="tile-name">{{docName|Team Rota.xlsx}}</div><div class="tile-meta"><span>Project Office</span><span>Sheet</span></div></div></article>
+      </div>
+      <div class="sect" style="margin-top:24px;"><h2>Recent in this workspace</h2></div>
+      <div class="other">
+        <div class="otile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>Induction notes</div>
+        <div class="otile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>Room bookings</div>
+        <div class="otile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg>Supplier list</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="artifact-wrap">
+  <div class="artifact-view">
+    <div class="paper">
+      <div style="display:flex;justify-content:space-between;border-bottom:2px solid #201F1E;padding-bottom:14px;">
+        <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;">PROJECT OFFICE · ROTA</div><div style="font-size:24px;font-weight:600;margin-top:6px;">Team Rota</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Weeks 38–41 · September 2026</div></div>
+        <div style="font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;">Published 11 Sep<br>Owner: Project Office<br>v3</div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.8;color:#323130;margin:16px 0;">Cover is split by function. Swap within the same function where possible and update the sheet the same day. The on-call row is held by one function each week.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;">
+        <thead><tr><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;text-align:left;font-size:9.5px;color:#605E5C;">SHIFT</th><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;">MON</th><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;">TUE</th><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;">WED</th><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;">THU</th><th style="border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;">FRI</th></tr></thead>
+        <tbody>
+          <tr><td style="border:1px solid #E1DFDD;padding:7px 6px;font-weight:600;">Early</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">AT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td></tr>
+          <tr><td style="border:1px solid #E1DFDD;padding:7px 6px;font-weight:600;">Late</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">FA</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">AT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">FA</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">AT</td></tr>
+          <tr><td style="border:1px solid #E1DFDD;padding:7px 6px;font-weight:600;">On call</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">IT</td></tr>
+          <tr><td style="border:1px solid #E1DFDD;padding:7px 6px;font-weight:600;">Desk</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">AT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">FA</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">AT</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">FA</td></tr>
+          <tr><td style="border:1px solid #E1DFDD;padding:7px 6px;font-weight:600;">Close</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">FA</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td><td style="border:1px solid #E1DFDD;padding:7px 6px;text-align:center;">PO</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:16px;display:flex;gap:18px;font-size:10.5px;color:#605E5C;"><span>PO — Project Office</span><span>AT — Accounts Team</span><span>IT — IT Service Desk</span><span>FA — Facilities</span></div>
+      <div style="margin-top:24px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>Project Office · rota</span><span>Week 38 · Page 1 of 2</span></div>
+    </div>
+    <div class="fade"></div>
+  </div>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap" id="lureModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" aria-describedby="lureDesc" data-lure-modal>
+    <div class="modal-head"><div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="app">Loop</span><span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Link expires in&nbsp;<span id="linkTimer">14:59</span></span></div>
+    <div class="modal-body">
+      <h2 id="lureTitle">{{title|Team rota}}</h2>
+      <p class="subline" id="lureDesc">A page has been shared with you. Sign in to open it in the workspace.</p>
+      <div class="file-row"><div class="file-ico">XLSX</div><div class="file-meta"><div class="file-name">{{docName|Team Rota.xlsx}}</div><div class="file-sub">Shared by Project Office</div></div></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+        <button class="btn btn-outline" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+      </div>
+      <div class="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Shared in a workspace · read-only</div>
+    </div>
+  </div>
+</div>
+
+<button class="close-preview preview-only" id="closePreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Close preview</button>
+<div class="preview-note preview-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview only — sign in to download</div>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var body = document.body;
+  var modal = document.querySelector("[data-lure-modal]");
+  var dl = $("btnDownload"), pv = $("btnPreview"), close = $("closePreview");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " — Loop";
+  var head = $("lureTitle");
+  if (head && CFG.title) head.textContent = CFG.title;
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var f = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = f(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = f(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (close) close.focus(); }
+    else if (pv) pv.focus();
+  }
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Preparing…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["lureModal"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (close) close.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") {
+      if (previewOn) { e.preventDefault(); setPreview(false); }
+      else if (!busy) { e.preventDefault(); setPreview(true); }
+      return;
+    }
+    if (e.key !== "Tab" || !modal || previewOn) return;
+    var items = modal.querySelectorAll("button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])");
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>
