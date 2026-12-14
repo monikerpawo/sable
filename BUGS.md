@@ -382,6 +382,32 @@ The current cover is a generic card; no logo/hero/feature art.
   itself, and the jar now carries `__Host-MSAAUTHP` (persistent) instead of the
   session-only `__Host-MSAAUTH`.
 
+## 6q. [done] A personal replay died on the account picker (contextID error)
+- **Symptom:** "Open live" on a personal capture reached the AAD/MSA account
+  picker, and clicking the tile answered `server_error: The contextID supplied in
+  the request did not have a matching cookie` — the same wall as 6o, but on
+  replay, and the picker is reached on *every* replay once the jar is not
+  seconds old.
+- **Cause:** the reappeared 6o was only ever exercised against captures that were
+  minutes old. Two things make the replay hit the picker and then fail:
+  (1) the seeded jar carried the *captured* `NAP`/`esctx`/`fpc` context — AAD
+  sees them, skips minting a new context, and the stale `NAP` no longer matches
+  the fresh `contextid`; (2) even without them, a stale `__Host-MSAAUTHP` makes
+  AAD prefer the picker over a normal sign-in.
+- **Fix:** `buildLiveContext` (consumer jars only) drops the transient context
+  cookies always, and past `STALE_REPLAY_MS` (30 min) also drops the MSA session
+  and points the replay at the sign-in landing, so the operator finishes with the
+  password or emailed code. Fresh captures keep the session and still silent-auth.
+- **Also fixed here:** `rewriteConsumerRedirect` canonicalised `redirect_uri` to
+  `outlook.live.com`, which MSA now rejects for this client
+  (`invalid_request ... not valid`). It canonicalises to the app origin
+  (`outlook.cloud.microsoft`) instead, which is the registered value.
+- **Verified live:** stale replay → `livep/oauth20_authorize.srf` "Enter your
+  password / Send a code to st*****" on our host, no picker, no error; the
+  visitor flow still reaches the MFA chooser. Tests: wizard-domain (fresh keeps
+  the session + app target, stale re-targets the landing) and work-jar
+  (redirect canonical + consumer prompt strip).
+
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
   `/v3/signin/rejected?idnf=<email>&rrk=46` ("Couldn't find your account"). The

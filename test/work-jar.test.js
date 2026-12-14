@@ -60,17 +60,17 @@ test('a consumer jar pins common to consumers instead of letting AAD hop raw', (
 test('a consumer jar drops the account re-picker prompt', () => {
   const base = `/common/oauth2/v2.0/authorize?redirect_uri=${PHISH_REDIRECT}`;
   assert.strictEqual(rewriteAuthorityPath(`${base}&prompt=select_account`, false, MAP),
-    '/consumers/oauth2/v2.0/authorize?redirect_uri=https%3A%2F%2Foutlook.live.com%2Fmail%2F');
+    '/consumers/oauth2/v2.0/authorize?redirect_uri=https%3A%2F%2Foutlook.cloud.microsoft%2Fmail%2F');
   // A mixed prompt keeps the other modes.
   assert.match(rewriteAuthorityPath(`${base}&prompt=login%20select_account`, false, MAP), /prompt=login(:|$|&)/);
   assert.match(rewriteAuthorityPath(`${base}&prompt=login+select_account`, false, MAP), /prompt=login(:|$|&)/);
 });
 
-test('the consumer redirect_uri moves to the live.com canonical, encoded or raw', () => {
+test('the consumer redirect_uri moves to the app-origin canonical, encoded or raw', () => {
   for (const v of [PHISH_REDIRECT, ORIG_REDIRECT, 'https%3A%2F%2Foutlook.cloud.microsoft%2F', 'https://outlook.cloud.microsoft/']) {
     const out = rewriteConsumerRedirect(`/x?redirect_uri=${v}`, MAP);
-    assert.match(out, /redirect_uri=https(%3A%2F%2F|:\/\/)outlook\.live\.com/);
-    assert.doesNotMatch(out, /cloud\.microsoft|outlookcloud/);
+    assert.match(out, /redirect_uri=https(%3A%2F%2F|:\/\/)outlook\.cloud\.microsoft/);
+    assert.doesNotMatch(out, /outlook\.live\.com|outlookcloud/);
   }
 });
 
@@ -142,3 +142,4 @@ test('a code redirect on the live front lands on the app origin, not the live ho
   assert.strictEqual(at('https://outlook.live.com/owa/'), 'https://outlooklive.cloudacmportal.com/owa/');
   assert.strictEqual(at('/mail/'), '/mail/');
 });
+

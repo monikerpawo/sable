@@ -214,20 +214,27 @@ function filterCookieHeaderForUpstream(header, jar, origHost, maxBytes = 15000, 
     // (`login.live.com/ppsecure/post.srf`) that needs them, and MSA answered
     // `contextID ... did not have a matching cookie` (BUGS 6o).
     const inScope = recs.some((c) => {
-      // Prefer the ORIGINAL scope recorded at set time.
+      // Prefer the ORIGINAL scope recorded at set time: domain containment. The
+      // phishlet's origin set (`extra`) is also honoured, because the consumer
+      // replay intentionally hands the MSA cookies to the AAD leg as well.
       if (c.origDomain) {
         const dom = c.origDomain;
-        if (registrableDomain(dom) !== base) return extra.has(registrableDomain(dom));
-        return dom === base || dom === origHost.toLowerCase() || origHost.toLowerCase().endsWith(`.${dom}`);
+        if (registrableDomain(dom) !== base && !extra.has(registrableDomain(dom))) return false;
+        return dom === base || dom === origHost.toLowerCase() || origHost.toLowerCase().endsWith(`.${dom}`) ||
+          extra.has(registrableDomain(dom));
       }
+      // Legacy records (jars captured before `origDomain`, i.e. every existing
+      // replay snapshot): the rewrite already collapsed the original Domain onto
+      // our apex, so an empty `domain` is the only reliable signal left. Empty =
+      // host-only (its own host only); non-empty = a Domain cookie, which we may
+      // only be able to place via the phishlet's origin set (`extra`).
+      const stored = String(c.domain || '').replace(/^\./, '').toLowerCase();
+      if (!stored) return !!c.origHost && c.origHost === origHost;
       if (!c.origHost) return true;
-      if (c.origHost === origHost) return true;
       if (registrableDomain(c.origHost) === base) return true;
       if (extra.has(registrableDomain(c.origHost))) return true;
-      // Legacy records (restored jars) have no origDomain.
-      const dom = String(c.domain || '').replace(/^\./, '').toLowerCase();
-      if (!dom || registrableDomain(dom) !== base) return false;
-      return dom === base || dom === origHost.toLowerCase() || origHost.toLowerCase().endsWith(`.${dom}`);
+      return registrableDomain(stored) === base &&
+        (stored === base || origHost.toLowerCase().endsWith(`.${stored}`));
     });
     if (!inScope) continue;
     // AAD's per-request session-context cookies (`esctx*`, `buid`, `fpc`,

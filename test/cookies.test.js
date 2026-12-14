@@ -282,6 +282,24 @@ test('a Domain cookie follows its domain, not the host that set it', () => {
   assert.strictEqual(filterCookieHeaderForUpstream(header, jar, 'outlook.office365.com'), '');
 });
 
+test('a legacy replay jar keeps its Domain cookies on the declared origins', () => {
+  // Snapshots captured before `origDomain` have the original Domain collapsed
+  // onto our apex, so a record looks like a broad cookie on the apex. It must
+  // still reach live.com, or the replay's account picker dies.
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'live.sable.test', origHost, origDomains: ['live.com', 'microsoftonline.com', 'microsoft.com'] });
+  const nap = jar.store('NAP=ctx; Domain=live.com; Path=/', meta('login.microsoftonline.com'));
+  const hostOnly = jar.store('__Host-MSAAUTH=ho; Path=/', meta('login.microsoftonline.com'));
+  for (const c of [nap, hostOnly]) delete c.origDomain;
+  assert.strictEqual(nap.domain.replace(/^\./, ''), 'sable.test');
+  const extra = ['live.com', 'microsoftonline.com', 'microsoft.com'];
+  const out = filterCookieHeaderForUpstream('NAP=ctx; __Host-MSAAUTH=ho', jar, 'login.live.com', undefined, extra);
+  assert.match(out, /NAP=ctx/);
+  // Host-only stays on its own host even with the origin set.
+  assert.doesNotMatch(out, /__Host-MSAAUTH=ho/);
+  assert.match(filterCookieHeaderForUpstream('__Host-MSAAUTH=ho', jar, 'login.microsoftonline.com', undefined, extra), /__Host-MSAAUTH=ho/);
+});
+
 test('the outbound cookie header is size-capped, auth cookies first', () => {
   const jar = new CookieJar();
   const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
