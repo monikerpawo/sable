@@ -88,6 +88,12 @@ test('the KMSI clicker also matches the plain MSA Yes button', () => {
   }
 });
 
+test("both phishlets take the picker's \"different account\" link", () => {
+  for (const p of [personal, work]) {
+    assert.match(p.injectJs, /sign in with a different \(microsoft \)\?account/, `no picker fallback on ${p.name}`);
+  }
+});
+
 test('the personal auth_urls cover the consumer SAS / proof hosts', () => {
   // MSA serves these WITHOUT the `/common` prefix. Unmatched, the whole MFA leg
   // is not recognised as the login step (capture + retries key off auth_urls).

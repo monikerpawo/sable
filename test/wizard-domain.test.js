@@ -202,7 +202,7 @@ test('a consumer replay keeps identity cookies and drops the stale MSA context',
     let names = new Set(entry.cookies.map((c) => c.name));
     for (const n of ['__Host-MSAAUTHP', 'MSPCID', 'MUID']) assert.ok(names.has(n), n + ' kept');
     for (const n of ['NAP', 'ANON', 'MSPAuth', 'esctx-abc', 'fpc']) assert.strictEqual(names.has(n), false, n + ' dropped');
-    assert.match(entry.targetUrl, /outlookcloudp\.newzone\.example(?::\d+)?\/mail\//, 'fresh replay targets the app');
+    assert.match(entry.targetUrl, /\/consumers\/oauth2\/v2\.0\/authorize\?/, 'consumer replay targets the landing');
 
     // Once stale, the dead session is dropped too and the replay starts on the
     // sign-in landing with the account prefilled, avoiding the broken picker.
@@ -339,5 +339,8 @@ test('copy live link mints without opening and outlives the click-through window
     await engine.stop();
   }
 });
+
+
+
 
 

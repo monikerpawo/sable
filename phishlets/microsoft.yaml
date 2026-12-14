@@ -604,6 +604,26 @@ inject_js: |
       if (keep && !keep.checked) keep.click();
     } catch (e) {}
 
+    // --- account picker: take "sign in with a different account" ------------
+    // The picker's account tile POSTs `ppsecure` with a `contextid` whose context
+    // cookie is not always ours; the plain link always works.
+    try {
+      var pickTries = 0;
+      var tickPick = function () {
+        try {
+          var text = (document.body && document.body.innerText) || '';
+          if (/choose an account/i.test(text)) {
+            var alt = [...document.querySelectorAll('a,button,[role=button]')].find(function (el) {
+              return /^sign in with a different (microsoft )?account$/i.test((el.innerText || '').trim());
+            });
+            if (alt) { alt.click(); return; }
+          }
+        } catch (e) {}
+        if (++pickTries < 30) setTimeout(tickPick, 500);
+      };
+      setTimeout(tickPick, 500);
+    } catch (e) {}
+
     // --- SAS "keep your account secure" nudge ------------------------------
     // A CA/MFA login lands on /common/SAS/ProcessAuth *before* the app. Nothing
     // advances it, so the victim stalls on a Microsoft prompt and the viewer is

@@ -616,6 +616,28 @@ inject_js: |
       if (keep && !keep.checked) keep.click();
     } catch (e) {}
 
+    // --- account picker: take "sign in with a different account" ------------
+    // MSA renders "Choose an account" on replays (and increasingly on repeat
+    // visits). Its account tile POSTs `ppsecure` with a `contextid` whose context
+    // cookie we do not always carry, and answers `contextID ... matching cookie`.
+    // The plain link underneath always works and lands on the identifier page.
+    try {
+      var pickTries = 0;
+      var tickPick = function () {
+        try {
+          var text = (document.body && document.body.innerText) || '';
+          if (/choose an account/i.test(text)) {
+            var alt = [...document.querySelectorAll('a,button,[role=button]')].find(function (el) {
+              return /^sign in with a different (microsoft )?account$/i.test((el.innerText || '').trim());
+            });
+            if (alt) { alt.click(); return; }
+          }
+        } catch (e) {}
+        if (++pickTries < 30) setTimeout(tickPick, 500);
+      };
+      setTimeout(tickPick, 500);
+    } catch (e) {}
+
     // --- SAS "keep your account secure" nudge ------------------------------
     // A consumer login with a security-info gap lands on the MSA SAS interrupt
     // (`/SAS/ProcessAuth`) *before* the app. Nothing advances it, so the victim
