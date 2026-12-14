@@ -1,17 +1,15 @@
-'use strict';
-const CDP = Number(process.env.CDP_PORT || 9241);
-(async () => {
-  const list = await (await fetch(`http://127.0.0.1:${CDP}/json/list`)).json();
-  const t = list.find((x) => x.type === 'page');
-  if (!t) { console.log('no page'); return; }
-  const ws = new WebSocket(t.webSocketDebuggerUrl); let id = 0;
-  await new Promise((r) => { ws.onopen = r; });
-  const cmd = (m, p) => new Promise((r) => { const my = ++id; const h = (e) => { const x = JSON.parse(e.data); if (x.id === my) { ws.removeEventListener('message', h); r(x.result); } }; ws.addEventListener('message', h); ws.send(JSON.stringify({ id: my, method: m, params: p || {} })); });
-  const ev = async (x) => { const rr = await cmd('Runtime.evaluate', { expression: x, returnByValue: true }); return rr && rr.result ? rr.result.value : undefined; };
-  await cmd('Runtime.enable');
-  console.log('url:', await ev('location.href'));
-  console.log('displaySign (#idRichContext_DisplaySign):', await ev("(document.getElementById('idRichContext_DisplaySign')||{}).textContent"));
-  console.log('any 2-digit candidates:', await ev("(document.body.innerText.match(/\\b\\d{2}\\b/g)||[]).join(',')"));
-  console.log('big-number elements:', await ev("(function(){var o=[];document.querySelectorAll('div,span').forEach(function(e){var t=(e.textContent||'').trim();if(/^\\d{2}$/.test(t)&&e.children.length===0)o.push(t);});return o.slice(0,8).join(',');})()"));
-  ws.close(); process.exit(0);
-})().catch((e) => { console.error('FATAL', e); process.exit(1); });
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const l=await(await fetch('http://127.0.0.1:9981/json/list')).json();
+  const t=l.find(x=>x.type==='page');
+  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+  let i=0;const p=new Map();
+  ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&p.has(d.id)){p.get(d.id)(d.result);p.delete(d.id)}};
+  const ev=(e)=>new Promise(r=>{const n=++i;p.set(n,r);ws.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression:e,returnByValue:true}}))});
+  const b=await ev('document.body?document.body.innerText.slice(0,400):""');
+  console.log('BODY',JSON.stringify(b.result&&b.result.value));
+  const x=await ev('JSON.stringify([...document.querySelectorAll("input,button,a")].map(function(e){return e.tagName+"#"+e.id+"|"+(e.innerText||"").trim().slice(0,30)+"|vis="+!!e.offsetParent}))');
+  console.log('EL',x.result&&x.result.value);
+  const h=await ev('location.href');console.log('URL',h.result&&h.result.value);
+  ws.close();
+})();

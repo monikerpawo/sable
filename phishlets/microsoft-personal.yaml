@@ -164,6 +164,20 @@ proxy_hosts:
       strip_integrity: true
       rewrite_js: true
 
+  # CSP reports (`cspv2.core.microsoft`): unlisted parent, leaks on every boot.
+  # NOTE: the asset host `res.public.onecdn.static.microsoft` is deliberately NOT
+  # mapped yet: a flat `resonecdn` host breaks the app's
+  # `allowedTrustedTypesUrls` wildcard (`*.public.onecdn.<base>`) and the OAuth
+  # code redemption stalls. It needs a DEEP phish_sub (`res.public.onecdn`) so the
+  # wildcard keeps matching, which in turn needs a cert reissue.
+  - phish_sub: cspv2p
+    orig_sub: cspv2
+    domain: core.microsoft
+    landing: /
+    rewrite_policy:
+      strip_integrity: true
+      rewrite_js: true
+
   - phish_sub: signupp
     orig_sub: signup
     domain: live.com

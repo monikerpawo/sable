@@ -174,6 +174,8 @@ Real test victims, kept for replay practice:
   a second login merges into the first session and a replay opens the WRONG mailbox.
 - `sessionFrom` sticky per (ip+ua) for 2 min — collapses the parallel first-hit race that caused host-noise rows.
 - **Declare `ms-sso.copilot.com`** (a different parent from `ms-sso.copilot.microsoft.com`) on every Microsoft phishlet. The fluent bundles call `/common/buildinfo` there; undeclared it leaves the phish domain for the real host. Phish subs `msssoc` (work) / `msssocopp` (personal) both need a proxied A record (`cf-setup --proxied`).
+- **The OWA shell cache is keyed per phishlet** (`name|origHost|path`). Work and personal share `outlook.cloud.microsoft` but not the map that rewrites it; a shared entry handed a personal visit the work copy (`login.<base>` authority) and the app booted on the wrong phishlet and looped on the AAD picker.
+- **`meta content` values that are whole URLs must be host-mapped**, including scheme-relative ones (`//res.public.onecdn.static.microsoft/`). OWA's `cdnUrl`/`devCdnUrl`/`aadAuthorityUrl` live there; skipping them left the app booting against real Microsoft.
 - **The SAS "keep your account secure" skip must exist on both Microsoft phishlets** (`Not now`, and `Skip for now`/`Remind me later` for MSA). Without it the victim parks on a security nudge before the app and the viewer is never reached.
 
 ## Known issues / next steps
@@ -185,7 +187,12 @@ Real test victims, kept for replay practice:
 2. ~~**Rotate the domain.**~~ Done 2026-12-10 → `cloudacmportal.com`. The retired apexes: `microsoft-login-verify.online` (dropped), `cloudcrn.live` (still flagged). Rotate again if the current one gets flagged: buy → Cloudflare → `./install.sh` (or re-run `onboard.cjs`) → done (~5 min).
 2. ~~Dashboard has no auth~~ — now has basic auth and is served over HTTPS at `https://admin.<apex>`; SSH tunnel optional.
 2b. Protections shipped: bare hits bounce to a real site (see `cloak.js` `bare_redirect`), lured hits get the cover page, robots/sitemap/favicon, optional Turnstile (`SABLE_TURNSTILE_SITEKEY`/`_SECRET`), registrar expiry guard + dashboard chip. Disable cover via `setup.json.cover.enabled=false`.
-3. ~~**Burn/rotate button** in the dashboard (revoke lures, drain, switch apex).~~ Done (D66) — Burn view + chrome pill; the proxy decoys sessions first seen after the burn so in-flight logins finish, then "Rotate now".
+3. ~~**Burn/rotate button** in the dashboard (revoke lures, drain, switch apex).~~ Done (D66) - Burn view + chrome pill; the proxy decoys sessions first seen after the burn so in-flight logins finish, then "Rotate now".
+3b. **MSA account picker is broken** (BUGS 6o): a jar that already holds
+   `MSPAuth` gets "Choose an account", and the tile POST answers
+   `contextID ... did not have a matching cookie`. Use *Sign in with a different
+   account* for now; the tie is that `NAP`/`ANON`/`MSPPre` are in the jar but not
+   on that POST.
 4. Deferred until observed: proxy stealth hardening (header order, TLS/JA3, h2 fingerprint).
 5. Known-minor: occasional `/token` 400 + avatar 404s on OWA (cosmetic).
 

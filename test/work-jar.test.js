@@ -107,13 +107,22 @@ test('savestate stays a consumers endpoint for both jar types', () => {
 });
 
 test('only the OWA shell document is cacheable, never a subresource or a POST', () => {
-  const key = (method, host, path) => ProxyServer.prototype.shellCacheKey.call({}, { method }, host, path);
-  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/'), 'outlook.cloud.microsoft|/mail/');
-  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/?bO=4&msalAuthRedirect=true'), 'outlook.cloud.microsoft|/mail/');
-  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/sw.js'), '');
-  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/favicon.ico'), '');
-  assert.strictEqual(key('POST', 'outlook.cloud.microsoft', '/mail/'), '');
-  assert.strictEqual(key('GET', 'login.microsoftonline.com', '/mail/'), '');
+  const key = (method, host, path, phishlet) => ProxyServer.prototype.shellCacheKey.call({}, { method }, host, path, phishlet);
+  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/', { name: 'microsoft' }), 'microsoft|outlook.cloud.microsoft|/mail/');
+  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/?bO=4&msalAuthRedirect=true', { name: 'microsoft' }), 'microsoft|outlook.cloud.microsoft|/mail/');
+  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/sw.js', { name: 'microsoft' }), '');
+  assert.strictEqual(key('GET', 'outlook.cloud.microsoft', '/mail/favicon.ico', { name: 'microsoft' }), '');
+  assert.strictEqual(key('POST', 'outlook.cloud.microsoft', '/mail/', { name: 'microsoft' }), '');
+  assert.strictEqual(key('GET', 'login.microsoftonline.com', '/mail/', { name: 'microsoft' }), '');
+});
+
+// The work and personal phishlets share `outlook.cloud.microsoft` but not the map
+// that rewrites it. A shared shell entry handed a personal visit the work copy,
+// whose `login.<base>` authority booted the app on the wrong phishlet and looped
+// on the AAD account picker (proved live).
+test('the OWA shell entry is per phishlet, so work and personal never share it', () => {
+  const key = (phishlet) => ProxyServer.prototype.shellCacheKey.call({}, { method: 'GET' }, 'outlook.cloud.microsoft', '/mail/', { name: phishlet });
+  assert.notStrictEqual(key('microsoft'), key('microsoft-personal'));
 });
 
 test('a code redirect on the live front lands on the app origin, not the live host', () => {

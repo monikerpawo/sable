@@ -2355,11 +2355,17 @@ class ProxyServer {
   // The build behind `/mail/` can vary between upstream rings and changes with
   // a deploy, so the entry is short-lived (and only the document, never a
   // subresource or a POST).
-  shellCacheKey(req, origHost, reqPath) {
+  shellCacheKey(req, origHost, reqPath, phishlet) {
     if (!req || req.method !== 'GET') return '';
     if (String(origHost || '').toLowerCase() !== 'outlook.cloud.microsoft') return '';
     const p = String(reqPath || '').split('?')[0];
-    return p === '/mail/' ? `${origHost}|${p}` : '';
+    // The work and personal phishlets share this orig host but not the host map
+    // that rewrites it, so the same shell must not be served to both: a cached
+    // work copy carries `login.<base>`/`live.<base>` into a personal visit, whose
+    // app then boots on the WRONG phishlet's authority and loops on the account
+    // picker. Key on the phishlet as well as the orig host.
+    if (p !== '/mail/') return '';
+    return `${(phishlet && phishlet.name) || ''}|${origHost}|${p}`;
   }
 
   serveShell(res, record, ctx, entry) {
@@ -2468,7 +2474,7 @@ class ProxyServer {
       // normally and the rewriter stores the result (see relay). Resolved here,
       // after the body listeners are attached, because an `await` before them
       // can miss `end` on an empty GET.
-      const shellKey = this.shellCacheKey(req, origHost, ctx.path);
+      const shellKey = this.shellCacheKey(req, origHost, ctx.path, phishlet);
       ctx.shellKey = shellKey;
       if (shellKey) {
         const hit = this.shellCache.get(shellKey);

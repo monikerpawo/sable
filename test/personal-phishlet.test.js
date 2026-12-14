@@ -65,6 +65,15 @@ test('ms-sso.copilot.com is mapped on both phishlets, not leaked', () => {
   assert.match(out, /msssocopp\.cloudacmportal\.com/);
 });
 
+test('both phishlets own the CSP report host', () => {
+  assert.strictEqual(mapHost('cspv2.core.microsoft', work.hostMap), 'cspv2.cloudacmportal.com');
+  assert.strictEqual(mapHost('cspv2.core.microsoft', personal.hostMap), 'cspv2p.cloudacmportal.com');
+  // The OWA asset CDN stays unmapped on purpose: a flat phish host breaks the
+  // app's `*.public.onecdn.<base>` TrustedTypes wildcard and the code redemption
+  // stalls. It needs a deep phish_sub + cert reissue.
+  assert.strictEqual(mapHost('res.public.onecdn.static.microsoft', personal.hostMap), null);
+});
+
 test('both phishlets skip the SAS "keep your account secure" nudge', () => {
   for (const p of [personal, work]) {
     assert.match(p.injectJs, /keep your account secure/i, `no SAS nudge on ${p.name}`);

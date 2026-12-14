@@ -291,6 +291,28 @@ test('inject_js lands at EOF when there is no body (fragment)', () => {
   assert.match(out, /^<div>x<\/div><script data-sable="1">X\(\)<\/script>$/);
 });
 
+test('a scheme-relative meta content URL is mapped like any other URL', () => {
+  // OWA ships <meta name="cdnUrl" content="//res.public.onecdn.static.microsoft/">
+  // and builds every asset URL from it. The bare-host pass rejects the slashes
+  // and the refresh pass wants `url=`, so it used to be left pointing at the
+  // real CDN (several hundred KB per boot off the phish domain).
+  const omap = buildHostMap([
+    { orig: 'res.public.onecdn.static.microsoft', phish: 'resonecdn.sable.test' },
+    { orig: 'outlook.cloud.microsoft', phish: 'outlookcloud.sable.test' }
+  ], 'sable.test');
+  const out = rewriteHtml(
+    '<head><meta name="cdnUrl" content="//res.public.onecdn.static.microsoft/owamail/x.js"></head>',
+    { hostMap: omap }
+  );
+  assert.match(out, /content="\/\/resonecdn\.sable\.test\/owamail\/x\.js"/);
+  // A host the map does not know is left alone.
+  const out2 = rewriteHtml(
+    '<head><meta name="x" content="//other.example/"></head>',
+    { hostMap: omap }
+  );
+  assert.match(out2, /content="\/\/other\.example\/"/);
+});
+
 test('strip_csp_meta removes the policy meta tag', () => {
   const out = rewriteHtml(
     '<head><meta http-equiv="Content-Security-Policy" content="default-src x"><title>t</title></head>',

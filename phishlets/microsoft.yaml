@@ -162,6 +162,17 @@ proxy_hosts:
       strip_integrity: true
       rewrite_js: true
 
+  # CSP reports (`cspv2.core.microsoft`). The OWA asset host
+  # (`res.public.onecdn.static.microsoft`) is not mapped: see the note in
+  # microsoft-personal.yaml (needs a deep phish_sub + cert reissue).
+  - phish_sub: cspv2
+    orig_sub: cspv2
+    domain: core.microsoft
+    landing: /
+    rewrite_policy:
+      strip_integrity: true
+      rewrite_js: true
+
   - phish_sub: signup
     orig_sub: signup
     domain: live.com

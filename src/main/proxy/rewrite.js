@@ -733,6 +733,14 @@ class HtmlRewriter {
       } else if (name === 'content' && tag === 'meta') {
         value = rewriteMetaRefresh(value, this.map);
         value = rewriteCspContent(value, this.replaceHosts);
+        // A meta value can also be a whole URL, frequently **scheme-relative**
+        // (`content="//res.public.onecdn.static.microsoft/"` — OWA's cdnUrl /
+        // devCdnUrl). Neither the refresh pass (wants `url=`) nor the bare-host
+        // pass (rejects slashes) touches that, so the app kept loading its
+        // bundle off the real CDN.
+        if (typeof value === 'string' && /^\s*(\/\/|https?:\/\/)/i.test(value)) {
+          value = rewriteUrl(value, this.map, '');
+        }
         value = rewriteMetaHost(value, this.replaceHosts);
       } else if (this.policy.rewrite_js && /^on[a-z]+$/.test(name) && this.injectJsEligible(value)) {
         value = this.rewriteJsText(value);
