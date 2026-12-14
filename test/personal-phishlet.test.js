@@ -80,3 +80,10 @@ test('both phishlets skip the SAS "keep your account secure" nudge', () => {
     assert.match(p.injectJs, /skip for now|not now/i);
   }
 });
+
+test('the KMSI clicker also matches the plain MSA Yes button', () => {
+  // MSA's KMSI view has no `#idSIButton9`; it is a bare <button>Yes</button>.
+  for (const p of [personal, work]) {
+    assert.match(p.injectJs, /\(yes\|ja\|sí\|si\|oui\|sim\)/, `no text fallback on ${p.name}`);
+  }
+});

