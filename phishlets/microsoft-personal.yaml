@@ -388,6 +388,10 @@ auth_urls:
   - /SAS/
   - /proofs/
   - /identity/confirm
+  # The MFA chooser and the number-match panel are rendered at
+  # `/ppsecure/post.srf` on the consumer front (this is where "Almost there —
+  # send a code / approve in the app" lives).
+  - /ppsecure/
   - /common/oauth2/
   - /oauth20_authorize
   - /login.srf

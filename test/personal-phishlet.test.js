@@ -95,6 +95,7 @@ test('the personal auth_urls cover the consumer SAS / proof hosts', () => {
   assert.ok(hits('/SAS/ProcessAuth?ctx=1'), 'SAS interrupt');
   assert.ok(hits('/proofs/Add?activity=Abuse'), 'proof page on account.live.com');
   assert.ok(hits('/identity/confirm'), 'identity confirm');
+  assert.ok(hits('/ppsecure/post.srf?contextid=1'), 'MFA chooser');
   // and the work-only prefixed forms still work there
   assert.ok(work.authUrls.some((p) => new RegExp(p).test('/common/SAS/ProcessAuth')));
 });
