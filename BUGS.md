@@ -382,7 +382,7 @@ The current cover is a generic card; no logo/hero/feature art.
   itself, and the jar now carries `__Host-MSAAUTHP` (persistent) instead of the
   session-only `__Host-MSAAUTH`.
 
-## 6q. [done] A personal replay died on the account picker (contextID error)
+## 6q. [doing] A personal replay died on the account picker (contextID error)
 - **Symptom:** "Open live" on a personal capture reached the AAD/MSA account
   picker, and clicking the tile answered `server_error: The contextID supplied in
   the request did not have a matching cookie` — the same wall as 6o, but on
@@ -407,6 +407,15 @@ The current cover is a generic card; no logo/hero/feature art.
   visitor flow still reaches the MFA chooser. Tests: wizard-domain (fresh keeps
   the session + app target, stale re-targets the landing) and work-jar
   (redirect canonical + consumer prompt strip).
+- **STILL BROKEN (found while testing):** submitting that password page answers
+  the same `contextID` error. Instrumentation shows it is **not** our rewrite:
+  the POST's `Cookie` header carries the fresh `NAP`, `MSPAuth`, `__Host-MSAAUTH`
+  and `__Host-MSAAUTHP` (proxy filter passes them, `[ckdebug] out` proves it),
+  the body is only `canary=`/`passwd=` with the context in the query, and that
+  query arrives verbatim. So MSA binds the context to something we are not
+  reproducing. Next: diff a *visitor* password POST (works) against a replay one
+  at header level — the difference is the seeded jar plus the `/.sable/reset`
+  hop, so test the reset first (replay with the reset target stripped).
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
