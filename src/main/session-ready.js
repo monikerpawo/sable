@@ -25,4 +25,15 @@ function isReady(cookies, phishlet) {
   return cookies.some((c) => c && want.has(String(c.name).toLowerCase()));
 }
 
-module.exports = { READY_NAMES, readyNames, isReady };
+// SQLite `instr` fragment for the list view, one placeholder per ready name.
+// Cookies stored by the engine are compact, but an imported or hand-edited jar
+// can be indented (`"name": "X"`); normalise that before matching so a valid
+// jar never reads as unready. One extra `replace` per snapshot head is cheap
+// compared with JSON.parse, and the caller memoises on the snapshot head.
+function readySqlMatch(names) {
+  return names
+    .map(() => `instr(replace(cookies_json, '"name": "', '"name":"'), ?) > 0`)
+    .join(' or ');
+}
+
+module.exports = { READY_NAMES, readyNames, isReady, readySqlMatch };

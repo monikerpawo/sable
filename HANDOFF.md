@@ -102,6 +102,23 @@ Real test victims, kept for replay practice:
 - `henry@stacycc.com` / `Mathebulalungile!1` (+22-cookie jar)
 - `eric@gatobarr.com` / `Inmyhead69$` (+22-cookie jar, has `ESTSAUTHPERSISTENT`)
 
+## Demo tenant (for MFA/CA walks)
+`WearittodayLLC.onmicrosoft.com`, branded "WEAR IT TODAY", CA policy
+`CA-Test-MFA-probe` (enabled, MFA, excludes `breakglass@` and
+`SherylAplebaum@`).
+- `probe@WearittodayLLC.onmicrosoft.com` / `Mathebulalungile!1` — the MFA
+  subject. TOTP seed: `7TGFWKLZ5MHSRFVL` (a `softwareOathAuthenticationMethod`,
+  registered + verified from the security-info QR). Sign-in shows a push first
+  (an old seed-less Authenticator is still the default and cannot be deleted
+  while it is default); take **Use a verification code** and submit the TOTP.
+- `breakglass@` is the Graph/admin account (`scripts/aitm-cli.cjs` neighbour;
+  `.tmp-bgpass.txt` only on the dev box). Scopes used live:
+  `UserAuthenticationMethod.ReadWrite.All` + `User.ReadWrite.All` etc.
+- A **Temporary Access Pass** mints over Graph beta
+  (`POST /beta/users/<id>/authentication/temporaryAccessPassMethods`, 120 min,
+  multi-use) and skips MFA entirely — the fastest way into security-info when
+  the TOTP is not to hand.
+
 ## Scripts
 - `scripts/serve.cjs` — headless server + dashboard + AUTO-LIVE queue + cert auto-renew.
 - `src/main/sessionbrowser/index.js` — **isolated session browser (BitM)**: one real Chromium + Xvfb + x11vnc per session, viewed over noVNC at `/sb/<id>` (dashboard **Browser** button). Chromium is bundled in the image; `SABLE_SB_MAX` caps concurrency, `SABLE_SB_IDLE_MS` evicts. This mode cannot cross-contaminate and works on a phone; keep the fast cookie-link (**Live**) as the default.
@@ -156,6 +173,8 @@ Real test victims, kept for replay practice:
   drops MSA leftovers; live_target is the app's own origin, D63). Without these,
   a second login merges into the first session and a replay opens the WRONG mailbox.
 - `sessionFrom` sticky per (ip+ua) for 2 min — collapses the parallel first-hit race that caused host-noise rows.
+- **Declare `ms-sso.copilot.com`** (a different parent from `ms-sso.copilot.microsoft.com`) on every Microsoft phishlet. The fluent bundles call `/common/buildinfo` there; undeclared it leaves the phish domain for the real host. Phish subs `msssoc` (work) / `msssocopp` (personal) both need a proxied A record (`cf-setup --proxied`).
+- **The SAS "keep your account secure" skip must exist on both Microsoft phishlets** (`Not now`, and `Skip for now`/`Remind me later` for MSA). Without it the victim parks on a security nudge before the app and the viewer is never reached.
 
 ## Known issues / next steps
 1. **Google consumer sign-in is blocked by BotGuard origin binding (D55).** The v3

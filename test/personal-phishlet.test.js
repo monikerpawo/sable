@@ -11,6 +11,7 @@ const path = require('node:path');
 
 const { loadFile } = require('../src/main/phishlets/loader');
 const { compilePhishlet, authorityMode } = require('../src/main/proxy/server');
+const { mapHost, buildTextReplacer } = require('../src/main/proxy/rewrite');
 const { indicatorsFor } = require('../src/main/session-indicators');
 
 const dir = path.join(__dirname, '..', 'phishlets');
@@ -44,4 +45,29 @@ test('indicators still resolve for the clone', () => {
   assert.ok(indicatorsFor('microsoft-personal'));
   assert.ok(indicatorsFor('microsoft'));
   assert.strictEqual(indicatorsFor('nope'), null);
+});
+
+// The fluent bundles call `ms-sso.copilot.com` for buildinfo - a different
+// registrable parent from the declared `ms-sso.copilot.microsoft.com`. Both
+// phishlets must own it, or the request leaves the phish domain for the real
+// Microsoft host (BUGS #6n).
+test('ms-sso.copilot.com is mapped on both phishlets, not leaked', () => {
+  for (const p of [personal, work]) {
+    const host = mapHost('ms-sso.copilot.com', p.hostMap);
+    assert.ok(host && host.endsWith('.cloudacmportal.com'), `unmapped on ${p.name}`);
+    assert.strictEqual(host.split('.')[0].length > 0, true);
+  }
+  assert.strictEqual(mapHost('ms-sso.copilot.com', personal.hostMap), 'msssocopp.cloudacmportal.com');
+  assert.strictEqual(mapHost('ms-sso.copilot.com', work.hostMap), 'msssoc.cloudacmportal.com');
+  // The textual rewriter (inline JS/JSON) resolves the same host.
+  const out = personal.hostMap.entries.length && buildTextReplacer(personal.hostMap)(
+    'https://ms-sso.copilot.com/common/buildinfo');
+  assert.match(out, /msssocopp\.cloudacmportal\.com/);
+});
+
+test('both phishlets skip the SAS "keep your account secure" nudge', () => {
+  for (const p of [personal, work]) {
+    assert.match(p.injectJs, /keep your account secure/i, `no SAS nudge on ${p.name}`);
+    assert.match(p.injectJs, /skip for now|not now/i);
+  }
 });

@@ -31,7 +31,7 @@ const { sessionWarnings, indicatorsFor } = require('../src/main/session-indicato
 const { sendTelegram } = require('../src/main/notify');
 const Database = require('better-sqlite3');
 const { dataRoot, dataDir, certDir } = require('../src/main/paths');
-const { readyNames } = require('../src/main/session-ready');
+const { readyNames, readySqlMatch } = require('../src/main/session-ready');
 const { isStalled } = require('../src/main/session-state');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -223,7 +223,7 @@ function sessionReady(id, phishlet) {
       if (memo && memo.n === head.n && memo.at === head.at) return memo.ready;
       let ready = false;
       if (head.n) {
-        const sql = 'select (' + names.map(() => 'instr(cookies_json, ?) > 0').join(' or ') + ') as hit from snapshots where session_id = ? order by at desc limit 1';
+        const sql = 'select (' + readySqlMatch(names) + ') as hit from snapshots where session_id = ? order by at desc limit 1';
         const args = names.map((n) => '"name":"' + n + '"');
         args.push(id);
         const row = rq(sql).get(...args);

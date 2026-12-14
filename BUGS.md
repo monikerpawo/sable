@@ -328,6 +328,17 @@ The current cover is a generic card; no logo/hero/feature art.
 - **Verified (personal, clean profile, no replay):** `loginp` landing → upstream `https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize` → `livep` sign-in → email → `Get a sign-in request`, all on `*p` hosts, zero raw hops.
 - **Verified (fresh work account, `eric@grrgolf.com`):** victim login on the VPS → `login.<base>` email/password/KMSI → inbox (`Inbox - Gr Golf | Accounts Receivable`); victim login from the laptop on the same lure → inbox; capture stored (2 creds, ESTSAUTH); replay of the VPS capture → inbox; replay of the laptop capture **on the VPS** → inbox. All hops on our hosts.
 - **Not fixed:** a consumer *visitor* still leaves for real Microsoft after the account step (their DNS is not ours). They do land in the inbox there; only replays are kept on the phish host for capture.
+- **Follow-up (done):** the one *measured* visitor leak was a subresource, not a
+  document: the fluent bundles call `ms-sso.copilot.com/common/buildinfo`, a
+  different registrable parent from the declared `ms-sso.copilot.microsoft.com`,
+  so the parent fallback missed it and it went to the real host. Declared on both
+  phishlets (`msssoc` work, `msssocopp` personal) with proxied A records; a
+  visitor walk now shows only the Cloudflare-insights beacon off-host and the
+  mapped call answers `200 application/json`. The personal phishlet also carries
+  the SAS "keep your account secure" skip (`Skip for now`/`Not now`/`Remind me
+  later`) so an MSA interrupt cannot park the victim before the app. The
+  out-of-band steps themselves (email-code link, push approval) are still real
+  Microsoft by nature.
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on

