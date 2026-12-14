@@ -379,6 +379,15 @@ proxy_hosts:
 auth_urls:
   - /common/login
   - /common/SAS/
+  # MSA puts the same interrupts on the consumer hosts, WITHOUT the `/common`
+  # prefix: the SAS interrupt (`login.live.com/SAS/ProcessAuth`), the proof /
+  # identity-confirm pages (`account.live.com/proofs/…`,
+  # `login.live.com/identity/confirm`) and the number-match panel
+  # (`/SAS/ProcessAuth`, `/AB/…`). Without these the MFA legs are not recognised
+  # as the login step at all.
+  - /SAS/
+  - /proofs/
+  - /identity/confirm
   - /common/oauth2/
   - /oauth20_authorize
   - /login.srf

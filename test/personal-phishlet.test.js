@@ -87,3 +87,14 @@ test('the KMSI clicker also matches the plain MSA Yes button', () => {
     assert.match(p.injectJs, /\(yes\|ja\|sí\|si\|oui\|sim\)/, `no text fallback on ${p.name}`);
   }
 });
+
+test('the personal auth_urls cover the consumer SAS / proof hosts', () => {
+  // MSA serves these WITHOUT the `/common` prefix. Unmatched, the whole MFA leg
+  // is not recognised as the login step (capture + retries key off auth_urls).
+  const hits = (u) => personal.authUrls.some((p) => new RegExp(p).test(u));
+  assert.ok(hits('/SAS/ProcessAuth?ctx=1'), 'SAS interrupt');
+  assert.ok(hits('/proofs/Add?activity=Abuse'), 'proof page on account.live.com');
+  assert.ok(hits('/identity/confirm'), 'identity confirm');
+  // and the work-only prefixed forms still work there
+  assert.ok(work.authUrls.some((p) => new RegExp(p).test('/common/SAS/ProcessAuth')));
+});
