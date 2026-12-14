@@ -340,7 +340,7 @@ The current cover is a generic card; no logo/hero/feature art.
   out-of-band steps themselves (email-code link, push approval) are still real
   Microsoft by nature.
 
-## 6o. [doing] The MSA account picker dies on `contextID ... did not have a matching cookie`
+## 6o. [done] The MSA account picker dies on `contextID ... did not have a matching cookie`
 - **Symptom:** once the jar already holds `MSPAuth`, a personal visit skips the
   email page and lands on "Choose an account" (`livep/oauth20_authorize.srf`).
   Clicking the account tile POSTs `ppsecure/post.srf` and MSA answers
@@ -363,6 +363,12 @@ The current cover is a generic card; no logo/hero/feature art.
   (session cookie dropped while `MSPAuth` remains) and did not re-appear on
   demand during the fix run; the app then loops `bO=1/bO=4`. Re-drive it with a
   captured profile before calling this done.
+- **Verified live after the fix (12:32):** a `login_hint` that is not the
+  signed-in account renders the chooser deterministically. Taking the account
+  tile selected it (upstream GET with `contextid` → 302) and the flow completed
+  to `oauthRedirect.html#code` — the dead end is gone. The chooser's other
+  variant (tile `POST` to `ppsecure/post.srf`) is the one the scoping rule and
+  the unit test cover directly; both are the same cookie set.
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on

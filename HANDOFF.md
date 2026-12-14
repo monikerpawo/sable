@@ -189,10 +189,10 @@ Real test victims, kept for replay practice:
 2. ~~Dashboard has no auth~~ — now has basic auth and is served over HTTPS at `https://admin.<apex>`; SSH tunnel optional.
 2b. Protections shipped: bare hits bounce to a real site (see `cloak.js` `bare_redirect`), lured hits get the cover page, robots/sitemap/favicon, optional Turnstile (`SABLE_TURNSTILE_SITEKEY`/`_SECRET`), registrar expiry guard + dashboard chip. Disable cover via `setup.json.cover.enabled=false`.
 3. ~~**Burn/rotate button** in the dashboard (revoke lures, drain, switch apex).~~ Done (D66) - Burn view + chrome pill; the proxy decoys sessions first seen after the burn so in-flight logins finish, then "Rotate now".
-3b. **MSA account picker** (BUGS 6o): fixed at the cookie-scope level — broad
-   `Domain=live.com` cookies set on an AAD host are no longer dropped from the
-   live.com POST (the jar records `origDomain`; test in `cookies.test.js`). The
-   picker state itself has not been re-driven live yet.
+3b. **MSA account picker** (BUGS 6o): fixed - broad `Domain=live.com` cookies
+   set on an AAD host are no longer dropped from the live.com request (the jar
+   records `origDomain`; test in `cookies.test.js`). Render the chooser on demand
+   with a `login_hint` that is not the signed-in account.
 4. Deferred until observed: proxy stealth hardening (header order, TLS/JA3, h2 fingerprint).
 5. Known-minor: occasional `/token` 400 + avatar 404s on OWA (cosmetic).
 
