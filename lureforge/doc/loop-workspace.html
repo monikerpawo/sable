@@ -3,62 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{docName|Team Rota.xlsx}} — Page</title>
+<title>{{docName|Q1 2027 planning}} — Page</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:#F3F2F1;color:#201F1E;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:14px;}
-.page{width:min(780px,96vw);margin:24px auto 48px;background:#fff;border:1px solid #D2D0CE;padding:44px 56px 56px;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:980px;}
-.head{display:flex;justify-content:space-between;border-bottom:2px solid #201F1E;padding-bottom:14px;}
-.kicker{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;}
-h1{font-size:25px;font-weight:600;margin-top:6px;}
-.ref{font-size:12px;color:#605E5C;margin-top:4px;}
-.meta{font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;}
-.lede{font-size:12.5px;line-height:1.8;color:#323130;margin:16px 0;}
-table{width:100%;border-collapse:collapse;font-size:11.5px;}
-th{border:1px solid #D2D0CE;background:#F3F2F1;padding:7px 6px;font-size:9.5px;color:#605E5C;font-weight:600;}
-th.l{text-align:left;}
-td{border:1px solid #E1DFDD;padding:7px 6px;text-align:center;color:#323130;}
-td.l{text-align:left;font-weight:600;}
-.key{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:10.5px;color:#605E5C;}
-.foot{margin-top:24px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
-.p2{margin-top:34px;border-top:1px dashed #D2D0CE;padding-top:26px;}
-.p2 h2{font-size:15px;margin-bottom:8px;}
-.p2 p{font-size:12.5px;line-height:1.8;color:#3B3A39;margin-bottom:10px;}
-@media (max-width:620px){.page{padding:26px 16px 40px;margin:10px auto 24px;overflow-x:auto;}.meta{display:none;}table{min-width:520px;}}
+.page{width:min(760px,96vw);margin:24px auto 48px;background:#fff;border:1px solid #D2D0CE;padding:48px 58px 60px;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:980px;}
+.kicker{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.3px;font-weight:700;color:#8A8886;}
+.kicker .dot{width:6px;height:6px;border-radius:50%;background:#5B5FC7;}
+h1{font-size:28px;font-weight:650;letter-spacing:-.4px;margin:10px 0 8px;}
+.byline{display:flex;align-items:center;gap:9px;font-size:11.5px;color:#605E5C;padding-bottom:16px;border-bottom:1px solid #EDEBE9;}
+.pill{font-size:10px;font-weight:600;color:#444791;background:#EFEFFB;border-radius:9px;padding:2px 8px;}
+.lede{font-size:13px;line-height:1.8;color:#323130;margin:18px 0;}
+h2{font-size:15px;font-weight:650;margin:24px 0 9px;}
+p,li{font-size:12.5px;line-height:1.8;color:#3B3A39;}
+ul{margin-left:18px;margin-bottom:8px;}
+li{margin-bottom:4px;}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #F3F2F1;font-size:12.5px;color:#323130;}
+.todo .box{width:13px;height:13px;border:1.5px solid #8A8886;border-radius:2px;flex-shrink:0;margin-top:3px;}
+.todo .box.done{background:#5B5FC7;border-color:#5B5FC7;position:relative;}
+.todo .box.done::after{content:"";display:block;width:7px;height:3px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);margin:3px 0 0 3px;}
+.todo .owner{margin-left:auto;font-size:10.5px;color:#8A8886;white-space:nowrap;}
+.callout{margin:16px 0;padding:11px 13px;border-left:3px solid #C4314B;background:#FDF3F4;font-size:11.5px;line-height:1.7;color:#3B3A39;}
+.foot{margin-top:28px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
+@media (max-width:600px){.page{padding:26px 20px 42px;margin:12px auto 28px;}h1{font-size:22px;}}
 @media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;padding:0}}
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="head"><div><div class="kicker">PROJECT OFFICE · ROTA</div><h1>Team Rota</h1><div class="ref">Two-week rota</div></div><div class="meta">Owner: Project Office<br>Current rota<br>Draft</div></div>
-  <p class="lede">Cover is split by function. Swap within the same function where possible and update the sheet the same day. The on-call row is held by one function each week.</p>
-  <table>
-    <thead><tr><th class="l">Shift</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr></thead>
-    <tbody>
-      <tr><td class="l">Early</td><td>PO</td><td>AT</td><td>PO</td><td>IT</td><td>PO</td></tr>
-      <tr><td class="l">Late</td><td>FA</td><td>PO</td><td>AT</td><td>FA</td><td>AT</td></tr>
-      <tr><td class="l">On call</td><td>IT</td><td>IT</td><td>IT</td><td>IT</td><td>IT</td></tr>
-      <tr><td class="l">Desk</td><td>AT</td><td>FA</td><td>PO</td><td>AT</td><td>FA</td></tr>
-      <tr><td class="l">Close</td><td>PO</td><td>PO</td><td>FA</td><td>PO</td><td>PO</td></tr>
-    </tbody>
-  </table>
-  <div class="key"><span>PO — Project Office</span><span>AT — Accounts Team</span><span>IT — IT Service Desk</span><span>FA — Facilities</span></div>
-  <div class="foot"><span>Project Office · rota</span><span>Week 1 · Page 1 of 2</span></div>
-  <section class="p2">
-    <h2>Week 2</h2>
-    <p>The early shift is doubled on Wednesday for the delivery. On call moves to Project Office for the week. Revert to the usual pattern from Monday.</p>
-    <table>
-      <thead><tr><th class="l">Shift</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr></thead>
-      <tbody>
-        <tr><td class="l">Early</td><td>PO</td><td>PO</td><td>PO + AT</td><td>IT</td><td>AT</td></tr>
-        <tr><td class="l">Late</td><td>AT</td><td>FA</td><td>FA</td><td>PO</td><td>PO</td></tr>
-        <tr><td class="l">On call</td><td>PO</td><td>PO</td><td>PO</td><td>PO</td><td>PO</td></tr>
-        <tr><td class="l">Desk</td><td>FA</td><td>AT</td><td>AT</td><td>FA</td><td>IT</td></tr>
-        <tr><td class="l">Close</td><td>PO</td><td>PO</td><td>PO</td><td>PO</td><td>FA</td></tr>
-      </tbody>
-    </table>
-    <div class="foot"><span>Project Office · rota</span><span>Week 2 · Page 2 of 2</span></div>
-  </section>
+  <div class="kicker"><span class="dot"></span>PROJECT OFFICE · WORKSPACE</div>
+  <h1>Q1 2027 planning</h1>
+  <div class="byline"><span class="pill">Draft</span><span>Owner: Project Office</span><span>·</span><span>Edited this week</span></div>
+  <p class="lede">This page holds the working plan for the first quarter. It is a draft for the team to edit in place; nothing here is fixed until the review.</p>
+  <h2>Objectives</h2>
+  <ul>
+    <li>One intake route for work requests, with a named queue.</li>
+    <li>One monthly reporting pack, replacing the parallel sheets.</li>
+    <li>Handover notes for every open item before the quarter ends.</li>
+  </ul>
+  <h2>Workstreams</h2>
+  <div class="todo"><span class="box done"></span><span>Map the current intake routes</span><span class="owner">Project Office</span></div>
+  <div class="todo"><span class="box"></span><span>Agree the queue and the response times</span><span class="owner">Ops Team</span></div>
+  <div class="todo"><span class="box"></span><span>Merge the monthly sheets into one pack</span><span class="owner">Accounts Team</span></div>
+  <div class="todo"><span class="box"></span><span>Draft the handover template</span><span class="owner">Project Office</span></div>
+  <div class="todo"><span class="box"></span><span>Review the supplier list and remove duplicates</span><span class="owner">Ops Team</span></div>
+  <h2>Open questions</h2>
+  <ul>
+    <li>Does the intake queue cover supplier requests, or only internal ones?</li>
+    <li>Who signs off the reporting pack before it goes out?</li>
+  </ul>
+  <div class="callout">Decision needed: keep the supplier channel read-only until the list is cleaned. Confirm at the review.</div>
+  <h2>Review</h2>
+  <p>Review at the end of week 2. Bring the mapped intake routes and a first draft of the handover template.</p>
+  <div class="foot"><span>Project Office · Q1 planning</span><span>Page 1 of 2</span></div>
 </main>
 </body>
 </html>

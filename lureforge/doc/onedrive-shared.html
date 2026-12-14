@@ -3,62 +3,53 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{docName|Q4 Planning.docx}} — Document</title>
+<title>{{docName|Expenses claim — returned for correction.xlsx}} — Spreadsheet</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:#F3F2F1;color:#201F1E;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:14px;}
-.page{width:min(760px,96vw);margin:28px auto 50px;background:#fff;border:1px solid #D2D0CE;padding:56px 66px 66px;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:1000px;}
-.head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #201F1E;padding-bottom:16px;}
+.page{width:min(820px,97vw);margin:24px auto 48px;background:#fff;border:1px solid #D2D0CE;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:960px;}
+.head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px 14px;border-bottom:1px solid #D2D0CE;}
 .kicker{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;}
-h1{font-size:26px;font-weight:600;margin-top:6px;}
-.ref{font-size:12px;color:#605E5C;margin-top:4px;}
-.blocks{width:112px;border-left:4px solid #2B579A;padding-left:12px;font-size:11.5px;color:#605E5C;line-height:1.8;}
-.lede{font-size:12.5px;line-height:1.8;color:#323130;margin:18px 0;}
-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;}
-th{text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#605E5C;}
-td{padding:9px 6px;border-bottom:1px solid #F3F2F1;color:#323130;vertical-align:top;}
-td.b{font-weight:600;}
-.risk{margin-top:22px;padding:12px 14px;border-left:3px solid #D83B01;background:#FFF4CE;font-size:12px;line-height:1.7;color:#3B3A39;}
-.next{margin-top:24px;font-size:12px;color:#605E5C;}
-.foot{margin-top:34px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
-.p2{margin-top:36px;border-top:1px dashed #D2D0CE;padding-top:26px;}
-.p2 h2{font-size:15px;margin-bottom:9px;}
-.p2 p{font-size:12.5px;line-height:1.8;color:#3B3A39;margin-bottom:10px;}
-.figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0;}
-.fig{border:1px solid #EDEBE9;border-radius:4px;padding:10px;font-size:11px;color:#605E5C;}
-.fig b{display:block;font-size:17px;color:#201F1E;margin-bottom:2px;}
-@media (max-width:600px){.page{padding:30px 22px 44px;margin:12px auto 28px;}.figures{grid-template-columns:1fr;}h1{font-size:21px;}.blocks{display:none;}}
-@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;padding:0}}
+h1{font-size:23px;font-weight:600;margin-top:5px;}
+.ref{font-size:11.5px;color:#605E5C;margin-top:4px;}
+.meta{font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;}
+.stamp{display:inline-block;border:1px solid #D83B01;border-radius:3px;padding:2px 7px;margin-top:4px;font-size:10px;color:#D83B01;font-weight:600;}
+.tabs{display:flex;gap:2px;border-bottom:1px solid #D2D0CE;padding:0 20px;background:#FAF9F8;}
+.tabs span{padding:8px 12px;font-size:11.5px;color:#605E5C;border-bottom:2px solid transparent;}
+.tabs .on{color:#217346;border-bottom-color:#217346;font-weight:600;background:#fff;}
+.bar{display:flex;gap:16px;padding:8px 18px;border-bottom:1px solid #E1DFDD;font-size:11px;color:#605E5C;}
+.bar b{color:#D83B01;}
+table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;margin-top:12px;}
+th{background:#F3F2F1;border:1px solid #D2D0CE;padding:6px;font-size:9.5px;color:#605E5C;text-align:left;font-weight:600;}
+td{border:1px solid #E1DFDD;padding:6px 7px;color:#323130;}
+td.n{text-align:right;}
+tr.tot td{background:#F3F2F1;font-weight:700;}
+.rownum{width:26px;background:#F3F2F1;text-align:center;color:#8A8886;font-size:9.5px;}
+.ret{margin:14px 18px;padding:11px 13px;border-left:3px solid #D83B01;background:#FDE7E9;font-size:11.5px;line-height:1.7;color:#3B3A39;}
+.small{margin:14px 18px;font-size:11px;line-height:1.75;color:#605E5C;}
+.foot{padding:10px 20px 18px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;border-top:1px solid #EDEBE9;margin-top:18px;}
+@media (max-width:620px){.page{margin:10px auto 24px;overflow-x:auto;}.head{padding:16px;}.meta{display:none;}table{min-width:560px;}}
+@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;}}
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="head">
-    <div><div class="kicker">QUARTERLY PLANNING</div><h1>Q4 Planning</h1><div class="ref">Working draft</div></div>
-    <div class="blocks">Objectives<br>Deliverables<br>Risks<br>Review dates</div>
-  </div>
-  <p class="lede">This draft sets out the quarter's work in four blocks. Each block has one owner function and a review point. Figures are indicative until the budget is signed off.</p>
+  <div class="head"><div><div class="kicker">EXPENSES · CLAIM</div><h1>Expenses claim</h1><div class="ref">Claim ref EXP-2184 · December</div></div><div class="meta">Accounts Team<br>Returned for correction<br><span class="stamp">ACTION</span></div></div>
+  <div class="tabs"><span class="on">Claim</span><span>Receipts</span><span>Notes</span></div>
+  <div class="bar"><span>Status: <b>Returned</b></span><span>Submitted: this week</span><span>Currency: GBP</span></div>
   <table>
-    <thead><tr><th>Block</th><th>Outcome</th><th>Owner</th><th>Review</th></tr></thead>
+    <thead><tr><th class="rownum"></th><th>Date</th><th>Category</th><th>Detail</th><th>Amount</th><th>Receipt</th></tr></thead>
     <tbody>
-      <tr><td class="b">1. Intake</td><td>One form, one queue, two-day triage</td><td>Project Office</td><td>Week 1</td></tr>
-      <tr><td class="b">2. Scheduling</td><td>Shared rota published a month ahead</td><td>Accounts Team</td><td>Week 3</td></tr>
-      <tr><td class="b">3. Reporting</td><td>One monthly pack, no parallel sheets</td><td>Project Office</td><td>Week 6</td></tr>
-      <tr><td class="b">4. Close-out</td><td>Handover notes and file tidy</td><td>IT Service Desk</td><td>Week 12</td></tr>
+      <tr><td class="rownum">1</td><td>02 Dec</td><td>Travel</td><td>Rail — site visit</td><td class="n">42.80</td><td style="color:#D83B01;">Missing</td></tr>
+      <tr><td class="rownum">2</td><td>03 Dec</td><td>Meals</td><td>Lunch — site visit</td><td class="n">18.50</td><td>Attached</td></tr>
+      <tr><td class="rownum">3</td><td>05 Dec</td><td>Supplies</td><td>Printer paper</td><td class="n">96.40</td><td>Attached</td></tr>
+      <tr><td class="rownum">4</td><td></td><td></td><td></td><td class="n"></td><td></td></tr>
+      <tr class="tot"><td class="rownum">5</td><td colspan="3">Total claim</td><td class="n">157.70</td><td></td></tr>
     </tbody>
   </table>
-  <div class="risk">Risk: the intake change overlaps the audit window. Hold the form switch until the audit sample is drawn.</div>
-  <div class="next">Next review · Project Office</div>
-  <div class="foot"><span>Working draft</span><span>Page 1 of 2</span></div>
-
-  <section class="p2">
-    <h2>Indicative effort</h2>
-    <p>Effort is shown in days per block. The totals assume the current team and no cover during leave. Anything above the line needs a decision at the review.</p>
-    <div class="figures"><div class="fig"><b>6</b>Intake design</div><div class="fig"><b>3</b>Rota build</div><div class="fig"><b>4</b>Report merge</div></div>
-    <p>Block 3 carries the largest saving: one pack removes the monthly reconciliation between three sheets. The merge is a one-off cost and is expected to pay back inside the quarter.</p>
-    <p>Block 4 is fixed and cannot move. The audit close sets the date, and the handover notes are due the working day before.</p>
-    <div class="foot"><span>Working draft</span><span>Page 2 of 2</span></div>
-  </section>
+  <div class="ret"><b>Returned:</b> add the rail receipt for 02 Dec and use the standard mileage rate. Correct the claim and resubmit.</div>
+  <p class="small">Claims are paid with the next payroll run once approved. Keep receipts for six months. Rows are locked after approval.</p>
+  <div class="foot"><span>Accounts Team · expenses</span><span>Claim · Sheet 1 of 1</span></div>
 </main>
 </body>
 </html>

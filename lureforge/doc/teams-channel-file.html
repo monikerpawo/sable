@@ -3,62 +3,62 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{docName|Project Kickoff Notes.docx}} — Document</title>
+<title>{{docName|January 2027 rota — draft.xlsx}} — Spreadsheet</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:#F3F2F1;color:#201F1E;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:14px;}
-.page{width:min(760px,96vw);margin:28px auto 50px;background:#fff;border:1px solid #D2D0CE;padding:54px 64px 64px;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:1000px;}
-.head{display:flex;justify-content:space-between;border-bottom:2px solid #201F1E;padding-bottom:15px;}
+.page{width:min(840px,97vw);margin:24px auto 48px;background:#fff;border:1px solid #D2D0CE;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:960px;}
+.head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px 14px;border-bottom:1px solid #D2D0CE;}
 .kicker{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;}
-h1{font-size:25px;font-weight:600;margin-top:6px;}
-.ref{font-size:12px;color:#605E5C;margin-top:4px;}
-.meet{font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;}
-.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 0;border-bottom:1px solid #EDEBE9;font-size:12px;}
-.label{font-size:9.5px;letter-spacing:1px;color:#8A8886;font-weight:700;margin-bottom:4px;}
-.lede{font-size:12.5px;line-height:1.8;color:#323130;margin:18px 0;}
-table{width:100%;border-collapse:collapse;font-size:12.5px;}
-th{text-align:left;padding:8px 6px;border-bottom:1.5px solid #201F1E;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#605E5C;}
-td{padding:9px 6px;border-bottom:1px solid #F3F2F1;color:#323130;vertical-align:top;}
-.dec{margin-top:22px;font-size:12px;line-height:1.8;color:#3B3A39;}
-.dec b{color:#201F1E;}
-.foot{margin-top:28px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
-.p2{margin-top:36px;border-top:1px dashed #D2D0CE;padding-top:26px;}
-.p2 h2{font-size:15px;margin-bottom:8px;}
-.p2 p{font-size:12.5px;line-height:1.8;color:#3B3A39;margin-bottom:10px;}
-@media (max-width:600px){.page{padding:28px 20px 42px;margin:12px auto 28px;}.facts{grid-template-columns:1fr;}h1{font-size:21px;}.meet{display:none;}}
-@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;padding:0}}
+h1{font-size:23px;font-weight:600;margin-top:5px;}
+.ref{font-size:11.5px;color:#605E5C;margin-top:4px;}
+.meta{font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;}
+.stamp{display:inline-block;border:1px solid #605E5C;border-radius:3px;padding:2px 7px;margin-top:4px;font-size:10px;}
+.tabs{display:flex;gap:2px;border-bottom:1px solid #D2D0CE;padding:0 20px;background:#FAF9F8;}
+.tabs span{padding:8px 12px;font-size:11.5px;color:#605E5C;border-bottom:2px solid transparent;}
+.tabs .on{color:#217346;border-bottom-color:#217346;font-weight:600;background:#fff;}
+.bar{display:flex;gap:18px;padding:8px 18px;border-bottom:1px solid #E1DFDD;font-size:11px;color:#605E5C;}
+table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;}
+th{background:#F3F2F1;border:1px solid #D2D0CE;padding:7px 6px;font-size:9.5px;color:#605E5C;font-weight:600;}
+th.l{text-align:left;}
+td{border:1px solid #E1DFDD;padding:7px 6px;text-align:center;color:#323130;}
+td.l{text-align:left;font-weight:600;}
+.week{margin:16px 18px 6px;font-size:11px;font-weight:700;color:#3B3A39;letter-spacing:.4px;text-transform:uppercase;}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:12px 18px;font-size:10.5px;color:#605E5C;}
+.note{margin:14px 18px;padding:11px 13px;border-left:3px solid #5B5FC7;background:#EFEFFB;font-size:11.5px;line-height:1.7;color:#3B3A39;}
+.foot{padding:10px 20px 18px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;border-top:1px solid #EDEBE9;margin-top:18px;}
+@media (max-width:620px){.page{margin:10px auto 24px;overflow-x:auto;}.head{padding:16px;}.meta{display:none;}table{min-width:560px;}}
+@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;}}
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="head">
-    <div><div class="kicker">PROJECT OFFICE · GENERAL</div><h1>Project Kickoff Notes</h1><div class="ref">Meeting notes</div></div>
-    <div class="meet">Project Office<br>Notes<br>Draft</div>
-  </div>
-  <div class="facts"><div><div class="label">PRESENT</div>Project Office · Accounts Team<br>IT Service Desk · Facilities</div><div><div class="label">APOLOGIES</div>Compliance</div></div>
-  <p class="lede">The kickoff covered scope, dates and the handover points. Actions are listed below. Anything not on the list stays open until the next meeting.</p>
+  <div class="head"><div><div class="kicker">OPERATIONS · ROTA</div><h1>January 2027 rota</h1><div class="ref">Draft · for review</div></div><div class="meta">Ops Team<br>Operations<br><span class="stamp">DRAFT</span></div></div>
+  <div class="tabs"><span class="on">Rota</span><span>Swaps</span><span>Notes</span></div>
+  <div class="bar"><span>Week 1–2</span><span>Published: draft</span><span>Cover: 07:00–19:00</span></div>
+  <div class="week">Week 1</div>
   <table>
-    <thead><tr><th>#</th><th>Action</th><th>Owner</th><th>Due</th></tr></thead>
+    <thead><tr><th class="l">Shift</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td>Issue the site access list</td><td>Facilities</td><td>Mon</td></tr>
-      <tr><td>2</td><td>Confirm the audit sample date</td><td>Accounts Team</td><td>Tue</td></tr>
-      <tr><td>3</td><td>Publish the rota template</td><td>Project Office</td><td>Wed</td></tr>
-      <tr><td>4</td><td>Move the shared folder to the new library</td><td>IT Service Desk</td><td>Thu</td></tr>
-      <tr><td>5</td><td>Circulate the revised agenda</td><td>Project Office</td><td>Fri</td></tr>
+      <tr><td class="l">Early</td><td>OPS</td><td>FAC</td><td>OPS</td><td>SUP</td><td>OPS</td><td>—</td></tr>
+      <tr><td class="l">Late</td><td>SUP</td><td>OPS</td><td>FAC</td><td>OPS</td><td>FAC</td><td>—</td></tr>
+      <tr><td class="l">On call</td><td>OPS</td><td>OPS</td><td>OPS</td><td>OPS</td><td>OPS</td><td>OPS</td></tr>
+      <tr><td class="l">Desk</td><td>FAC</td><td>SUP</td><td>OPS</td><td>FAC</td><td>SUP</td><td>—</td></tr>
     </tbody>
   </table>
-  <div class="dec"><b>Decisions:</b> the intake form goes live after the audit sample is drawn. The reporting pack is reduced to one sheet. The supplier channel stays read-only until October.</div>
-  <div class="foot"><span>Project Office · meeting notes</span><span>Page 1 of 2</span></div>
-
-  <section class="p2">
-    <h2>Discussion</h2>
-    <p>The booking is held for the first three weeks. Facilities will add a joining link so the booking works for anyone remote. The access list is the long lead item and is needed before any equipment arrives.</p>
-    <p>The audit sample date is fixed by the audit team, not by us. The intake change waits for it. Accounts Team will confirm the date and then release the form.</p>
-    <p>The shared folder move is a copy, not a cut. The old folder stays in place for a month and is then archived. Nothing is deleted before the new library has been checked.</p>
-    <h2>Next meeting</h2>
-    <p>Next week, same time. The agenda is the actions above plus the supplier channel scope.</p>
-    <div class="foot"><span>Project Office · meeting notes</span><span>Page 2 of 2</span></div>
-  </section>
+  <div class="week">Week 2</div>
+  <table>
+    <thead><tr><th class="l">Shift</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead>
+    <tbody>
+      <tr><td class="l">Early</td><td>FAC</td><td>OPS</td><td>SUP</td><td>OPS</td><td>FAC</td><td>OPS</td></tr>
+      <tr><td class="l">Late</td><td>OPS</td><td>SUP</td><td>OPS</td><td>FAC</td><td>OPS</td><td>FAC</td></tr>
+      <tr><td class="l">On call</td><td>SUP</td><td>SUP</td><td>SUP</td><td>SUP</td><td>SUP</td><td>SUP</td></tr>
+      <tr><td class="l">Desk</td><td>OPS</td><td>FAC</td><td>FAC</td><td>SUP</td><td>OPS</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <div class="key"><span>OPS — Operations</span><span>FAC — Facilities</span><span>SUP — Suppliers</span></div>
+  <div class="note">Draft for review. Add swap requests in the sheet before Friday; the rota is published after the swaps are checked.</div>
+  <div class="foot"><span>Ops Team · rota</span><span>Sheet 1 of 1</span></div>
 </main>
 </body>
 </html>

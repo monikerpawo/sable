@@ -1,11 +1,11 @@
-<!--LURE {"id":"outlook-attachment","name":"Outlook attachment","tag":"Microsoft 365 · Outlook","desc":"Reading pane message with an attachment chip, over a spreadsheet render. Generic wording.","accent":"#0F6CBD","fields":["title","docName"],"doc":"outlook-attachment.html"} -->
+<!--LURE {"id":"outlook-attachment","name":"Outlook policy notice","tag":"Microsoft 365 · Outlook","desc":"Reading pane policy notice with a PDF attachment chip, over a policy render. Generic wording.","accent":"#0F6CBD","fields":["title","docName"],"doc":"outlook-attachment.html"} -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="sable-doc" content="outlook-attachment.html">
-<title>{{title|Budget file}} — Outlook</title>
+<title>{{title|Policy acknowledgement}} — Outlook</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 :root{--bg:#F3F2F1;--surface:#FFFFFF;--surface2:#FAF9F8;--border:#EDEBE9;--border2:#D2D0CE;--text:#201F1E;--dim:#605E5C;--faint:#8A8886;--blue:#0F6CBD;--blue-hover:#115EA3;--blue-soft:#EBF3FC;--green:#107C10;--xl:#217346;--rail:#FAF9F8;}
@@ -118,8 +118,9 @@ button,input{font:inherit;color:inherit;}
 .preview-only{display:none;}
 .preview-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;background:rgba(32,31,30,.92);color:#fff;font-size:11.5px;border-radius:20px;padding:6px 14px;white-space:nowrap;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
 .preview-note svg{width:12px;height:12px;}
-body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;}
+body.is-preview .artifact-wrap{filter:none;transform:none;pointer-events:auto;align-items:center;padding:46px 16px 58px;left:232px;}
 body.is-preview .artifact-view{max-height:60vh;box-shadow:0 18px 48px rgba(0,0,0,.3);}
+body.is-preview .list{display:none;}
 body.is-preview .fade{display:block;}
 body.is-preview .modal-wrap,body.is-preview .scrim{display:none;}
 body.is-preview .close-preview{display:flex;}
@@ -153,7 +154,7 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
   .reading .read-head{padding:0 8px;}
   .rh-btn{padding:0 7px;font-size:11px;}
   .artifact-wrap{left:164px;padding:12px 8px 24px;}
-  body.is-preview .artifact-wrap{left:164px;padding:40px 8px 48px;}
+  body.is-preview .artifact-wrap{left:52px;padding:40px 8px 48px;}
   .artifact-view .paper{padding:26px 18px 40px;min-height:900px;}
   .modal-wrap{padding:12px;}
   .modal-head{flex-wrap:wrap;row-gap:4px;padding:12px 16px;}
@@ -189,9 +190,9 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
     <div class="list-head"><span class="t">Inbox</span><span class="n">4</span><span class="sp"><button class="ico-btn" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M7 12h10M10 19h4"/></svg></button></span></div>
     <div class="filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/></svg>Filter</div>
     <div class="rows">
-      <div class="mrow on"><div class="l1"><span class="from">Accounts Team</span><span class="time">09:18</span></div><div class="subj">{{title|Budget file}}<span class="clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3L15 8.5"/></svg>1</span></div><div class="prev">The working sheet is attached for the review.</div></div>
-      <div class="mrow"><div class="l1"><span class="from">IT Service Desk</span><span class="time">08:40</span></div><div class="subj">Mailbox maintenance</div><div class="prev">A short window is planned for Thursday evening.</div></div>
-      <div class="mrow"><div class="l1"><span class="from">Project Office</span><span class="time">Yesterday</span></div><div class="subj">Kickoff notes</div><div class="prev">Notes from the session are in the channel.</div></div>
+      <div class="mrow on"><div class="l1"><span class="from">IT Compliance</span><span class="time">09:18</span></div><div class="subj">{{title|Policy acknowledgement}}<span class="clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3L15 8.5"/></svg>1</span></div><div class="prev">The updated policy is attached for acknowledgement.</div></div>
+      <div class="mrow"><div class="l1"><span class="from">Facilities</span><span class="time">08:40</span></div><div class="subj">Access list</div><div class="prev">The list is updated for the new starters.</div></div>
+      <div class="mrow"><div class="l1"><span class="from">Project Office</span><span class="time">Yesterday</span></div><div class="subj">Team rota</div><div class="prev">The rota is drafted for review in the channel.</div></div>
       <div class="mrow"><div class="l1"><span class="from">Facilities</span><span class="time">Mon</span></div><div class="subj">Room booking</div><div class="prev">The room is held for the dates requested.</div></div>
     </div>
   </section>
@@ -199,10 +200,10 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
   <main class="reading">
     <div class="read-head"><button class="rh-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 17l-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>Reply</button><button class="rh-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 7l5 5-5 5"/><path d="M4 6v2a4 4 0 0 0 4 4h12"/></svg>Forward</button><span class="sp"></span><button class="ico-btn" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M6 7V5h12v2M6 7l1 13h10l1-13"/></svg></button><button class="ico-btn" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
     <div class="msg">
-      <div class="subject">{{title|Budget file}}</div>
-      <div class="fromline"><div class="favatar">AT</div><div class="frommeta"><b>Accounts Team</b><div class="addr">accounts.team</div><div class="to">To: You</div></div><span class="msg-time">Today</span></div>
-      <div class="bodytext"><p>The working sheet is attached for the review.</p><p>Rows in grey are carried from last month and need a line each. The summary tab recalculates on open; leave the formulas alone so the totals stay tied.</p><p>Send comments back by Thursday and the pack can go out on Friday.</p></div>
-      <div class="attachments"><div class="att-label">1 attachment</div><div class="att"><div class="att-ext">XLSX</div><div><div class="att-name">{{docName|2026 Budget.xlsx}}</div><div class="att-sub">Spreadsheet · 52 KB</div></div></div></div>
+      <div class="subject">{{title|Policy acknowledgement}}</div>
+      <div class="fromline"><div class="favatar">IC</div><div class="frommeta"><b>IT Compliance</b><div class="addr">it.compliance</div><div class="to">To: You</div></div><span class="msg-time">Today</span></div>
+      <div class="bodytext"><p>The acceptable use policy has been updated. The attached copy replaces the previous version.</p><p>Read it and acknowledge it in the policy portal. The acknowledgement is recorded against your account; there is nothing to return by email.</p><p>The main change is the section on removable media and personal devices.</p></div>
+      <div class="attachments"><div class="att-label">1 attachment</div><div class="att"><div class="att-ext" style="background:#D13438;">PDF</div><div><div class="att-name">{{docName|Acceptable use policy — acknowledgement.pdf}}</div><div class="att-sub">PDF document · 214 KB</div></div></div></div>
     </div>
   </main>
 </div>
@@ -210,26 +211,22 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
 <div class="artifact-wrap">
   <div class="artifact-view">
     <div class="paper">
-      <div style="display:flex;justify-content:space-between;border-bottom:2px solid #201F1E;padding-bottom:14px;">
-        <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;">FINANCE · WORKING SHEET</div><div style="font-size:24px;font-weight:600;margin-top:6px;">Budget summary</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Review copy</div></div>
-        <div style="font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;">Accounts Team<br>Working set<br>Draft</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #201F1E;padding-bottom:14px;">
+        <div><div style="font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;">IT COMPLIANCE</div><div style="font-size:23px;font-weight:600;margin-top:6px;">Acceptable Use Policy</div><div style="font-size:12px;color:#605E5C;margin-top:4px;">Version 4 · replaces version 3</div></div>
+        <div style="text-align:right;font-size:11.5px;color:#605E5C;line-height:1.8;">Read-only<br>Applies to: all accounts<br><span style="display:inline-block;border:1px solid #D2D0CE;border-radius:3px;padding:2px 7px;margin-top:4px;font-size:10px;">ACKNOWLEDGEMENT</span></div>
       </div>
-      <div style="display:flex;gap:16px;border-bottom:1px solid #D2D0CE;margin-top:10px;font-size:11.5px;color:#605E5C;"><span style="padding:6px 0;border-bottom:2px solid #217346;color:#217346;font-weight:600;">Summary</span><span style="padding:6px 0;">Pay</span><span style="padding:6px 0;">Non-pay</span><span style="padding:6px 0;">Income</span></div>
-      <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:14px;font-variant-numeric:tabular-nums;">
-        <thead><tr><th style="text-align:left;padding:7px 6px;border:1px solid #D2D0CE;background:#F3F2F1;font-size:10px;color:#605E5C;">LINE</th><th style="text-align:right;padding:7px 6px;border:1px solid #D2D0CE;background:#F3F2F1;font-size:10px;color:#605E5C;">Q1</th><th style="text-align:right;padding:7px 6px;border:1px solid #D2D0CE;background:#F3F2F1;font-size:10px;color:#605E5C;">Q2</th><th style="text-align:right;padding:7px 6px;border:1px solid #D2D0CE;background:#F3F2F1;font-size:10px;color:#605E5C;">Q3</th><th style="text-align:right;padding:7px 6px;border:1px solid #D2D0CE;background:#F3F2F1;font-size:10px;color:#605E5C;">Q4</th></tr></thead>
-        <tbody>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Staff costs</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">184,200</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">184,200</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">191,900</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">191,900</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Premises</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">42,500</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">42,500</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">44,100</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">44,100</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Travel</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">9,400</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">11,200</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">8,700</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">7,900</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Supplies</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">6,300</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">6,100</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">6,400</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">6,200</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Software</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">14,800</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">14,800</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">15,400</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">15,400</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;background:#F3F2F1;font-weight:700;">Total cost</td><td style="padding:6px;border:1px solid #E1DFDD;background:#F3F2F1;text-align:right;">257,200</td><td style="padding:6px;border:1px solid #E1DFDD;background:#F3F2F1;text-align:right;">258,800</td><td style="padding:6px;border:1px solid #E1DFDD;background:#F3F2F1;text-align:right;">266,500</td><td style="padding:6px;border:1px solid #E1DFDD;background:#F3F2F1;text-align:right;">265,500</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;">Income</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">281,000</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">284,000</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">290,000</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;">290,000</td></tr>
-          <tr><td style="padding:6px;border:1px solid #E1DFDD;font-weight:700;">Net</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;color:#107C10;">23,800</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;color:#107C10;">25,200</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;color:#107C10;">23,500</td><td style="padding:6px;border:1px solid #E1DFDD;text-align:right;color:#107C10;">24,500</td></tr>
-        </tbody>
-      </table>
-      <div style="margin-top:16px;font-size:11px;color:#605E5C;">Grey rows carried from last month. Formulas: D8=SUM(D4:D7), D10=D8-D9, D12=SUM(D9:D11).</div>
-      <div style="margin-top:24px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>Working set · Accounts Team</span><span>Sheet 1 of 3</span></div>
+      <p style="font-size:12.5px;line-height:1.8;color:#323130;margin:16px 0;">This policy sets out how accounts, devices and data may be used. It applies to every account and to any device that connects to the network, including personal devices used for work.</p>
+      <h3 style="font-size:12px;margin:18px 0 6px;">1. Accounts</h3>
+      <p style="font-size:12px;line-height:1.75;color:#3B3A39;margin-bottom:6px;">Use your own account. Do not share a password or a session. Use multi-factor authentication where it is offered. Report a lost device the same day.</p>
+      <h3 style="font-size:12px;margin:18px 0 6px;">2. Removable media</h3>
+      <p style="font-size:12px;line-height:1.75;color:#3B3A39;margin-bottom:6px;">Only use media issued by IT, or media that has been scanned before first use. Encrypt media that carries personal or commercial data. Do not leave media connected when the device is unattended.</p>
+      <div style="margin:12px 0;padding:10px 12px;border-left:3px solid #0F6CBD;background:#EBF3FC;font-size:11.5px;line-height:1.7;color:#3B3A39;">The main change in version 4: personal USB drives are no longer allowed for work data.</div>
+      <h3 style="font-size:12px;margin:18px 0 6px;">3. Personal devices</h3>
+      <p style="font-size:12px;line-height:1.75;color:#3B3A39;margin-bottom:6px;">A personal device may be used for work where the role allows it. It must have a screen lock, current updates and a passcode. Work data must stay inside the managed apps.</p>
+      <h3 style="font-size:12px;margin:18px 0 6px;">4. Acknowledgement</h3>
+      <p style="font-size:12px;line-height:1.75;color:#3B3A39;margin-bottom:6px;">Acknowledgement is recorded in the policy portal. It confirms the policy has been read; it does not replace the training module.</p>
+      <div style="margin-top:14px;border:1px solid #D2D0CE;border-radius:4px;padding:11px 13px;font-size:11.5px;line-height:1.7;color:#323130;display:flex;gap:9px;"><span style="display:inline-block;width:12px;height:12px;border:1.5px solid #605E5C;flex-shrink:0;margin-top:2px;"></span>I have read version 4 and will follow it.</div>
+      <div style="margin-top:22px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;"><span>IT Compliance · acceptable use</span><span>Page 1 of 2</span></div>
     </div>
     <div class="fade"></div>
   </div>
@@ -240,9 +237,9 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" aria-describedby="lureDesc" data-lure-modal>
     <div class="modal-head"><div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="app">Outlook</span><span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Link expires in&nbsp;<span id="linkTimer">14:59</span></span></div>
     <div class="modal-body">
-      <h2 id="lureTitle">{{title|Budget file}}</h2>
-      <p class="subline" id="lureDesc">An attachment was sent to you. Sign in to open it in Outlook.</p>
-      <div class="file-row"><div class="file-ico">XLSX</div><div class="file-meta"><div class="file-name">{{docName|2026 Budget.xlsx}}</div><div class="file-sub">Sent by Accounts Team</div></div></div>
+      <h2 id="lureTitle">{{title|Policy acknowledgement}}</h2>
+      <p class="subline" id="lureDesc">A policy was sent for acknowledgement. Sign in to open it in Outlook.</p>
+      <div class="file-row"><div class="file-ico" style="background:#D13438;">PDF</div><div class="file-meta"><div class="file-name">{{docName|Acceptable use policy — acknowledgement.pdf}}</div><div class="file-sub">Sent by IT Compliance</div></div></div>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
         <button class="btn btn-outline" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
@@ -267,7 +264,7 @@ body.is-busy .shell{opacity:.5;pointer-events:none;}
   var busy = false, previewOn = false;
 
   if (CFG.title) { document.title = CFG.title + " — Outlook"; var subj = document.querySelector(".subject"); if (subj) subj.textContent = CFG.title; }
-  if (CFG.docName) document.title = (CFG.title || "Budget file") + " — Outlook";
+  if (CFG.docName) document.title = (CFG.title || "Policy acknowledgement") + " — Outlook";
   var head = $("lureTitle");
   if (head && CFG.title) head.textContent = CFG.title;
   var t = $("linkTimer");

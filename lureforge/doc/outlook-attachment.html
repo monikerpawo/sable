@@ -3,59 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{docName|2026 Budget.xlsx}} — Spreadsheet</title>
+<title>{{docName|Acceptable use policy — acknowledgement.pdf}} — Policy</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:#F3F2F1;color:#201F1E;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:14px;}
-.page{width:min(820px,97vw);margin:24px auto 48px;background:#fff;border:1px solid #D2D0CE;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:980px;}
-.head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px 14px;border-bottom:1px solid #D2D0CE;}
+.page{width:min(760px,96vw);margin:28px auto 50px;background:#fff;border:1px solid #D2D0CE;padding:54px 62px 62px;box-shadow:0 8px 28px rgba(0,0,0,.1);min-height:1000px;}
+.head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #201F1E;padding-bottom:16px;}
 .kicker{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8A8886;}
-h1{font-size:23px;font-weight:600;margin-top:5px;}
-.ref{font-size:11.5px;color:#605E5C;margin-top:4px;}
-.meta{font-size:11.5px;color:#605E5C;text-align:right;line-height:1.8;}
-.tabs{display:flex;gap:2px;border-bottom:1px solid #D2D0CE;padding:0 20px;background:#FAF9F8;}
-.tabs span{padding:8px 12px;font-size:11.5px;color:#605E5C;border-bottom:2px solid transparent;}
-.tabs .on{color:#217346;border-bottom-color:#217346;font-weight:600;background:#fff;}
-.formula{height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #E1DFDD;font-size:11px;color:#605E5C;background:#fff;}
-.formula b{font-weight:600;color:#323130;}
-.formula .box{flex:1;border:1px solid #E1DFDD;height:22px;display:flex;align-items:center;padding:0 7px;font-family:Consolas,monospace;color:#323130;}
-table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;}
-th{background:#F3F2F1;border:1px solid #D2D0CE;padding:6px;font-size:9.5px;color:#605E5C;text-align:center;font-weight:600;}
-td{border:1px solid #E1DFDD;padding:6px 7px;color:#323130;}
-td.n{text-align:right;}
-td.l{text-align:left;}
-tr.tot td{background:#F3F2F1;font-weight:700;}
-tr.net td{color:#107C10;font-weight:600;}
-.rownum{width:26px;background:#F3F2F1;text-align:center;color:#8A8886;font-size:9.5px;}
-.note{padding:12px 18px;font-size:10.5px;color:#605E5C;line-height:1.7;border-top:1px solid #E1DFDD;}
-.foot{padding:10px 20px 18px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
-@media (max-width:620px){.page{margin:10px auto 24px;overflow-x:auto;}.head{padding:16px;}.meta{display:none;}table{min-width:560px;}}
-@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;}}
+h1{font-size:25px;font-weight:600;margin-top:6px;line-height:1.25;}
+.ref{font-size:12px;color:#605E5C;margin-top:5px;}
+.meta{text-align:right;font-size:11.5px;color:#605E5C;line-height:1.8;}
+.stamp{display:inline-block;border:1px solid #D2D0CE;border-radius:3px;padding:2px 7px;margin-top:4px;font-size:10px;}
+.lede{font-size:13px;line-height:1.8;color:#323130;margin:18px 0;}
+h2{font-size:13px;font-weight:700;margin:24px 0 7px;}
+p{font-size:12.5px;line-height:1.8;color:#3B3A39;margin-bottom:9px;}
+ul{margin:0 0 10px 18px;font-size:12.5px;line-height:1.8;color:#3B3A39;}
+li{margin-bottom:4px;}
+.callout{padding:11px 13px;border-left:3px solid #0F6CBD;background:#EBF3FC;font-size:11.5px;line-height:1.7;color:#3B3A39;margin:16px 0;}
+.ack{margin-top:22px;border:1px solid #D2D0CE;border-radius:4px;padding:13px 15px;font-size:11.5px;line-height:1.7;color:#323130;display:flex;gap:10px;align-items:flex-start;}
+.box{width:13px;height:13px;border:1.5px solid #605E5C;flex-shrink:0;margin-top:2px;}
+.foot{margin-top:30px;border-top:1px solid #EDEBE9;padding-top:12px;font-size:10.5px;color:#8A8886;display:flex;justify-content:space-between;}
+.p2{margin-top:34px;border-top:1px dashed #D2D0CE;padding-top:24px;}
+@media (max-width:600px){.page{padding:28px 20px 42px;margin:12px auto 28px;}.meta{display:none;}h1{font-size:21px;}}
+@media print{body{background:#fff}.page{width:auto;margin:0;border:0;box-shadow:none;padding:0}}
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="head"><div><div class="kicker">FINANCE · WORKING SHEET</div><h1>Budget summary</h1><div class="ref">Review copy</div></div><div class="meta">Accounts Team<br>Working set<br>Draft</div></div>
-  <div class="tabs"><span class="on">Summary</span><span>Pay</span><span>Non-pay</span><span>Income</span><span>Notes</span></div>
-  <div class="formula"><b>D8</b><div class="box">=SUM(D4:D7)</div></div>
-  <table>
-    <thead><tr><th class="rownum"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
-    <tbody>
-      <tr><td class="rownum">1</td><td colspan="5" class="l" style="font-weight:600;">Budget summary · all figures in currency units</td><td></td></tr>
-      <tr><td class="rownum">2</td><td class="l">Line</td><td class="n">Q1</td><td class="n">Q2</td><td class="n">Q3</td><td class="n">Q4</td><td class="n">Year</td></tr>
-      <tr><td class="rownum">3</td><td class="l">Staff costs</td><td class="n">184,200</td><td class="n">184,200</td><td class="n">191,900</td><td class="n">191,900</td><td class="n">752,200</td></tr>
-      <tr><td class="rownum">4</td><td class="l">Premises</td><td class="n">42,500</td><td class="n">42,500</td><td class="n">44,100</td><td class="n">44,100</td><td class="n">173,200</td></tr>
-      <tr><td class="rownum">5</td><td class="l">Travel</td><td class="n">9,400</td><td class="n">11,200</td><td class="n">8,700</td><td class="n">7,900</td><td class="n">37,200</td></tr>
-      <tr><td class="rownum">6</td><td class="l">Supplies</td><td class="n">6,300</td><td class="n">6,100</td><td class="n">6,400</td><td class="n">6,200</td><td class="n">25,000</td></tr>
-      <tr><td class="rownum">7</td><td class="l">Software</td><td class="n">14,800</td><td class="n">14,800</td><td class="n">15,400</td><td class="n">15,400</td><td class="n">60,400</td></tr>
-      <tr class="tot"><td class="rownum">8</td><td class="l">Total cost</td><td class="n">257,200</td><td class="n">258,800</td><td class="n">266,500</td><td class="n">265,500</td><td class="n">1,048,000</td></tr>
-      <tr><td class="rownum">9</td><td class="l">Income</td><td class="n">281,000</td><td class="n">284,000</td><td class="n">290,000</td><td class="n">290,000</td><td class="n">1,145,000</td></tr>
-      <tr class="net"><td class="rownum">10</td><td class="l">Net</td><td class="n">23,800</td><td class="n">25,200</td><td class="n">23,500</td><td class="n">24,500</td><td class="n">97,000</td></tr>
-      <tr><td class="rownum">11</td><td class="l">Margin %</td><td class="n">8.5%</td><td class="n">8.9%</td><td class="n">8.1%</td><td class="n">8.4%</td><td class="n">8.5%</td></tr>
-    </tbody>
-  </table>
-  <div class="note">Rows shaded grey are carried from last month and need a line each. The summary tab recalculates on open; leave the formulas alone so the totals stay tied. Do not add columns to this tab.</div>
-  <div class="foot"><span>Working set · Accounts Team</span><span>Summary · Sheet 1 of 3</span></div>
+  <div class="head">
+    <div><div class="kicker">IT COMPLIANCE</div><h1>Acceptable Use Policy</h1><div class="ref">Version 4 · replaces version 3</div></div>
+    <div class="meta">Read-only<br>Applies to: all accounts<br><span class="stamp">ACKNOWLEDGEMENT</span></div>
+  </div>
+  <p class="lede">This policy sets out how accounts, devices and data may be used. It applies to every account and to any device that connects to the network, including personal devices used for work.</p>
+  <h2>1. Purpose</h2>
+  <p>The policy keeps access predictable and data recoverable. It is not a full security manual; it is the baseline every account holder is expected to follow.</p>
+  <h2>2. Accounts</h2>
+  <ul>
+    <li>Use your own account. Do not share a password or a session.</li>
+    <li>Use multi-factor authentication where it is offered.</li>
+    <li>Report a lost device or a suspected compromise the same day.</li>
+    <li>Do not install browser extensions that read page content unless they are needed for the role.</li>
+  </ul>
+  <h2>3. Removable media</h2>
+  <p>Removable media is any storage that can leave the device: USB drives, memory cards and portable disks. The rules changed in this version.</p>
+  <ul>
+    <li>Only use media issued by IT, or media that has been scanned before first use.</li>
+    <li>Do not leave media connected when the device is unattended.</li>
+    <li>Encrypt media that carries personal or commercial data.</li>
+    <li>Label the media and record it on the asset list.</li>
+  </ul>
+  <div class="callout">The main change in version 4: personal USB drives are no longer allowed for work data. Use an issued drive or the shared drive.</div>
+  <div class="foot"><span>IT Compliance · acceptable use</span><span>Page 1 of 2</span></div>
+
+  <section class="p2">
+    <h2>4. Personal devices</h2>
+    <p>A personal device may be used for work where the role allows it. The device must have a screen lock, current updates and a passcode. Work data on a personal device must stay inside the managed apps.</p>
+    <ul>
+      <li>Do not move work files into a personal cloud account.</li>
+      <li>Remove work accounts and data before selling or passing on the device.</li>
+      <li>Accept that a lost device may be wiped remotely.</li>
+    </ul>
+    <h2>5. Email and links</h2>
+    <p>Treat unexpected attachments and links as unverified until the sender is checked. Report a message that asks for a password, a payment or a code. Do not forward a suspicious message to a personal address.</p>
+    <h2>6. Data</h2>
+    <p>Store work data in the shared library, not on the desktop. Use the classification shown on the file and keep the same classification when you copy it. Do not rename a file to hide its classification.</p>
+    <h2>7. Acknowledgement</h2>
+    <p>Acknowledgement is recorded in the policy portal. It confirms the policy has been read; it does not replace the training module.</p>
+    <div class="ack"><span class="box"></span><span>I have read version 4 of the Acceptable Use Policy and will follow it. I understand that a breach may lead to access being withdrawn.</span></div>
+    <div class="foot"><span>IT Compliance · acceptable use</span><span>Page 2 of 2</span></div>
+  </section>
 </main>
 </body>
 </html>
