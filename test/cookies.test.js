@@ -259,6 +259,29 @@ test('outbound cookies are scoped to the upstream registrable domain', () => {
   assert.doesNotMatch(filterCookieHeaderForUpstream(header, jar, 'account.microsoft.com'), /__Host-MSAAUTH=ddd/);
 });
 
+test('a Domain cookie follows its domain, not the host that set it', () => {
+  // MSA sets NAP/MSPPre/MSPAuth as `Domain=.live.com` while the browser is on an
+  // AAD host, so their recorded origHost is microsoftonline.com. The
+  // select-account POST to login.live.com/ppsecure must still carry them
+  // (BUGS 6o: dropping them gave "contextID ... did not have a matching cookie").
+  const jar = new CookieJar();
+  const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });
+  jar.store('NAP=ctx; Domain=live.com; Path=/', meta('login.microsoftonline.com'));
+  jar.store('MSPAuth=abc; Domain=live.com; Path=/', meta('login.microsoftonline.com'));
+  jar.store('esctx=ccc; Domain=microsoftonline.com; Path=/', meta('login.microsoftonline.com'));
+  const header = 'NAP=ctx; MSPAuth=abc; esctx=ccc';
+  const post = filterCookieHeaderForUpstream(header, jar, 'login.live.com');
+  assert.match(post, /NAP=ctx/);
+  assert.match(post, /MSPAuth=abc/);
+  assert.doesNotMatch(post, /esctx=ccc/);
+  // The AAD host still gets its own domain's cookies and not the live ones.
+  const aad = filterCookieHeaderForUpstream(header, jar, 'login.microsoftonline.com');
+  assert.match(aad, /esctx=ccc/);
+  assert.doesNotMatch(aad, /NAP=ctx/);
+  // A different registrable domain gets neither.
+  assert.strictEqual(filterCookieHeaderForUpstream(header, jar, 'outlook.office365.com'), '');
+});
+
 test('the outbound cookie header is size-capped, auth cookies first', () => {
   const jar = new CookieJar();
   const meta = (origHost) => ({ baseDomain: 'sable.test', phishHost: 'x.sable.test', origHost });

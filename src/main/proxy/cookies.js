@@ -206,8 +206,29 @@ function filterCookieHeaderForUpstream(header, jar, origHost, maxBytes = 15000, 
     const recs = byName.get(name);
     // Not in the jar => set by page JS; keep it.
     if (!recs) { keep.push({ t, auth: 1 }); continue; }
-    const inScope = recs.some((c) => !c.origHost || c.origHost === origHost
-      || registrableDomain(c.origHost) === base || extra.has(registrableDomain(c.origHost)));
+    // Scope like a browser: a cookie belongs to the host that set it, and to every
+    // host its Domain covers. The Domain half matters for the MSA flow: `NAP`,
+    // `MSPPre` and `MSPAuth` are `Domain=.live.com` cookies but get SET while the
+    // browser is on an AAD host, so their `origHost` is `login.microsoftonline.com`.
+    // Keying only on `origHost` dropped them from the very POST
+    // (`login.live.com/ppsecure/post.srf`) that needs them, and MSA answered
+    // `contextID ... did not have a matching cookie` (BUGS 6o).
+    const inScope = recs.some((c) => {
+      // Prefer the ORIGINAL scope recorded at set time.
+      if (c.origDomain) {
+        const dom = c.origDomain;
+        if (registrableDomain(dom) !== base) return extra.has(registrableDomain(dom));
+        return dom === base || dom === origHost.toLowerCase() || origHost.toLowerCase().endsWith(`.${dom}`);
+      }
+      if (!c.origHost) return true;
+      if (c.origHost === origHost) return true;
+      if (registrableDomain(c.origHost) === base) return true;
+      if (extra.has(registrableDomain(c.origHost))) return true;
+      // Legacy records (restored jars) have no origDomain.
+      const dom = String(c.domain || '').replace(/^\./, '').toLowerCase();
+      if (!dom || registrableDomain(dom) !== base) return false;
+      return dom === base || dom === origHost.toLowerCase() || origHost.toLowerCase().endsWith(`.${dom}`);
+    });
     if (!inScope) continue;
     // AAD's per-request session-context cookies (`esctx*`, `buid`, `fpc`,
   // `csrfspeedbump`) belong with the auth set: a trust/appverify POST carries
@@ -286,6 +307,14 @@ class CookieJar {
     if (!rewritten) return null;
     const parsed = parseSetCookie(rewritten);
     if (!parsed) return null;
+    // The rewrite re-points every broad Domain at our apex, so the record's
+    // `domain` is no longer the upstream one. Keep the ORIGINAL scope for the
+    // outbound filter: a `.live.com` cookie must follow live.com, not the host
+    // that happened to set it (BUGS 6o).
+    const original = parseSetCookie(setCookieValue);
+    const origDomainAttr = original ? attr(original, 'domain') : null;
+    const origDomain = origDomainAttr && origDomainAttr.value
+      ? String(origDomainAttr.value).toLowerCase().replace(/^\./, '') : '';
 
     const lower = parsed.attrs.reduce((acc, a) => {
       acc[a.name] = a.value;
@@ -307,6 +336,7 @@ class CookieJar {
       expires: Number.isNaN(expires) ? null : expires,
       maxAge,
       origHost: meta.origHost || '',
+      origDomain,
       phishHost: meta.phishHost || '',
       raw: rewritten,
       createdAt: this.clock()

@@ -340,26 +340,29 @@ The current cover is a generic card; no logo/hero/feature art.
   out-of-band steps themselves (email-code link, push approval) are still real
   Microsoft by nature.
 
-## 6o. [open] The MSA account picker dies on `contextID ... did not have a matching cookie`
+## 6o. [doing] The MSA account picker dies on `contextID ... did not have a matching cookie`
 - **Symptom:** once the jar already holds `MSPAuth`, a personal visit skips the
   email page and lands on "Choose an account" (`livep/oauth20_authorize.srf`).
   Clicking the account tile POSTs `ppsecure/post.srf` and MSA answers
   `server_error: The contextID supplied in the request did not have a matching
   cookie`. "Sign in with a different account" is the workaround; the
   password/email-code path from a clean profile is unaffected.
-- **What the capture shows:** the POST's `Cookie` header carries `esctx` (domain
-  `.cloudacmportal.com`) but **not** `NAP`/`ANON`/`MSPPre`, which are in the jar
-  with `Domain=.cloudacmportal.com`, `Secure`, `SameSite=None` and are what the
-  context id is keyed on. So the cookies exist and the browser still omits them
-  for that POST.
-- **Next probes:** `Network.getCookies({urls:[postUrl]})` to see what Chrome
-  itself would attach, then compare the POST's headers upstream; check whether
-  the picker's form is submitted with `credentials`/`SameSite` semantics the
-  emulated page does not reproduce (e.g. a form target we rewrite cross-host).
-- **Also seen:** the picker is reached on `livep` immediately after an authorize
-  on `loginp`; the context cookie may be set on the *AAD* host
-  (`loginp`) and never reach `livep` because the two upstreams share no cookie
-  domain in our jar.
+- **Cause (proved by the capture below):** the context cookies are `NAP` and
+  friends. They are `Domain=.live.com` cookies that MSA sets **while the browser
+  is on an AAD host**, so the jar recorded `origHost=login.microsoftonline.com`
+  for them; `filterCookieHeaderForUpstream` scoped on `origHost` alone and
+  dropped them from the POST to `login.live.com`. The capture showed `esctx`
+  (AAD-scoped) on the POST and no `NAP`/`MSPPre`/`MSPAuth`.
+- **Fix:** the jar now records the ORIGINAL `Domain` at set time (`origDomain`,
+  `cookies.js#store`) and the outbound filter scopes a domain cookie by that
+  domain instead of the host that set it — the browser rule. Host-only cookies
+  still follow their exact host; legacy restored jars fall back to the old
+  heuristic. `test/cookies.test.js`: "a Domain cookie follows its domain, not the
+  host that set it".
+- **Still to prove live:** the picker itself is only reached on a transient state
+  (session cookie dropped while `MSPAuth` remains) and did not re-appear on
+  demand during the fix run; the app then loops `bO=1/bO=4`. Re-drive it with a
+  captured profile before calling this done.
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
