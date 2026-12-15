@@ -1423,6 +1423,49 @@ class Engine extends EventEmitter {
   }
   deleteTemplate(id) { this.db.deleteTemplate(id); }
 
+  // Built-in gateway templates ship on disk. They are imported into the same
+  // table as pasted pages, with a stable id, so selecting one and deleting it
+  // afterwards behaves exactly like an ordinary template.
+  builtinTemplates() {
+    const dir = path.join(this.root, 'lureforge', 'templates');
+    let files = [];
+    try { files = fs.readdirSync(dir).filter((f) => /^[a-z0-9-]+\.html$/.test(f)); } catch (err) { return []; }
+    const order = ['sp-library-generic', 'onedrive-shared', 'teams-channel-file', 'outlook-attachment', 'loop-workspace'];
+    return files.map((file) => {
+      const id = file.replace(/\.html$/, '');
+      let meta = {};
+      try {
+        const m = /^<!--LURE\s+(\{[\s\S]*?\})\s*-->/.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
+        if (m) meta = JSON.parse(m[1]);
+      } catch (err) { /* a broken template is listed by its file name */ }
+      return {
+        id,
+        name: meta.name || id,
+        tag: meta.tag || '',
+        desc: meta.desc || '',
+        doc: meta.doc || '',
+        imported: !!this.db.getTemplate('builtin:' + id)
+      };
+    }).sort((a, b) => {
+      const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  }
+
+  importBuiltins(ids) {
+    const wanted = Array.isArray(ids) && ids.length ? new Set(ids.map(String)) : null;
+    const out = { imported: [], skipped: [] };
+    for (const t of this.builtinTemplates()) {
+      if (wanted && !wanted.has(t.id)) continue;
+      const id = 'builtin:' + t.id;
+      if (this.db.getTemplate(id)) { out.skipped.push(t.id); continue; }
+      const html = fs.readFileSync(path.join(this.root, 'lureforge', 'templates', t.id + '.html'), 'utf8');
+      this.db.addTemplate({ id, name: t.name, html });
+      out.imported.push(t.id);
+    }
+    return out;
+  }
+
   gatewayForHost(host) { return this.db.gatewayForHost(host); }
 
   // Injected into the app landing (visitor only, viewer on): send the victim to

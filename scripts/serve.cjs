@@ -896,6 +896,7 @@ body{-webkit-tap-highlight-color:transparent}
     view: (location.hash || '#/overview').slice(2) || 'overview',
     sessions: [], lures: [], logs: [], certs: [], phishlets: { loaded: [] }, dc: null, status: null, claims: [],
     domains: null, rmZone: '', burn: null, sel: new Set(), expand: new Set(), gateways: [], templates: [],
+    builtins: [], builtinsReady: false,
     f: { q: '', phishlet: '', ready: false, creds: false, noise: false, sort: 'last_seen' },
     paused: localStorage.getItem('sable_pause') === '1',
     autoplay: localStorage.getItem('autoplay') === '1',
@@ -1662,10 +1663,21 @@ body{-webkit-tap-highlight-color:transparent}
   }
 
   function templatesModal() {
-    modal('<h3>Lure templates</h3><div class="desc">Saved pages you can start a gateway from. Paste the HTML LureForge gives you.</div>' +
+    if (!S.builtinsReady) { refreshBuiltins().then(function () { if (S.builtins.length) templatesModal(); }); }
+    var builtinHtml = '';
+    if (S.builtins.length) {
+      builtinHtml = '<div class="sec-h" style="margin-top:16px">Built-in set</div>' +
+        S.builtins.map(function (b) {
+          return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">' +
+            '<div style="flex:1"><b>' + escx(b.name) + '</b><div class="tiny dim">' + escx(b.tag) + '</div></div>' +
+            (b.imported ? '<span class="tiny dim">Added</span>' : '<button class="btn sm" data-tpl-builtin="' + escx(b.id) + '">' + ic('plus', 12) + 'Add</button>') +
+            '</div>';
+        }).join('');
+    }
+    modal('<h3>Lure templates</h3><div class="desc">Saved pages you can start a gateway from. Paste the HTML LureForge gives you, or add a built-in.</div>' +
       '<div class="field" style="margin-bottom:10px"><label>name</label><input id="tplName" placeholder="OneDrive — invoice"></div>' +
       '<div class="field" style="margin-bottom:10px"><label>HTML</label><textarea id="tplHtml" rows="8" class="mono" style="width:100%" placeholder="<!DOCTYPE html>…"></textarea></div>' +
-      '<button class="btn" id="tplAdd">' + ic('plus', 14) + 'Add template</button>' +
+      '<button class="btn" id="tplAdd">' + ic('plus', 14) + 'Add template</button>' + builtinHtml +
       '<div class="sec-h" style="margin-top:16px">Saved</div>' +
       ((S.templates || []).length ? (S.templates || []).map(function (t) {
         return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><b style="flex:1">' + escx(t.name) + '</b><span class="tiny dim">' + Math.round((t.bytes || 0) / 1024) + ' KB</span><button class="btn danger sm" data-tpl-del="' + escx(t.id) + '">' + ic('trash', 12) + '</button></div>';
@@ -1676,6 +1688,17 @@ body{-webkit-tap-highlight-color:transparent}
         await api('/api/templates/new', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#tplName').value, html: $('#tplHtml').value }) });
         toast('Template saved', 'ok'); await refreshTemplates(); lastSig = ''; render(true); templatesModal();
       } catch (e) { toast('Save failed', 'bad', e.message); }
+    });
+    document.querySelectorAll('[data-tpl-builtin]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        try {
+          await api('/api/templates/builtin/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: [btn.dataset.tplBuiltin] }) });
+          toast('Built-in added', 'ok');
+          await Promise.all([refreshTemplates(), refreshBuiltins()]);
+          lastSig = ''; render(true); templatesModal();
+        } catch (e) { btn.disabled = false; toast('Add failed', 'bad', e.message); }
+      });
     });
   }
 
@@ -1743,6 +1766,7 @@ body{-webkit-tap-highlight-color:transparent}
   async function refreshLures() { try { S.lures = await api('/api/lures.json'); } catch (e) {} }
   async function refreshGateways() { try { S.gateways = await api('/api/gateways.json'); } catch (e) {} }
   async function refreshTemplates() { try { S.templates = await api('/api/templates.json'); } catch (e) {} }
+  async function refreshBuiltins() { try { S.builtins = (await api('/api/templates/builtin.json')).templates; } catch (e) { S.builtins = []; } S.builtinsReady = true; }
   async function refreshLogs() { try { S.logs = await api('/api/logs.json?limit=200'); } catch (e) {} }
   async function refreshCerts() { try { S.certs = await api('/api/certs.json'); } catch (e) {} }
   async function refreshPhishlets() { try { S.phishlets = await api('/api/phishlets.json'); } catch (e) {} }
@@ -2285,6 +2309,13 @@ const admin = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/gateways.json') return json(engine.listGateways());
   if (u.pathname === '/api/templates.json') return json(engine.listTemplates());
+  if (u.pathname === '/api/templates/builtin.json') return json({ templates: engine.builtinTemplates() });
+  if (u.pathname === '/api/templates/builtin/import') {
+    let b = {};
+    try { b = await bodyJson(); } catch (err) { /* all */ }
+    try { return json(engine.importBuiltins(b && b.ids)); }
+    catch (err) { return json({ error: err.message }, 400); }
+  }
   if (u.pathname === '/api/gateways/new') {
     const b = req.method === 'POST' ? await bodyJson() : Object.fromEntries(u.searchParams);
     try {

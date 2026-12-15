@@ -406,3 +406,40 @@ test("a lure with data-lure keeps the engine's writer out of the way", async () 
     await engine.stop();
   }
 });
+
+test("built-ins import once with stable ids", async () => {
+  const engine = await booted();
+  try {
+    const builtins = engine.builtinTemplates();
+    assert.strictEqual(builtins.length, TEMPLATES.length);
+    assert.ok(builtins.every((b) => !b.imported && b.name));
+    const first = engine.importBuiltins(["teams-channel-file"]);
+    assert.deepStrictEqual(first.imported, ["teams-channel-file"]);
+    const again = engine.importBuiltins(["teams-channel-file"]);
+    assert.deepStrictEqual(again.imported, []);
+    assert.deepStrictEqual(again.skipped, ["teams-channel-file"]);
+    const stored = engine.getTemplate("builtin:teams-channel-file");
+    assert.ok(stored && /data-lure-modal/.test(stored.html));
+    assert.ok(engine.builtinTemplates().find((b) => b.id === "teams-channel-file").imported);
+    // A gateway can be seeded from it, and deleting it is a normal delete.
+    const gw = engine.createGateway({ name: "builtin", host: "builtin.other.test", templateId: stored.id });
+    assert.match(engine.gatewayPage(gw).html, /January 2027 rota/);
+    engine.deleteTemplate(stored.id);
+    assert.strictEqual(engine.getTemplate(stored.id), null);
+    assert.ok(!engine.builtinTemplates().find((b) => b.id === "teams-channel-file").imported);
+  } finally {
+    await engine.stop();
+  }
+});
+
+test("importing the whole built-in set is idempotent", async () => {
+  const engine = await booted();
+  try {
+    assert.strictEqual(engine.importBuiltins().imported.length, TEMPLATES.length);
+    const second = engine.importBuiltins();
+    assert.strictEqual(second.imported.length, 0);
+    assert.strictEqual(second.skipped.length, TEMPLATES.length);
+  } finally {
+    await engine.stop();
+  }
+});
