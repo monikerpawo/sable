@@ -1555,23 +1555,62 @@ body{-webkit-tap-highlight-color:transparent}
   }
 
   function gwNewModal() {
+    let loadedHtml = '';
+    let tplSeq = 0;
     modal('<h3>New gateway</h3><div class="desc">A page on a domain that is <b>not</b> your phish apex. Rotating the apex does not change this host — only where it sends people.</div>' +
       '<div class="field" style="margin-bottom:12px"><label>name</label><input id="gwName" placeholder="Invoice run A"></div>' +
       '<div class="field" style="margin-bottom:12px"><label>host</label><input id="gwHost" value="' + escx(suggestHost()) + '" placeholder="go.example.com"><div class="tiny dim">Any host, on any domain. Change the label to sit on a different domain.</div></div>' +
-      '<div class="field" style="margin-bottom:12px"><label>template</label><select id="gwTpl">' + tplOptions() + '</select></div>' +
+      '<div class="field" style="margin-bottom:6px"><label>template</label><select id="gwTpl">' + tplOptions() + '</select></div>' +
+      '<div class="row" style="margin:-2px 0 10px"><button class="btn ghost sm" id="gwTplEdit">Edit HTML</button><button class="btn ghost sm" id="gwTplPreview">Preview</button><span class="tiny dim" style="align-self:center">nothing is created until Create</span></div>' +
+      '<div class="field" id="gwHtmlWrap" style="display:none;margin-bottom:12px"><label>page HTML</label><textarea id="gwHtml" rows="12" class="mono" style="width:100%"></textarea></div>' +
       '<div class="field" style="margin-bottom:12px"><label>destination</label><select id="gwMode"><option value="auto">auto-mint a fresh lure per visit</option><option value="fixed">fixed URL</option></select></div>' +
       '<div class="field" style="margin-bottom:12px"><label>link lifetime (minutes, for the countdown)</label><input id="gwTtl" type="number" min="1" value="5"></div>' +
       '<div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="gwCreate">' + ic('plus', 14) + 'Create</button></div>');
+    $('#gwTpl').addEventListener('change', async function () {
+      const id = $('#gwTpl').value;
+      const seq = ++tplSeq;
+      loadedHtml = '';
+      $('#gwHtml').value = '';
+      if (!id) return;
+      try {
+        const t = await api('/api/template/' + encodeURIComponent(id) + '.json');
+        if (seq !== tplSeq) return;
+        loadedHtml = t.html || '';
+        $('#gwHtml').value = loadedHtml;
+      } catch (e) { toast('Template load failed', 'bad', e.message); }
+    });
+    $('#gwTplEdit').addEventListener('click', function () {
+      const w = $('#gwHtmlWrap');
+      w.style.display = w.style.display === 'none' ? '' : 'none';
+      if (w.style.display !== 'none') $('#gwHtml').focus();
+    });
+    $('#gwTplPreview').addEventListener('click', async function () {
+      const html = $('#gwHtml').value || loadedHtml;
+      if (!html) return toast('Pick a template or paste HTML first', 'bad');
+      const win = window.open('', '_blank');
+      try {
+        const out = await api('/api/templates/preview', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ html: html, templateId: $('#gwTpl').value || null })
+        });
+        if (win) { win.document.write(typeof out === 'string' ? out : JSON.stringify(out)); win.document.close(); }
+      } catch (e) { if (win) win.close(); toast('Preview failed', 'bad', e.message); }
+    });
     $('#gwCreate').addEventListener('click', async function () {
       try {
-        await api('/api/gateways/new', {
+        const html = $('#gwHtml').value;
+        const g = await api('/api/gateways/new', {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: $('#gwName').value, host: $('#gwHost').value, templateId: $('#gwTpl').value || null, destMode: $('#gwMode').value, ttlMs: (Number($('#gwTtl').value) || 5) * 60000 })
-        }).then(function (g) {
-          var bad = (g.notes || []).filter(function (n) { return /^dns: /.test(n) || /^cert: /.test(n); });
-          toast('Gateway created', bad.length ? 'warn' : 'ok', bad.join(' · ') || g.host);
+          body: JSON.stringify({
+            name: $('#gwName').value, host: $('#gwHost').value,
+            templateId: $('#gwTpl').value || null,
+            html: html && html !== loadedHtml ? html : undefined,
+            destMode: $('#gwMode').value, ttlMs: (Number($('#gwTtl').value) || 5) * 60000
+          })
         });
-        closeModal(); toast('Gateway created', 'ok');
+        const bad = (g.notes || []).filter(function (n) { return /^dns: /.test(n) || /^cert: /.test(n); });
+        closeModal();
+        toast('Gateway created', bad.length ? 'warn' : 'ok', bad.join(' | ') || g.host);
         await refreshGateways(); lastSig = ''; render(true);
       } catch (e) { toast('Create failed', 'bad', e.message); }
     });
@@ -2316,10 +2355,26 @@ const admin = http.createServer(async (req, res) => {
     try { return json(engine.importBuiltins(b && b.ids)); }
     catch (err) { return json({ error: err.message }, 400); }
   }
+  if (u.pathname.startsWith('/api/template/') && u.pathname.endsWith('.json')) {
+    const id = decodeURIComponent(u.pathname.slice('/api/template/'.length, -'.json'.length));
+    const t = engine.getTemplate(id);
+    if (!t) return json({ error: 'unknown template' }, 404);
+    return json(t);
+  }
+  if (u.pathname === '/api/templates/preview') {
+    const b = await bodyJson();
+    let html = typeof b.html === 'string' ? b.html : '';
+    if (!html && b.templateId) {
+      const t = engine.getTemplate(String(b.templateId));
+      if (t) html = t.html;
+    }
+    try { return send(200, 'text/html; charset=utf-8', engine.previewTemplate(html).html); }
+    catch (err) { return json({ error: err.message }, 400); }
+  }
   if (u.pathname === '/api/gateways/new') {
     const b = req.method === 'POST' ? await bodyJson() : Object.fromEntries(u.searchParams);
     try {
-      const g = engine.createGateway({ name: b.name, host: b.host, templateId: b.templateId, destMode: b.destMode, destUrl: b.destUrl, ttlMs: b.ttlMs });
+      const g = engine.createGateway({ name: b.name, host: b.host, templateId: b.templateId, html: b.html, destMode: b.destMode, destUrl: b.destUrl, ttlMs: b.ttlMs });
       console.log(`${ts()} [admin] gateway ${g.host}`);
       // Provision straight away: a gateway whose host has no record is a dead
       // link, and it is not obvious that a separate Move is required.

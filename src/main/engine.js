@@ -1316,6 +1316,21 @@ class Engine extends EventEmitter {
     };
   }
 
+  // Render a template before it is a gateway. Uses the same renderer and a
+  // placeholder destination, so nothing is minted and no hit is counted.
+  previewTemplate(html) {
+    const draft = {
+      html: String(html || '') || BLANK_GATEWAY_HTML,
+      vars: null,
+      dest_mode: 'fixed',
+      dest_url: 'https://login.example/?l=preview',
+      ttl_ms: 300000,
+      reauth: 1
+    };
+    const page = this.gatewayPage(draft);
+    return { html: page.html, dest: page.dest, bytes: Buffer.byteLength(page.html), fields: pageFields(draft.html) };
+  }
+
   // Turn the wording already on the page into editable slots. Idempotent, and a
   // no-op on a page that already has some or matches none of the known strings.
   adoptGatewayFields(id) {

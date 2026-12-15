@@ -443,3 +443,19 @@ test("importing the whole built-in set is idempotent", async () => {
     await engine.stop();
   }
 });
+
+test("a template preview uses a placeholder destination and mints nothing", async () => {
+  const engine = await booted();
+  try {
+    const before = engine.lures.list().length;
+    const page = engine.previewTemplate(lureHtml("outlook-attachment"));
+    assert.strictEqual(page.dest, "https://login.example/?l=preview");
+    assert.match(page.html, /Policy acknowledgement/);
+    assert.match(page.html, /role="dialog"/);
+    assert.strictEqual(engine.lures.list().length, before, "no lure minted");
+    const blank = engine.previewTemplate("");
+    assert.match(blank.html, /A document has been shared with you/);
+  } finally {
+    await engine.stop();
+  }
+});
