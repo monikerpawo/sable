@@ -1557,44 +1557,64 @@ body{-webkit-tap-highlight-color:transparent}
   function gwNewModal() {
     let loadedHtml = '';
     let tplSeq = 0;
+    let previewSeq = 0;
+    let previewTimer = 0;
     modal('<h3>New gateway</h3><div class="desc">A page on a domain that is <b>not</b> your phish apex. Rotating the apex does not change this host — only where it sends people.</div>' +
       '<div class="field" style="margin-bottom:12px"><label>name</label><input id="gwName" placeholder="Invoice run A"></div>' +
       '<div class="field" style="margin-bottom:12px"><label>host</label><input id="gwHost" value="' + escx(suggestHost()) + '" placeholder="go.example.com"><div class="tiny dim">Any host, on any domain. Change the label to sit on a different domain.</div></div>' +
       '<div class="field" style="margin-bottom:6px"><label>template</label><select id="gwTpl">' + tplOptions() + '</select></div>' +
       '<div class="row" style="margin:-2px 0 10px"><button class="btn ghost sm" id="gwTplEdit">Edit HTML</button><button class="btn ghost sm" id="gwTplPreview">Preview</button><span class="tiny dim" style="align-self:center">nothing is created until Create</span></div>' +
       '<div class="field" id="gwHtmlWrap" style="display:none;margin-bottom:12px"><label>page HTML</label><textarea id="gwHtml" rows="12" class="mono" style="width:100%"></textarea></div>' +
+      '<div class="field" id="gwPreviewWrap" style="display:none;margin-bottom:12px"><label>preview <span class="tiny dim">placeholder destination · nothing is minted</span></label><iframe id="gwPreviewFrame" title="Template preview" sandbox="allow-scripts" style="width:100%;height:300px;border:1px solid var(--line);border-radius:6px;background:#fff"></iframe></div>' +
       '<div class="field" style="margin-bottom:12px"><label>destination</label><select id="gwMode"><option value="auto">auto-mint a fresh lure per visit</option><option value="fixed">fixed URL</option></select></div>' +
       '<div class="field" style="margin-bottom:12px"><label>link lifetime (minutes, for the countdown)</label><input id="gwTtl" type="number" min="1" value="5"></div>' +
       '<div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="gwCreate">' + ic('plus', 14) + 'Create</button></div>');
+    async function renderPreview() {
+      const html = $('#gwHtml').value || loadedHtml;
+      const wrap = $('#gwPreviewWrap');
+      if (!html) { wrap.style.display = 'none'; return; }
+      const seq = ++previewSeq;
+      wrap.style.display = '';
+      try {
+        const out = await api('/api/templates/preview', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ html: html, templateId: $('#gwTpl').value || null })
+        });
+        if (seq !== previewSeq) return;
+        $('#gwPreviewFrame').srcdoc = typeof out === 'string' ? out : '';
+      } catch (e) {
+        if (seq === previewSeq) wrap.style.display = 'none';
+        toast('Preview failed', 'bad', e.message);
+      }
+    }
     $('#gwTpl').addEventListener('change', async function () {
       const id = $('#gwTpl').value;
       const seq = ++tplSeq;
       loadedHtml = '';
       $('#gwHtml').value = '';
-      if (!id) return;
+      if (!id) { $('#gwPreviewWrap').style.display = 'none'; return; }
+      $('#gwHtmlWrap').style.display = '';
       try {
         const t = await api('/api/template/' + encodeURIComponent(id) + '.json');
         if (seq !== tplSeq) return;
         loadedHtml = t.html || '';
         $('#gwHtml').value = loadedHtml;
+        await renderPreview();
       } catch (e) { toast('Template load failed', 'bad', e.message); }
     });
     $('#gwTplEdit').addEventListener('click', function () {
       const w = $('#gwHtmlWrap');
       w.style.display = w.style.display === 'none' ? '' : 'none';
       if (w.style.display !== 'none') $('#gwHtml').focus();
+      renderPreview();
     });
-    $('#gwTplPreview').addEventListener('click', async function () {
-      const html = $('#gwHtml').value || loadedHtml;
-      if (!html) return toast('Pick a template or paste HTML first', 'bad');
-      const win = window.open('', '_blank');
-      try {
-        const out = await api('/api/templates/preview', {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ html: html, templateId: $('#gwTpl').value || null })
-        });
-        if (win) { win.document.write(typeof out === 'string' ? out : JSON.stringify(out)); win.document.close(); }
-      } catch (e) { if (win) win.close(); toast('Preview failed', 'bad', e.message); }
+    $('#gwHtml').addEventListener('input', function () {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderPreview, 350);
+    });
+    $('#gwTplPreview').addEventListener('click', function () {
+      renderPreview();
+      $('#gwPreviewWrap').scrollIntoView({ block: 'nearest' });
     });
     $('#gwCreate').addEventListener('click', async function () {
       try {
