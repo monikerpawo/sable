@@ -66,7 +66,7 @@ test('a gateway page is hardened and points at a fresh lure', async () => {
     assert.match(page.html, /rel="icon" href="\/favicon.ico"/i);
     assert.match(page.html, /<noscript>/i);
     // The destination is a real lure on the phish host, embedded base64.
-    assert.match(page.dest, /^https:\/\/[a-z0-9.-]+\.sable\.test\/\?l=[A-Za-z0-9_-]+$/);
+    assert.match(page.dest, /^https:\/\/[a-z0-9.-]+\.sable\.test(?::\d+)?\/\?l=[A-Za-z0-9_-]+$/);
     const decoded = Buffer.from(/([A-Za-z0-9+/=]{16,})/.exec(page.html.split('enc":"')[1])[1] || '', 'base64').toString();
     assert.strictEqual(decoded, page.dest);
     assert.ok(engine.lures.list().some((l) => page.dest.endsWith(l.token)), 'the token is a real lure');
