@@ -1559,22 +1559,52 @@ body{-webkit-tap-highlight-color:transparent}
     let tplSeq = 0;
     let previewSeq = 0;
     let previewTimer = 0;
+    let pvMode = 'desk';
     modal('<h3>New gateway</h3><div class="desc">A page on a domain that is <b>not</b> your phish apex. Rotating the apex does not change this host — only where it sends people.</div>' +
       '<div class="field" style="margin-bottom:12px"><label>name</label><input id="gwName" placeholder="Invoice run A"></div>' +
       '<div class="field" style="margin-bottom:12px"><label>host</label><input id="gwHost" value="' + escx(suggestHost()) + '" placeholder="go.example.com"><div class="tiny dim">Any host, on any domain. Change the label to sit on a different domain.</div></div>' +
       '<div class="field" style="margin-bottom:6px"><label>template</label><select id="gwTpl">' + tplOptions() + '</select></div>' +
       '<div class="row" style="margin:-2px 0 10px"><button class="btn ghost sm" id="gwTplEdit">Edit HTML</button><button class="btn ghost sm" id="gwTplPreview">Preview</button><span class="tiny dim" style="align-self:center">nothing is created until Create</span></div>' +
       '<div class="field" id="gwHtmlWrap" style="display:none;margin-bottom:12px"><label>page HTML</label><textarea id="gwHtml" rows="12" class="mono" style="width:100%"></textarea></div>' +
-      '<div class="field" id="gwPreviewWrap" style="display:none;margin-bottom:12px"><label>preview <span class="tiny dim">placeholder destination · nothing is minted</span></label><iframe id="gwPreviewFrame" title="Template preview" sandbox="allow-scripts" style="width:100%;height:300px;border:1px solid var(--line);border-radius:6px;background:#fff"></iframe></div>' +
+      '<div class="field" id="gwPreviewWrap" style="display:none"><style>#gwPreviewWrap{position:fixed;inset:18px;z-index:2147483000;background:#14161b;border:1px solid #343842;border-radius:10px;box-shadow:0 30px 90px rgba(0,0,0,.55);padding:10px;display:none;flex-direction:column;gap:8px}#gwPreviewWrap .pvbar{display:flex;align-items:center;gap:8px;color:#e9ebf0;font:12px/1.4 system-ui,sans-serif;padding:0 4px}#gwPreviewWrap .pvbar .sp{flex:1}#gwPreviewWrap .pvbtn{border:1px solid #3a3f4a;background:#20242c;color:#cfd4de;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}#gwPreviewWrap .pvbtn.on{background:#4b5bd6;border-color:#4b5bd6;color:#fff}#gwPreviewWrap .pvstage{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff;border-radius:6px}#gwPreviewWrap iframe{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:top left;box-shadow:0 0 0 1px rgba(0,0,0,.15)}</style>' +
+        '<div class="pvbar"><b>Preview</b><span class="dim">placeholder destination · nothing is minted</span><span class="sp"></span><button class="pvbtn on" id="gwPvDesk" type="button">Desktop</button><button class="pvbtn" id="gwPvMob" type="button">Mobile</button><button class="pvbtn" id="gwPvClose" type="button">Close</button></div>' +
+        '<div class="pvstage" id="gwPvStage"><iframe id="gwPreviewFrame" title="Template preview" sandbox="allow-scripts"></iframe></div></div>' +
       '<div class="field" style="margin-bottom:12px"><label>destination</label><select id="gwMode"><option value="auto">auto-mint a fresh lure per visit</option><option value="fixed">fixed URL</option></select></div>' +
       '<div class="field" style="margin-bottom:12px"><label>link lifetime (minutes, for the countdown)</label><input id="gwTtl" type="number" min="1" value="5"></div>' +
       '<div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="gwCreate">' + ic('plus', 14) + 'Create</button></div>');
+    function layoutPreview() {
+      const stage = $('#gwPvStage');
+      const frame = $('#gwPreviewFrame');
+      if (!stage || !frame) return;
+      const W = pvMode === 'mob' ? 390 : 1280;
+      const H = pvMode === 'mob' ? 844 : 860;
+      const s = Math.min(1, stage.clientWidth / W, stage.clientHeight / H);
+      frame.style.width = W + 'px';
+      frame.style.height = H + 'px';
+      frame.style.transform = 'scale(' + s + ')';
+      frame.style.left = Math.max(0, (stage.clientWidth - W * s) / 2) + 'px';
+      frame.style.top = '0px';
+    }
+    window.addEventListener('resize', layoutPreview);
+    $('#gwPvDesk').addEventListener('click', function () {
+      pvMode = 'desk'; $('#gwPvDesk').classList.add('on'); $('#gwPvMob').classList.remove('on'); layoutPreview();
+    });
+    $('#gwPvMob').addEventListener('click', function () {
+      pvMode = 'mob'; $('#gwPvMob').classList.add('on'); $('#gwPvDesk').classList.remove('on'); layoutPreview();
+    });
+    $('#gwPvClose').addEventListener('click', function () { $('#gwPreviewWrap').style.display = 'none'; });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('#gwPreviewWrap').style.display !== 'none') {
+        e.preventDefault(); $('#gwPreviewWrap').style.display = 'none';
+      }
+    });
     async function renderPreview() {
       const html = $('#gwHtml').value || loadedHtml;
       const wrap = $('#gwPreviewWrap');
       if (!html) { wrap.style.display = 'none'; return; }
       const seq = ++previewSeq;
-      wrap.style.display = '';
+      wrap.style.display = 'flex';
+      layoutPreview();
       try {
         const out = await api('/api/templates/preview', {
           method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1582,6 +1612,7 @@ body{-webkit-tap-highlight-color:transparent}
         });
         if (seq !== previewSeq) return;
         $('#gwPreviewFrame').srcdoc = typeof out === 'string' ? out : '';
+        setTimeout(layoutPreview, 0);
       } catch (e) {
         if (seq === previewSeq) wrap.style.display = 'none';
         toast('Preview failed', 'bad', e.message);
