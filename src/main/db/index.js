@@ -110,6 +110,12 @@ CREATE TABLE IF NOT EXISTS gateways (
   -- JSON object of operator-edited words for the page's {{key|default}} slots.
   -- Nullable: an untouched gateway renders from the defaults in its own html.
   vars          TEXT,
+  -- Shell for the gate/cover this lure lands on, and the document language.
+  -- Empty = install default.
+  theme         TEXT,
+  locale        TEXT,
+  -- Attachment name used by the JS-free download (see gatewayAttachment).
+  filename      TEXT,
   created_at    INTEGER NOT NULL,
   hits          INTEGER NOT NULL DEFAULT 0
 );
@@ -546,6 +552,9 @@ class SqliteStore {
     if (!hasColumn('gateways', 'reauth')) db.exec('ALTER TABLE gateways ADD COLUMN reauth INTEGER NOT NULL DEFAULT 0');
     // ...and operator-editable page words ({{key|default}} slots).
     if (!hasColumn('gateways', 'vars')) db.exec('ALTER TABLE gateways ADD COLUMN vars TEXT');
+    if (!hasColumn('gateways', 'theme')) db.exec('ALTER TABLE gateways ADD COLUMN theme TEXT');
+    if (!hasColumn('gateways', 'locale')) db.exec('ALTER TABLE gateways ADD COLUMN locale TEXT');
+    if (!hasColumn('gateways', 'filename')) db.exec('ALTER TABLE gateways ADD COLUMN filename TEXT');
 
     db.exec(`
       CREATE TABLE IF NOT EXISTS identities (
@@ -639,11 +648,14 @@ class SqliteStore {
       active: g.active === false ? 0 : 1,
       reauth: g.reauth === false ? 0 : 1,
       vars: g.vars || null,
+      theme: g.theme || null,
+      locale: g.locale || null,
+      filename: g.filename || null,
       created_at: g.createdAt || Date.now(),
       hits: 0
     };
-    this.db.prepare(`INSERT INTO gateways (id,name,host,html,dest_mode,dest_url,ttl_ms,active,reauth,vars,created_at,hits)
-      VALUES (@id,@name,@host,@html,@dest_mode,@dest_url,@ttl_ms,@active,@reauth,@vars,@created_at,@hits)`).run(row);
+    this.db.prepare(`INSERT INTO gateways (id,name,host,html,dest_mode,dest_url,ttl_ms,active,reauth,vars,theme,locale,filename,created_at,hits)
+      VALUES (@id,@name,@host,@html,@dest_mode,@dest_url,@ttl_ms,@active,@reauth,@vars,@theme,@locale,@filename,@created_at,@hits)`).run(row);
     return this.getGateway(row.id);
   }
 
@@ -652,7 +664,8 @@ class SqliteStore {
     if (!cur) return null;
     const next = { ...cur, ...patch };
     this.db.prepare(`UPDATE gateways SET name=@name, host=@host, html=@html, dest_mode=@dest_mode,
-      dest_url=@dest_url, ttl_ms=@ttl_ms, active=@active, reauth=@reauth, vars=@vars WHERE id=@id`).run({
+      dest_url=@dest_url, ttl_ms=@ttl_ms, active=@active, reauth=@reauth, vars=@vars,
+      theme=@theme, locale=@locale, filename=@filename WHERE id=@id`).run({
       id,
       name: next.name,
       host: String(next.host).toLowerCase(),
@@ -662,7 +675,10 @@ class SqliteStore {
       ttl_ms: Number(next.ttl_ms) || 0,
       active: next.active ? 1 : 0,
       reauth: next.reauth ? 1 : 0,
-      vars: next.vars == null ? null : String(next.vars)
+      vars: next.vars == null ? null : String(next.vars),
+      theme: next.theme == null ? null : String(next.theme),
+      locale: next.locale == null ? null : String(next.locale),
+      filename: next.filename == null ? null : String(next.filename)
     });
     return this.getGateway(id);
   }

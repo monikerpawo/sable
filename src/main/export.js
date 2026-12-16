@@ -95,8 +95,42 @@ function buildCookiesTxt(cookies, sessionId) {
   return jar.toNetscape();
 }
 
-function buildCurl(cookies, { url, method = 'GET', body = null, userAgent = null } = {}) {
-  const jar = jarFromSnapshot(cookies, 'export');
+// A console snippet that sets the jar ("JS safe code", in the vendor dialect).
+//
+// The operator opens the real IdP in their own browser, pastes this into the
+// console and reloads. No extension, no 8443 hop, no loopback binding - so it
+// works on a browser on another machine, and when a device-bound check makes a
+// cookie replay fail it is the cheapest escape hatch.
+//
+// `__Host-` cookies must be set host-only with Path=/, so their Domain is
+// dropped even when the capture carried one; `__Secure-` keeps it.
+function buildJarJs(cookies, sessionId) {
+  const jar = jarFromSnapshot(cookies, sessionId);
+  const list = jar.snapshot ? jar.snapshot() : [];
+  const now = Date.now();
+  const lines = [
+    '// Sable jar snippet - paste into the console on the sign-in origin, then reload.',
+    '(function () {',
+    '  var n = 0;'
+  ];
+  for (const c of list) {
+    const hostOnly = /^__Host-/i.test(c.name) || !c.domain;
+    const parts = [`${c.name}=${c.value}`, 'path=/'];
+    if (!hostOnly && c.domain) parts.push(`domain=${String(c.domain).replace(/^\./, '')}`);
+    parts.push('secure', 'samesite=lax');
+    const expires = Number(c.expires) || 0;
+    const maxAge = expires ? Math.max(1800, Math.round(expires - now / 1000)) : 30 * 24 * 3600;
+    parts.push(`max-age=${maxAge}`);
+    lines.push(`  try { document.cookie = ${JSON.stringify(parts.join('; '))}; n++; } catch (e) {}`);
+  }
+  lines.push(
+    '  console.log("sable: " + n + " cookie(s) set" + (n < ' + list.length + ' ? " (some blocked)" : "") + "; reload the page");',
+    '}());'
+  );
+  return lines.join('\n');
+}
+
+function buildCurl(cookies, { url, method = 'GET', body = null, userAgent = null } = {}) {  const jar = jarFromSnapshot(cookies, 'export');
   const header = jar.snapshot().map((c) => `${c.name}=${c.value}`).join('; ');
   const ua = userAgent ||
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
@@ -189,8 +223,29 @@ class LiveSessionStore {
     return token;
   }
 
+  // Serve the one-shot page from the host that will receive the jar.
+  //
+  // A `__Host-` cookie cannot carry a Domain, so it can only ever exist on the
+  // exact host that set it. Planting MSA's `__Host-MSAAUTH` from the apex put it
+  // on the apex, and the sign-in app (a subdomain) never saw it - every consumer
+  // replay parked on the password page with the jar "successfully" applied. A
+  // subdomain can still set the apex-scoped cookies with `Domain=<apex>`, so
+  // serving from the target host keeps both kinds correct, and the wildcard leaf
+  // already covers the name.
+  //
+  // Off-domain or unparsable targets fall back to the apex.
+  openHost(entry) {
+    const base = String(this.host || '').toLowerCase();
+    let host = '';
+    try { host = new URL(entry.targetUrl).hostname.toLowerCase(); } catch (err) { return base; }
+    if (!host) return base;
+    return host === base || host.endsWith(`.${base}`) ? host : base;
+  }
+
   url(token) {
-    return `${this.scheme}://${this.host}:${this.port}/open/${token}`;
+    const entry = this.tokens.get(token);
+    const host = entry ? this.openHost(entry) : this.host;
+    return `${this.scheme}://${host}:${this.port}/open/${token}`;
   }
 
   take(token) {
@@ -275,11 +330,16 @@ class LiveSessionStore {
     const setCookies = entry.cookies
       .filter((c) => c && c.name)
       .map((c) => {
-        const parts = [`${c.name}=${c.value}`, `Path=${c.path || '/'}`];
+        // `__Host-` forbids a Domain AND requires Path=/, so a captured domain
+        // must be dropped or the browser rejects the cookie outright. The proxy
+        // rewrites cookie domains upstream-side, so a `__Host-` name can arrive
+        // carrying one.
+        const hostOnly = /^__Host-/i.test(c.name);
+        const parts = [`${c.name}=${c.value}`, `Path=${hostOnly ? '/' : (c.path || '/')}`];
         const exp = this.expiryMs(c);
         parts.push(`Expires=${new Date(exp).toUTCString()}`);
         parts.push(`Max-Age=${Math.max(1, Math.round((exp - this.clock()) / 1000))}`);
-        if (c.domain) parts.push(`Domain=${c.domain.replace(/^\./, '')}`);
+        if (!hostOnly && c.domain) parts.push(`Domain=${c.domain.replace(/^\./, '')}`);
         if (c.secure !== false) parts.push('Secure');
         if (c.httpOnly) parts.push('HttpOnly');
         if (c.sameSite) parts.push(`SameSite=${c.sameSite}`);
@@ -343,6 +403,7 @@ class LiveSessionStore {
 module.exports = {
   buildJsonExport,
   buildCookiesTxt,
+  buildJarJs,
   buildCurl,
   jarFromSnapshot,
   LiveSessionStore

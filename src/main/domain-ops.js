@@ -70,9 +70,66 @@ async function rotate({ domain, cfToken, proxied = true, phishletDir, dataDir })
 
   const setupFile = path.join(dataDir, 'setup.json');
   const setup = JSON.parse(fs.readFileSync(setupFile, 'utf8'));
+  const previous = String(setup.baseDomain || '').toLowerCase();
+
+  // Bulletproof fronts. A gateway on `dest_mode = 'auto'` follows the new apex
+  // already (the destination is minted per visit), so only a pinned one has to
+  // be rewritten; the sent link never changes either way. A gateway *host* on
+  // the old apex is reported instead of moved, because its DNS lives in the zone
+  // that is being left behind.
+  let repointed = 0;
+  const stranded = [];
+  try {
+    const rows = gatewaysIn(dataDir);
+    for (const gw of rows) {
+      const host = String(gw.host || '').toLowerCase();
+      if (previous && host.endsWith(`.${previous}`)) stranded.push(host);
+      if (gw.dest_mode !== 'fixed' || !gw.dest_url || !previous) continue;
+      let url;
+      try { url = new URL(gw.dest_url); } catch (err) { continue; }
+      if (!url.hostname.toLowerCase().endsWith(previous)) continue;
+      url.hostname = url.hostname.toLowerCase().replace(previous, domain);
+      setGatewayDest(dataDir, gw.id, url.toString());
+      repointed++;
+    }
+  } catch (err) { /* a gateway must never block a rotation */ }
+
   setup.baseDomain = domain; setup.cfZone = domain; setup.cfToken = token; setup.cfProxied = !!proxied;
   fs.writeFileSync(setupFile, JSON.stringify(setup, null, 2));
-  return { domain, proxied, dnsRecords: list.length, note: 'restart the service to apply the new apex' };
+  return {
+    domain, proxied, dnsRecords: list.length,
+    repointed,
+    stranded,
+    note: 'restart the service to apply the new apex'
+  };
+}
+
+// Direct DB access: rotate runs from a CLI, before any engine exists.
+function openDb(dataDir) {
+  const Database = require('better-sqlite3');
+  const file = ['sable.sqlite', 'sable.db']
+    .map((n) => path.join(dataDir, n))
+    .find((f) => fs.existsSync(f));
+  if (!file) return null;
+  return new Database(file, { fileMustExist: true });
+}
+
+function gatewaysIn(dataDir) {
+  const db = openDb(dataDir);
+  try {
+    return db ? db.prepare('SELECT id, host, dest_mode, dest_url FROM gateways').all() : [];
+  } finally {
+    try { if (db) db.close(); } catch (err) { /* */ }
+  }
+}
+
+function setGatewayDest(dataDir, id, url) {
+  const db = openDb(dataDir);
+  try {
+    if (db) db.prepare('UPDATE gateways SET dest_url = ? WHERE id = ?').run(url, id);
+  } finally {
+    try { if (db) db.close(); } catch (err) { /* */ }
+  }
 }
 
 module.exports = { listZones, planRemove, removeRecords, rotate, classify, suggestDomains };

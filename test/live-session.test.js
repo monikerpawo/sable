@@ -14,10 +14,14 @@ const { LiveSessionStore } = require('../src/main/export');
 
 function get(url) {
   return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
+    // Dial loopback and send Host: the injector URL carries a real name
+    // (`sable.test`, a phish subdomain) that does not resolve in tests.
+    const u = new URL(url);
+    const req = http.get({ host: '127.0.0.1', port: u.port, path: u.pathname + u.search, headers: { host: u.host } }, (res) => {
       let body = ''; res.on('data', (d) => { body += d; });
       res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location, body, setCookie: [].concat(res.headers['set-cookie'] || []) }));
-    }).on('error', reject);
+    });
+    req.on('error', reject);
   });
 }
 
@@ -156,5 +160,45 @@ test('a fat cookie header does not 431 the injector', async () => {
     req.on('error', reject);
   });
   assert.strictEqual(res.status, 200);
+  await store.stop();
+});
+
+// A __Host- cookie cannot carry a Domain, so it only ever exists on the exact
+// host that set it. Serving the injector from the apex put MSA's
+// __Host-MSAAUTH on the apex while the sign-in app lives on a subdomain, and
+// every consumer replay parked on the password page with the jar applied.
+test('the injector is served from the target host, not the apex', async () => {
+  const store = new LiveSessionStore({ host: 'sable.test' });
+  await store.start();
+  const token = store.register({ cookies: [], targetUrl: 'https://loginp.sable.test:8443/consumers/x' });
+  assert.match(store.url(token), /^http:\/\/loginp\.sable\.test:\d+\/open\//);
+  await store.stop();
+});
+
+test('an off-domain or missing target falls back to the apex', async () => {
+  const store = new LiveSessionStore({ host: 'sable.test' });
+  const a = store.register({ cookies: [], targetUrl: 'https://collector.other.test/' });
+  assert.match(store.url(a), /^http:\/\/sable\.test:/);
+  const b = store.register({ cookies: [] });
+  assert.match(store.url(b), /^http:\/\/sable\.test:/);
+});
+
+test('a __Host- cookie is planted host-only at Path=/ even with a captured domain', async () => {
+  const store = new LiveSessionStore({ host: 'sable.test' });
+  await store.start();
+  const token = store.register({
+    cookies: [
+      { name: '__Host-MSAAUTH', value: 'v', domain: 'sable.test', path: '/mail', secure: true },
+      { name: '__Secure-X', value: 'w', domain: 'sable.test', path: '/' }
+    ],
+    targetUrl: 'https://loginp.sable.test/'
+  });
+  const res = await get(store.url(token));
+  const host = res.setCookie.find((c) => c.startsWith('__Host-MSAAUTH=v'));
+  const sec = res.setCookie.find((c) => c.startsWith('__Secure-X=w'));
+  assert.ok(host, 'the __Host- cookie is planted');
+  assert.match(host, /; Path=\/;/, 'forced to Path=/');
+  assert.doesNotMatch(host, /Domain=/i, '__Host- carries no Domain');
+  assert.match(sec, /Domain=sable\.test/i, '__Secure- keeps its Domain');
   await store.stop();
 });

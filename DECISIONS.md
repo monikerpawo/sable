@@ -943,3 +943,111 @@ path. `session-ready.js` is shared so the drain's READY count can never drift
 from the dashboard badge. Alternative: a per-lure revoke-all button only
 (rejected - no drain awareness, and the proxy kept admitting new victims).
 
+
+## D67 - The gate and cover are themed per lure, never re-mechanised
+A competitor ships a dozen decoy shells (Microsoft security review, Dropbox,
+DocuSign, a OneDrive file browser) and rotates them by hand from a panel. The
+shell is what a scanner screenshots and what a lured victim compares against
+the mail, so it matters; the *mechanics* are what a regression would break.
+
+Split: GATE_THEMES/COVER_THEMES are data (copy, mark, palette), the form
+post, the siteverify and the signed pass cookie are untouched. Default stays
+
+eutral because an unbranded WAF page tells a one-shot crawler nothing about
+the organisation; a branded theme is chosen only for traffic that already
+clicked something. Selection is per gateway and per visit (?t=), validated
+against the table, so a typo degrades to neutral instead of 404.
+
+Rejected: a real captcha (Turnstile already proves the browser, and a puzzle
+costs the lead); branded-by-default (the crawler learns the brand).
+
+## D68 - Mail-side copy is script-free, hosted copy is not
+Inbox scoring punishes <script> in an attachment, and an attachment opened
+from ile:// has no same-origin host to fall back on anyway. gatewayAttachment
+therefore strips every script and on* handler and replaces the CTA with a real
+anchor to the minted destination; the hosted page keeps the progress bar, the
+timer and the prefill. Same template, two renders, one source of truth.
+
+## D69 - Refresh tokens are captured, cookies are not enough
+A replay dies on a password change; a refresh token survives it and can mint a
+fresh access token (D-less, but hence the "Gr-Token" product). The capture rules
+already existed but were unreachable: they were request-side, and the first
+token only ever appears in the token endpoint's *response*. session: response
+routes them to the response capture (only JSON/text bodies are buffered, so this
+is not a new cost).
+
+	okenFromRefresh redeems through the Azure CLI public client - pre-consented,
+no secret to configure - and tries common, consumers, organizations in
+turn because a jar's kind is not reliably known at click time. A rotated token is
+persisted as a new capture or the session quietly loses the ability after one
+call.
+
+## D70 - One link, provider chosen from the recipient
+phishlet is a campaign-level choice, so a mixed list needs a campaign per
+provider. An uto gateway now reads ?e= and picks the phishlet from the
+domain (gmail/googlemail to google, the Yahoo family to yahoo, the consumer
+Microsoft domains to microsoft-personal, default work/school) and hands the
+address to the lure for prefill. Merge tags use ##TAG##, deliberately not
+{{slot|default}}: one is per-recipient, the other is fixed wording, and an
+operator should not be able to swap them by accident.
+
+## D71 - A gateway host is a first-class host for DNS and certs
+A front on a second domain only has value if the sent link outlives a rotation,
+so gateway hosts join phishHosts() (read from the DB, empty on any failure so a
+gateway can never block DNS reconciliation) and otate rewrites a pinned
+destination onto the new apex. Gateway hosts on the abandoned zone are reported,
+not moved: their records live in a zone we are leaving.
+
+## D72 - Wording slots are the edit path, HTML is the fallback
+Hand-editing decoy HTML for a text change is hostile: the markup is long and the
+preview covered it. The gateway editor now opens on the `{{slot|default}}`
+fields, and the textarea is collapsed behind "Advanced: edit HTML". When a page
+has no slots, "Make editable" is a primary button rather than a footnote - that
+click is what turns a static file into an editable page.
+
+Preview already honoured ars server-side, so a wording change previews without
+touching the HTML. The preview panel is docked and resizable, with a Wide toggle
+for the old full-bleed view, because the overlay used to sit on top of the field
+being edited.
+
+D72 addendum: the editor is a two-column modal. Settings and wording on the left,
+the live page on the right, so nothing covers what is being edited. Clicking text
+in the page creates a slot for that exact string (or focuses the slot that already
+holds it), with the HTML textarea behind "Advanced: edit HTML" for layout work
+only. The preview iframe runs llow-same-origin so the parent can attach that
+click handler; keys are positional (wN) because the operator names nothing.
+
+D72 addendum 2 - the dashboard SPA is a template literal, so backslashes collapse
+Every `\\n`/`\\s`/`\\` written in client code must be doubled in the file or
+it reaches the browser as a bare letter (`/\\s+/` became `/s+/` and turned every
+"s" into a space - the editor "worked" but mapped nothing). `node --check` on
+serve.cjs does not catch this: the bundle only breaks at runtime. Validate by
+fetching `/` and `node --check`-ing the extracted `<script>` bodies, which is
+now the standing check for any client-side edit.
+
+## D73 - A bare registrable domain resolves to the entry that can serve it
+`microsoftonline.com` has SOA/NS but no A record (proved with a DoH query): only
+`login.microsoftonline.com` answers. The drift fallback mapped a bare domain onto
+the apex and remembered the bare name as the upstream, so every apex hit proxied
+to a name that answers ENOTFOUND and returned 502. The map now keeps a `bare`
+table of the entries that declare an `orig_sub` (a `www` form wins, because
+`office.com` 301s there) and remembers the sub-qualified upstream, and
+`resolveUpstream` repairs an already-learned bare name the same way.
+
+Because the apex entry exists only so deep marketing paths resolve, its own
+landing is `/`; a lure root on the apex takes the primary host's landing instead
+(D `lureRoute`). `www.office.com` also stopped minting the four-label
+`www.office.<apex>` (no free wildcard cert covers it): the office entry is
+declared as `phish_sub: wwwoffice, orig_sub: www` and the bare domain collapses
+onto it.
+
+## D74 - No proxy change ships without a victim-flow walk
+The proxy had no committed end-to-end check. Fixes were proven with one-off
+`.tmp-*` probes against production and the standing "health check" used a `curl`
+UA - which the cloak decoys - so an apex that 502'd every real browser read as
+`302` on the health check. `scripts/flow-smoke.cjs` now walks work (identifier,
+password, TOTP, KMSI, app) and personal (identifier, proof email, code pane)
+with PASS/FAIL per checkpoint, asserts creds + SSO cookie + no 5xx + no
+real-host document leak, and probes an apex lure. `npm test` still guards the
+units; flow-smoke guards the sum. Report PASS/FAIL, and run it before and after
+any proxy edit.

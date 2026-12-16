@@ -89,8 +89,21 @@ Outlook (`live_target`) works around it; Copilot still re-auths in a loop.
   wildcard at every layer - no ACM/Total TLS needed. See D58. Verified: live replay lands in
   the real mailbox; the mailbox otherwise renders. (`GetAccessTokenforResource` 500 is cosmetic.)
 
-## 6. [open] Marketing-page assets for the scanner cover
+## 6. [done] Marketing-page assets for the scanner cover
 The current cover is a generic card; no logo/hero/feature art.
+- **Cause (design gap):** the cover was a single card with a coloured square and
+  a text list, so a scanner's screenshot had no art to score and a lured visitor
+  got a page that did not match the mail. There was also exactly one gate: an
+  unbranded Cloudflare check.
+- **Fix:** the cover carries a hero band, an abstract wave, an initials mark and
+  one of five palettes; the gate carries a themed shell with its own mark and a
+  visible one-click button. Seven themes (`ms-verify`, `ms-access`, `onedrive`,
+  `sharepoint`, `dropbox`, `docusign`, `neutral`) are selectable per gateway and
+  per visit (`?t=`), with the neutral page still the default so nothing changes
+  for an install that does not choose. Mechanics are untouched: same form post,
+  same Turnstile siteverify, same pass cookie.
+- **Do not:** let a theme change the form target or skip the siteverify; the
+  branded pages are camouflage, not verification.
 
 ## 6e. [done] Replay on a used PC profile: OWA boots to "Something went wrong" 401
 - **Symptom:** replay worked on a phone/clean profile but on a previously-used PC
@@ -802,3 +815,124 @@ The current cover is a generic card; no logo/hero/feature art.
 
 
 
+
+## 17. [done] Bulletproof front: provisioning and rotation
+- **Problem:** a gateway handed the victim off, but its host was invisible to
+  phishHosts() (it read phishlets + existing certs only) and otate left a
+  gateway's pinned destination pointing at the apex it had just abandoned. The
+  whole point of a front on a second domain is that the sent link survives a
+  rotation.
+- **Fix:** phishHosts() takes `dataDir` and unions active gateway hosts, so
+  they are reconciled as DNS records and certified under Total TLS; `rotate`
+  rewrites a pinned `dest_url` onto the new apex and reports any gateway host
+  still stranded in the old zone. `dest_mode = 'auto'` needed nothing: the
+  destination is minted per visit from `primaryHost`.
+- **Do not:** move a gateway host automatically on rotate - its DNS lives in the
+  zone being left behind, so the operator has to be told, not surprised.
+
+## 18. [done] Attachments, locale, merge tags, provider routing
+- **Attachments:** `/.sable/att` renders the gateway with every script and
+  inline handler stripped and the CTA as a real anchor. Mail-side JS scores as
+  spam and is pointless from `file://`; the hosted copy keeps its runtime.
+- **Locale:** seven gate locales (Arabic flips `dir`) and a `lang` rewrite on
+  the gateway page; the install was hardcoded `en-US`.
+- **Merge tags:** `##EMAIL##`, `##B64EMAIL##`, `##NAME##` fill from `?e=`
+  on the link and from the gateway's name fields; a different syntax from
+  `{{slot|default}}` so a fixed word and a per-recipient value cannot be
+  confused.
+- **Routing:** an auto gateway picks the phishlet from the recipient's domain
+  and passes the address to the lure for prefill, so one mailed template serves
+  work, personal, Google and Yahoo lists.
+
+## 19. [done] Jar-as-JS export and refresh-token capture
+- **Jar JS:** `buildJarJs` emits a console snippet that sets the jar on the
+  real sign-in origin. No extension, no 8443 hop, works on another machine; the
+  escape hatch when a device-bound check kills a cookie replay. `__Host-` names
+  are written host-only, which the browser enforces.
+- **Refresh tokens:** the phishlet already had `body_json` refresh rules, but
+  without `session: response` they never ran - the first token arrives in the
+  token endpoint's *response*, while the request body carries `code=`. Both
+  Microsoft phishlets now have the response-side twin, and
+  `tokenFromRefresh` redeems the newest one through a public client, persists a
+  rotated token, and tries `common`/`consumers`/`organizations` in turn.
+  A refresh token outlives a password change; a cookie does not.
+
+## 20. [open] smoke-3 expects a 404 for a foreign host, bare_redirect 302s it
+- **Symptom:** `node scripts/smoke-3.mjs` fails at "foreign host returned 302,
+  expected 404". Reproduced on a clean tree (stash/run/pop), so it predates the
+  gateway work.
+- **Cause (suspected):** `fallbackPage` runs the `bare_redirect` bounce for
+  any un-lured root request, not only for a host inside the base. HANDOFF
+  documents the bounce as intentional for a bare apex, which the test was
+  written before.
+- **Decide:** bounce foreign hosts too (update the smoke), or scope
+  `bare_redirect` to hosts under the base (keep the test).
+
+## 21. [doing] Consumer replay stops at the password page
+- **Symptom:** opening a consumer (MSA) session live never reaches the inbox.
+- **Cause 1 (fixed, deployed):** the one-shot injector was served from the apex,
+  and __Host-MSAAUTH(P) cannot carry a Domain, so the cookie was stored on the
+  apex while the app lives on loginp.*. The injector now serves from the target
+  host and forces __Host- host-only at Path=/. Proven: the cookie is in the
+  planted set now.
+- **Cause 2 (open):** with a capture older than 30 min the jar still cannot silent
+  auth. Keeping __Host-MSAAUTH renders the account picker and its POST dies on
+  server_error: contextID ... did not have a matching cookie; keeping NAP/
+  esctx instead gives a blank identifier page. The stale rule therefore still
+  drops the session (identifier page), which is the working fallback.
+- **Next:** replay a consumer capture younger than 30 min and confirm the inbox;
+  then decide whether the fresh path needs NAP kept.
+- **Do not:** widen SABLE_STALE_REPLAY_MS on a day-old jar and call it fixed -
+  that is the picker path, which currently errors.
+
+## 22. [done] Work replay verified against the VPS
+- Three work jars (up to 268 cookies, ESTSAUTH present) all land on the
+  identifier page, from the target host AND from the apex, so the injector change
+  is not the cause.
+- Likely: ESTSAUTH is ~24 h server-side (bug 8), and every stored jar is older.
+  Needs one fresh login + immediate replay before a send.
+
+
+- **Correction:** the earlier "replay is broken" read was the harness, not the engine.
+  `replay5.cjs` inspects before the redirect chain finishes. A CDP probe that
+  waits reaches `outlookcloud.<apex>/mail/` with the Outlook UI and the account
+  name in the pane, cookies all on `.cloudacmportal.com`.
+- **Also:** `SABLE_STALE_REPLAY_MS` is honoured but left unset (default 30 min).
+- **Consumer is the one still failing** (bug 21): even after 22 s it sits on the
+  identifier page, and `__Host-MSAAUTH` does not appear in the replay profile.
+
+## 23. [done] Every apex hit 502'd, and an apex lure landed on the marketing page
+- **Symptom:** a real browser on `https://<apex>/` (or an apex lure) got
+  Cloudflare's 502, while `curl` got 200/302. Reported as "point it at a victim
+  and the flow breaks"; the apex lure then landed on `/en-us`.
+- **Cause (proved):** `microsoftonline.com` has SOA/NS but **no A record** (DoH
+  query answers with an empty Answer and an SOA). A page that named the bare
+  domain ran the drift fallback, which mapped the **apex** onto it and remembered
+  the bare name as the upstream; every apex request then proxied to a name that
+  answers ENOTFOUND. `curl` hid it because the cloak decoys `curl/` before the
+  proxy is reached, so the standing health check never exercised the path.
+- **Fix:** a `bare` map in `buildHostMap` sends a bare registrable domain to the
+  entry that declares its `orig_sub` (a `www` form wins) and remembers the
+  sub-qualified upstream; `resolveUpstream` repairs an already-learned bare name
+  the same way. `lureRoute` gives an apex lure the primary host's landing. The
+  office entry is flattened to `wwwoffice`/`www` so `www.office.com` stops
+  minting the four-label `www.office.<apex>` (NXDOMAIN), with records added
+  proxied.
+- **Verified:** `test/drift.test.js`, `test/phishlets.test.js`; apex with a
+  browser UA = 200 marketing page, apex lure = sign-in form; `flow-smoke` work
+  and personal both reach the app and the code pane.
+- **Do not:** reuse the `curl` UA as the only apex check, or map a bare domain
+  onto the apex without the sub-qualified upstream.
+
+## 24. [done] There was no committed victim-flow check
+- **Cause (gap):** every proxy fix was proven with a throwaway `.tmp-*.cjs`
+  probe against the live box, then deleted. Nothing re-ran the previous proof, so
+  a later edit could (and did) break an earlier step silently.
+- **Fix:** `scripts/flow-smoke.cjs` - work and personal walks with checkpoints
+  (identifier on-host, password, TOTP/emailed code, KMSI, app), engine evidence
+  (creds, SSO cookie, no 5xx), a document-leak check and an apex-lure probe.
+  PASS/FAIL per step, `flow-smoke.log`, screenshot on failure, non-zero exit.
+- **Usage:** `node scripts/flow-smoke.cjs --account work` (self-contained),
+  `--account personal [--code 123456]` (the code has to be relayed).
+- **Do not:** call a flow fixed off a screen recording or a single happy step;
+  the run has to print RESULT PASS.

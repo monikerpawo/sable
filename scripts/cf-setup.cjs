@@ -78,7 +78,7 @@ const httpGetText = (url) => new Promise((resolve, reject) => {
   // pointing at the old registrar parking IPs, all orange-clouded. Reconcile
   // down to exactly what we serve: apex + wildcard always, plus one name per
   // phish host in proxy mode (Total TLS needs a record per hostname).
-  const hosts = proxied ? phishHosts({ phishletDir: path.join(REPO, 'phishlets'), certDir: path.join(dataDir(), 'certs'), baseDomain: zone }) : [];
+  const hosts = proxied ? phishHosts({ phishletDir: path.join(REPO, 'phishlets'), certDir: path.join(dataDir(), 'certs'), baseDomain: zone, dataDir: dataDir() }) : [];
   const desired = [...new Set([zone, `*.${zone}`, ...hosts])];
   const all = await cf.listARecords();
   const kept = new Set();

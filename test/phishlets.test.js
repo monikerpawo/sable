@@ -243,7 +243,7 @@ test('microsoft phishlet maps the office/outlook/sharepoint entry points', () =>
   const hosts = new Set(compiled.hosts.map((h) => (h.orig_sub ? `${h.orig_sub}.${h.domain}` : h.domain)));
   for (const host of [
     'outlook.office.com',
-    'office.com',
+    'www.office.com',
     'outlook.live.com',
     'sharepoint.com',
     // the MSA identity-confirm hop and the assets/proof hosts it needs
@@ -260,6 +260,23 @@ test('microsoft phishlet maps the office/outlook/sharepoint entry points', () =>
   ]) {
     assert.ok(hosts.has(host), `microsoft.yaml is missing ${host}`);
   }
+});
+
+test('office.com and www.office.com share the single-label phish host', () => {
+  // office.com 301s to www.office.com. If the phish host for it were the bare
+  // form (`office.<apex>`) the redirect would land on `www.office.<apex>`, a
+  // four-label name no free wildcard cert covers (NXDOMAIN).
+  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
+  const compiled = compilePhishlet(doc, { baseDomain: 'bobelocks.com' });
+  const bare = compiled.hosts.find((h) => h.domain === 'office.com' && h.orig_sub === 'www');
+  assert.ok(bare, 'office entry must be the www form');
+  assert.ok(!bare.phish_sub.includes('.'), 'phish_sub must stay single-label');
+  const { mapHost } = require('../src/main/proxy/rewrite');
+  const flat = bare.phish_sub + '.bobelocks.com';
+  assert.strictEqual(mapHost('www.office.com', compiled.hostMap), flat);
+  assert.strictEqual(mapHost('office.com', compiled.hostMap), flat);
+  const { resolveUpstream } = require('../src/main/proxy/server');
+  assert.strictEqual(resolveUpstream(compiled, flat, '/login').origHost, 'www.office.com');
 });
 
 test('tenant sharepoint hosts resolve through the parent rule', () => {  const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));

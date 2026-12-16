@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 const { buildHostMap, mapHost, rewriteUrl } = require('../src/main/proxy/rewrite');
-const { resolveUpstream, compilePhishlet } = require('../src/main/proxy/server');
+const { resolveUpstream, lureRoute, compilePhishlet } = require('../src/main/proxy/server');
 
 const MS_HOSTS = [
   { phish_sub: 'login', orig_sub: 'login', domain: 'microsoftonline.com', landing: '/common/login' },
@@ -67,6 +67,49 @@ test('the apex still resolves to the first host (and does not crash)', () => {
   const r = resolveUpstream(p, 'bobelocks.com', '/');
   assert.ok(r, 'apex must resolve');
   assert.strictEqual(r.origHost, 'login.microsoftonline.com');
+});
+
+test('a bare registrable domain maps to its entry, not the apex', () => {
+  // `microsoftonline.com` has SOA/NS but no A record (proved with DoH): only
+  // `login.microsoftonline.com` answers. Mapping the bare name onto the apex
+  // pinned upstream to the dead name and every apex hit 502'd.
+  assert.strictEqual(mapHost('microsoftonline.com', MAP), 'login.bobelocks.com');
+  const out = rewriteUrl('https://microsoftonline.com/common/login', MAP);
+  assert.strictEqual(out, 'https://login.bobelocks.com/common/login');
+});
+
+test('the bare-domain drift remembers the resolvable upstream', () => {
+  const local = buildHostMap(MS_HOSTS, 'bobelocks.com');
+  assert.strictEqual(mapHost('microsoftonline.com', local), 'login.bobelocks.com');
+  assert.strictEqual(local.drift.get('login.bobelocks.com'), 'login.microsoftonline.com');
+
+  const p = compilePhishlet({ name: 'ms', base_domain: 'bobelocks.com', proxy_hosts: MS_HOSTS });
+  p.hostMap = local;
+  assert.strictEqual(resolveUpstream(p, 'login.bobelocks.com', '/common/login').origHost,
+    'login.microsoftonline.com');
+});
+
+test('a bare-domain drift recorded before the fix still resolves with the sub', () => {
+  // Older maps stored the bare name as the learned upstream.
+  const local = buildHostMap(MS_HOSTS, 'bobelocks.com');
+  local.drift.set('login.bobelocks.com', 'microsoftonline.com');
+  const p = compilePhishlet({ name: 'ms', base_domain: 'bobelocks.com', proxy_hosts: MS_HOSTS });
+  p.hostMap = local;
+  assert.strictEqual(resolveUpstream(p, 'login.bobelocks.com', '/').origHost,
+    'login.microsoftonline.com');
+});
+
+test('a lure on the apex lands on the primary sign-in, not the marketing page', () => {
+  const hosts = MS_HOSTS.concat([{ phish_sub: '', domain: 'www.microsoft.com', landing: '/' }]);
+  const p = compilePhishlet({ name: 'ms', base_domain: 'bobelocks.com', proxy_hosts: hosts });
+  const route = lureRoute(p, resolveUpstream(p, 'bobelocks.com', '/?l=tok'), '/?l=tok');
+  assert.strictEqual(route.origHost, 'login.microsoftonline.com');
+  assert.match(route.landing, /^\/common\//);
+
+  // A deep apex path keeps the marketing origin and its own `/` landing.
+  const deep = resolveUpstream(p, 'bobelocks.com', '/en-us/');
+  assert.strictEqual(deep.origHost, 'www.microsoft.com');
+  assert.strictEqual(lureRoute(p, deep, '/en-us/'), deep);
 });
 
 test('drift hosts route instead of decoying, and foreign hosts still decoy', () => {

@@ -117,7 +117,7 @@ async function totalTls(zid, token, method, body) {
 // MISMATCH wall for every victim. Check each phish host at the edge and report
 // the ones the edge does not cover yet.
 async function coverage(zid, token, zone) {
-  const hosts = phishHosts({ phishletDir: path.join(REPO, 'phishlets'), certDir: certDir(), baseDomain: zone });
+  const hosts = phishHosts({ phishletDir: path.join(REPO, 'phishlets'), certDir: certDir(), baseDomain: zone, dataDir: dataDir() });
   const packs = (await apiRequest('GET', `/zones/${zid}/ssl/certificate_packs?status=all`, token).catch(() => ({ result: [] }))).result || [];
   const covered = new Set();
   for (const p of packs) for (const h of (p.hosts || [])) covered.add(String(h).toLowerCase());

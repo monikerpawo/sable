@@ -79,7 +79,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const hosts = proxied ? phishHosts({
     phishletDir: path.resolve(__dirname, '..', 'phishlets'),
     certDir: certDir(),
-    baseDomain: DOMAIN
+    baseDomain: DOMAIN,
+    dataDir: dataDir()
   }) : [];
   const desired = [...new Set([DOMAIN, `*.${DOMAIN}`, ...hosts])];
   const all = await cf.listARecords();

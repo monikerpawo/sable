@@ -14,10 +14,38 @@
 //   - every declared `proxy_hosts[].phish_sub`
 //   - any name already present in an issued certificate (covers drift hosts
 //     that were observed in production: `www.browser.events.data.<base>`)
+//   - `extraHosts`, which is where gateway hosts arrive: a "bulletproof" front
+//     is a host of its own, sometimes on a second apex, and it has to exist as a
+//     record before anything will certify it.
 
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
+
+// Gateway hosts straight from the DB. Kept here rather than in the engine so the
+// setup scripts can call it without booting one; a missing or locked DB just
+// yields an empty list, because a gateway must never block DNS reconciliation.
+function readGatewayHosts(dataDir) {
+  const out = new Set();
+  if (!dataDir) return out;
+  let db = null;
+  try {
+    const Database = require('better-sqlite3');
+    const file = ['sable.sqlite', 'sable.db']
+      .map((n) => path.join(dataDir, n))
+      .find((f) => fs.existsSync(f));
+    if (!file) return out;
+    db = new Database(file, { readonly: true, fileMustExist: true });
+    for (const row of db.prepare('SELECT host FROM gateways WHERE active = 1').all()) {
+      if (row && row.host) out.add(String(row.host).toLowerCase());
+    }
+  } catch (err) {
+    return out;
+  } finally {
+    try { if (db) db.close(); } catch (err) { /* */ }
+  }
+  return out;
+}
 
 function readHosts(phishletDir, baseDomain) {
   const out = new Set();
@@ -62,12 +90,15 @@ function readCertHosts(certDir, baseDomain) {
   return out;
 }
 
-function phishHosts({ phishletDir, certDir, baseDomain }) {
+function phishHosts({ phishletDir, certDir, baseDomain, dataDir, extraHosts = [] }) {
   const all = new Set([baseDomain]);
   for (const n of readHosts(phishletDir, baseDomain)) all.add(n);
   if (certDir) for (const n of readCertHosts(certDir, baseDomain)) all.add(n);
+  const gateways = dataDir ? readGatewayHosts(dataDir) : new Set();
+  for (const n of gateways) all.add(n);
+  for (const n of extraHosts) if (n) all.add(String(n).toLowerCase());
   all.delete('');
   return [...all].sort();
 }
 
-module.exports = { phishHosts, readHosts, readCertHosts };
+module.exports = { phishHosts, readHosts, readCertHosts, readGatewayHosts };

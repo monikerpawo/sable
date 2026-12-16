@@ -110,6 +110,30 @@ function buildHostMap(hosts, baseDomain) {
     }
   }
 
+  // `microsoftonline.com` is a real registrable domain with NO A record; only
+  // `login.microsoftonline.com` answers. A page that names the bare domain must
+  // land on that entry's phish host, not the apex, and the drift has to remember
+  // the sub-qualified upstream or every request 502s with ENOTFOUND. First entry
+  // declared for the parent wins (`login` before `passwordreset`).
+  const bare = new Map();
+  const baseName = normaliseHost(baseDomain);
+  for (const h of Array.isArray(hosts) ? hosts : []) {
+    if (!h || typeof h !== 'object' || !h.domain || !h.orig_sub || !baseName) continue;
+    const domain = normaliseHost(h.domain);
+    const parts = domain.split('.');
+    if (parts.length < 2) continue;
+    const parent = parts.slice(-2).join('.');
+    // A `www` form is the canonical target for the bare domain (`office.com`
+    // 301s to `www.office.com`); let it override a deeper entry like
+    // `outlook.office.com`.
+    if (!bare.has(parent) || normaliseHost(h.orig_sub) === 'www') {
+      bare.set(parent, {
+        phish: h.phish_sub ? `${normaliseHost(h.phish_sub)}.${baseName}` : baseName,
+        orig: `${normaliseHost(h.orig_sub)}.${domain}`
+      });
+    }
+  }
+
   // Lessons learned from the parent-domain fallback below: the phish host alone
   // does not say which upstream parent it came from, and `resolveUpstream`
   // cannot always recover it (the apex entry swallows every `*.` suffix). Keep
@@ -117,7 +141,10 @@ function buildHostMap(hosts, baseDomain) {
   // where it actually came from.
   const drift = new Map();
 
-  return { entries, exact, byDomain, baseDomain, drift };
+  const map = {
+    entries, exact, byDomain, bare, baseDomain, drift
+  };
+  return map;
 }
 
 const DRIFT_MAX = 4096;
@@ -145,6 +172,16 @@ function mapHost(host, map) {
   const parts = h.split('.');
   if (parts.length >= 2) {
     const parent = parts.slice(-2).join('.');
+    if (parts.length === 2 && map.bare) {
+      // A bare registrable domain (`microsoftonline.com`) is not servable on its
+      // own: route it to the entry that declares the sub, and remember THAT
+      // upstream so the request does not 502 on the bare name.
+      const hit = map.bare.get(h);
+      if (hit) {
+        rememberDrift(map, hit.phish, hit.orig);
+        return hit.phish;
+      }
+    }
     if (map.byDomain.has(parent)) {
       const sub = parts.slice(0, -2).join('.');
       if (map.baseDomain) {

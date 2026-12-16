@@ -61,6 +61,12 @@ const DEFAULT_CONFIG = {
     enabled: true,
     org: '',
     tagline: '',
+    // Shell variation. `theme` picks the cover palette; `gate_theme` picks the
+    // interstitial's copy when Turnstile runs in 'gate' mode. Both fall back to
+    // the unbranded default, so an install that changes nothing looks unchanged.
+    theme: 'neutral',
+    gate_theme: 'neutral',
+    locale: 'en',
     // Bare host, no lure, no session: bounce to a real, high-reputation site
     // instead of showing a portal nobody asked for. A link-checker that strips
     // the query string lands somewhere plausible and indexes nothing of ours.
@@ -91,6 +97,112 @@ function pickCoverCopy(seed) {
   const i = Number.isFinite(n) ? Math.abs(n) : Math.floor(Math.random() * COVER_COPY.length);
   return COVER_COPY[i % COVER_COPY.length];
 }
+
+// ------------------------------------------------------------------ themes
+//
+// The gate and the cover are the only pages a scanner - or a suspicious victim
+// - sees before everything else, so they decide most of whether a link reads as
+// "flagged". The mechanics stay constant (one form post, one button, optional
+// Turnstile, no captcha to solve); only the shell varies, so a visitor gets a
+// step that matches the mail that carried them.
+//
+// `neutral` is the original unbranded Cloudflare-ish check and stays the
+// default: it reveals nothing about the organisation to a crawler that only
+// grabs one document. The branded themes are for lured traffic that already
+// knows what it clicked.
+const GATE_THEMES = {
+  neutral: {
+    title: 'Checking your browser', sub: 'This step keeps automated traffic off the site.',
+    cta: 'Continue', fine: 'Protected by Cloudflare',
+    accent: '#334155', bg: 'radial-gradient(circle at top right,#f1f5f9,#f8fafc)', mark: 'shield'
+  },
+  'ms-verify': {
+    title: 'Security verification', sub: 'Confirm it is you to continue to your mailbox.',
+    cta: 'I am human', fine: 'Microsoft 365 &middot; security check',
+    accent: '#0078d4', bg: 'linear-gradient(160deg,#eef4fb,#dfe9f5)', mark: 'ms'
+  },
+  'ms-access': {
+    title: 'Access granted', sub: 'Your document is ready. Verify to open it.',
+    cta: 'Verify identity', fine: 'Verified by your organisation',
+    accent: '#107c10', bg: 'linear-gradient(160deg,#f2f8f2,#e3efe3)', mark: 'check'
+  },
+  onedrive: {
+    title: 'OneDrive', sub: 'A shared file was sent to you. Verify to open it.',
+    cta: 'Open file', fine: 'Microsoft OneDrive',
+    accent: '#0078d4', bg: 'linear-gradient(160deg,#e8f1fb,#d3e5f8)', mark: 'drive'
+  },
+  sharepoint: {
+    title: 'SharePoint', sub: 'You have been given access to a site. Verify to continue.',
+    cta: 'Open site', fine: 'Microsoft SharePoint',
+    accent: '#036c70', bg: 'linear-gradient(160deg,#e9f5f6,#d5eaec)', mark: 'site'
+  },
+  dropbox: {
+    title: 'Dropbox', sub: 'A file was shared with you. Verify to open it.',
+    cta: 'View file', fine: 'Dropbox',
+    accent: '#0061ff', bg: 'linear-gradient(160deg,#eef3ff,#dde7ff)', mark: 'box'
+  },
+  docusign: {
+    title: 'DocuSign', sub: 'A document is waiting for your review.',
+    cta: 'Review document', fine: 'DocuSign',
+    accent: '#ffc820', bg: 'linear-gradient(160deg,#fffdf0,#fff6d1)', mark: 'sign'
+  }
+};
+
+const THEME_NAMES = Object.keys(GATE_THEMES);
+const DEFAULT_THEME = 'neutral';
+
+function themeFor(name) {
+  const key = String(name || '').trim().toLowerCase();
+  return THEME_NAMES.includes(key) ? key : DEFAULT_THEME;
+}
+
+// Locale only changes the gate's few fixed strings and the document `lang`.
+// Arabic is the only RTL one; the page flips direction for it.
+const LOCALE_TEXT = {
+  en: { title: 'Checking your browser', sub: 'This step keeps automated traffic off the site.', cta: 'Continue', fine: 'Protected by Cloudflare', dir: 'ltr' },
+  fr: { title: 'Vérification du navigateur', sub: 'Cette étape filtre le trafic automatisé.', cta: 'Continuer', fine: 'Protégé par Cloudflare', dir: 'ltr' },
+  de: { title: 'Browser wird überprüft', sub: 'Dieser Schritt hält automatisierten Verkehr fern.', cta: 'Weiter', fine: 'Geschützt durch Cloudflare', dir: 'ltr' },
+  es: { title: 'Comprobando el navegador', sub: 'Este paso mantiene fuera el tráfico automatizado.', cta: 'Continuar', fine: 'Protegido por Cloudflare', dir: 'ltr' },
+  it: { title: 'Verifica del browser', sub: 'Questo passaggio esclude il traffico automatico.', cta: 'Continua', fine: 'Protetto da Cloudflare', dir: 'ltr' },
+  pt: { title: 'Verificando o navegador', sub: 'Esta etapa mantém o tráfego automatizado fora.', cta: 'Continuar', fine: 'Protegido pela Cloudflare', dir: 'ltr' },
+  ar: { title: 'جارٍ التحقق من المتصفح', sub: 'هذه الخطوة تمنع حركة المرور الآلية.', cta: 'متابعة', fine: 'محمي بواسطة Cloudflare', dir: 'rtl' }
+};
+
+const LOCALE_NAMES = Object.keys(LOCALE_TEXT);
+
+function localeFor(name) {
+  const key = String(name || '').trim().toLowerCase().slice(0, 2);
+  return LOCALE_NAMES.includes(key) ? key : 'en';
+}
+
+// Inline marks, so a themed page needs no image request and no cache busting.
+const THEME_MARK = {
+  shield: '<path d="M12 2 4 5v7c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m8.6 11.8 2.5 2.4 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  ms: '<rect x="3" y="3" width="7.5" height="7.5" fill="#f25022"/><rect x="13.5" y="3" width="7.5" height="7.5" fill="#7fba00"/><rect x="3" y="13.5" width="7.5" height="7.5" fill="#00a4ef"/><rect x="13.5" y="13.5" width="7.5" height="7.5" fill="#ffb900"/>',
+  check: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m8 12.2 2.8 2.7 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.9"/>',
+  drive: '<path d="M9 4h6l5 9h-6l-5-9Z" fill="#0364b8"/><path d="M9 4 4 13l3 5 5-9-3-5Z" fill="#0078d4"/><path d="M7 18h11l3-5H10l-3 5Z" fill="#28a8ea"/>',
+  site: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v17M4 12h16" stroke="currentColor" stroke-width="1.4"/>',
+  box: '<path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.4 8 10.6v3l4 2.2 4-2.2v-3L12 8.4Z" fill="currentColor"/>',
+  sign: '<path d="M4 17.5c4-1 5.5-7.5 8-7.5 1.6 0 2 1.8.6 2.7-1.6 1-2.4 2.8-1 3.6 1.5.8 3.6-.6 5-1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+};
+
+// Palette per cover theme, so the portal page has art instead of a lone card.
+// It stays abstract on purpose: no logo file to keep in sync with a rebrand.
+const COVER_THEMES = {
+  neutral: { from: '#2b6cff', to: '#6aa1ff', ink: '#1b1b1f', tint: '#f7f8fa' },
+  slate: { from: '#334155', to: '#64748b', ink: '#0f172a', tint: '#f4f6f8' },
+  ocean: { from: '#0369a1', to: '#38bdf8', ink: '#0b2136', tint: '#f2f8fc' },
+  moss: { from: '#166534', to: '#4ade80', ink: '#102415', tint: '#f4f9f5' },
+  clay: { from: '#9a3412', to: '#fb923c', ink: '#2b160c', tint: '#fbf6f2' }
+};
+
+const COVER_THEME_NAMES = Object.keys(COVER_THEMES);
+
+function coverThemeFor(name) {
+  const key = String(name || '').trim().toLowerCase();
+  return COVER_THEME_NAMES.includes(key) ? key : 'neutral';
+}
+
 
 function mergeConfig(base, override) {
   const out = JSON.parse(JSON.stringify(base));
@@ -185,8 +297,13 @@ function coverPage(options = {}) {
   const next = options.next || '';
   const turnstile = options.turnstile && options.turnstile.siteKey ? options.turnstile : null;
   const action = next ? `/.sable/cover?next=${encodeURIComponent(next)}` : '/';
+  const locale = localeFor(options.locale);
+  const theme = coverThemeFor(options.theme);
+  const pal = COVER_THEMES[theme];
+  const dir = LOCALE_TEXT[locale].dir;
+  const initials = org.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'C';
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${locale}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -194,46 +311,67 @@ function coverPage(options = {}) {
 <meta name="description" content="${org} — company portal">
 ${turnstile ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''}
 <style>
-  :root { color-scheme: light; }
+  :root { color-scheme: light; --from: ${pal.from}; --to: ${pal.to}; --tint: ${pal.tint}; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1b1f; background: #f7f8fa; }
+  body { margin: 0; font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: #1b1b1f; background: var(--tint); }
   header { padding: 18px 28px; border-bottom: 1px solid #e7e9ee; background: #fff; display: flex; align-items: center; gap: 10px; }
-  .mark { width: 26px; height: 26px; border-radius: 6px; background: linear-gradient(135deg,#2b6cff,#6aa1ff); }
+  .mark { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: #fff;
+          font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .02em;
+          background: linear-gradient(135deg, var(--from), var(--to)); }
   header b { font-weight: 600; letter-spacing: -.01em; }
-  main { max-width: 30rem; margin: 12vh auto; padding: 0 1.5rem; }
-  .card { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; padding: 28px; }
-  h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 .35rem; letter-spacing: -.01em; }
-  p.sub { margin: 0 0 1.3rem; color: #5b6270; }
+  .hero { position: relative; overflow: hidden; background: linear-gradient(120deg, var(--from), var(--to)); color: #fff; }
+  .hero svg { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 80px; opacity: .2; }
+  .hero .wrap { max-width: 46rem; margin: 0 auto; padding: 32px 1.5rem 38px; position: relative; }
+  .hero h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 .3rem; letter-spacing: -.015em; }
+  .hero p { margin: 0; font-size: .92rem; opacity: .85; max-width: 30rem; }
+  .pill { display: inline-block; margin-bottom: .8rem; padding: 3px 10px; border-radius: 999px;
+          background: rgb(255 255 255 / .18); font-size: .7rem; font-weight: 600;
+          letter-spacing: .05em; text-transform: uppercase; }
+  main { max-width: 46rem; margin: -24px auto 0; padding: 0 1.5rem; position: relative; }
+  .card { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; padding: 24px 28px; max-width: 30rem;
+          box-shadow: 0 14px 30px -20px rgb(15 23 42 / .4); }
+  h1, .card h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  p.sub { margin: 0 0 1.2rem; color: #5b6270; font-size: .94rem; }
   form { margin: 0; }
-  button { width: 100%; padding: 11px 16px; font: inherit; font-weight: 600; color: #fff; background: #2b6cff;
-           border: 0; border-radius: 8px; cursor: pointer; }
-  button:hover { background: #3f7bff; }
+  button { width: 100%; padding: 11px 16px; font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 8px;
+           cursor: pointer; background: linear-gradient(120deg, var(--from), var(--to)); }
   button:disabled { opacity: .55; cursor: default; }
-  footer { max-width: 30rem; margin: 2rem auto; padding: 0 1.5rem; color: #8a90a0; font-size: .85rem; }
-  ul { padding-left: 18px; margin: .4rem 0 0; }
-  li { margin: .2rem 0; }
+  .feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 12px;
+          margin: 22px 0 0; padding: 0; list-style: none; }
+  .feat li { background: #fff; border: 1px solid #e7e9ee; border-radius: 10px; padding: 12px 14px;
+             font-size: .84rem; color: #47505f; }
+  .feat b { display: block; color: #1b1b1f; font-size: .87rem; margin-bottom: .15rem; }
+  footer { max-width: 46rem; margin: 26px auto 3rem; padding: 0 1.5rem; color: #8a90a0; font-size: .8rem; }
 </style>
 </head>
 <body>
-<header><span class="mark"></span><b>${org}</b></header>
+<header><span class="mark">${initials}</span><b>${org}</b></header>
+<section class="hero">
+  <div class="wrap">
+    <span class="pill">${copy.foot}</span>
+    <h1>${org}</h1>
+    <p>${sub}</p>
+  </div>
+  <svg viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 56c170-32 310 18 470 4s286-42 424-14 210 30 306 8v30H0Z" fill="#fff"/>
+  </svg>
+</section>
 <main>
   <div class="card">
-    <h1>${org}</h1>
-    <p class="sub">${sub}</p>
+    <h2>Sign in</h2>
+    <p class="sub">${copy.sub}</p>
     <form method="post" action="${action}">
       ${turnstile ? `<div class="cf-turnstile" data-sitekey="${turnstile.siteKey}" data-callback="tsOk" data-size="flexible"></div>` : ''}
       <button type="submit" id="go" ${turnstile ? 'disabled' : ''}>${copy.cta}</button>
     </form>
   </div>
-  <p class="sub" style="margin-top:1rem">${copy.foot}</p>
-</main>
-<footer>
-  <b>${org}</b> — internal systems
-  <ul>
-    <li>${copy.li[0]}</li>
-    <li>${copy.li[1]}</li>
+  <ul class="feat">
+    <li><b>Sign-in</b>${copy.li[0]}</li>
+    <li><b>Access</b>${copy.li[1]}</li>
+    <li><b>Accounts</b>Managed by your organisation</li>
   </ul>
-</footer>
+</main>
+<footer><b>${org}</b> — internal systems</footer>
 ${turnstile ? `<script>function tsOk(){var b=document.getElementById('go'); if(b) b.disabled=false;}</script>` : ''}
 </body>
 </html>`;
@@ -241,48 +379,63 @@ ${turnstile ? `<script>function tsOk(){var b=document.getElementById('go'); if(b
 
 // ------------------------------------------------------------ turnstile gate
 
-// A checked-before-anything interstitial. Deliberately unbranded: the visitor
-// sees a neutral bot check, not the organisation's name, until Cloudflare has
-// cleared them - so a scanner that only grabs the first document gets a WAF
-// page and no branding to match on.
+// A checked-before-anything interstitial. The neutral theme is deliberately
+// unbranded: the visitor sees a bot check, not the organisation's name, until
+// Cloudflare has cleared them - so a scanner that only grabs the first document
+// gets a WAF page and no branding to match on. A lured visitor can be given a
+// branded theme instead (`?t=`), which is the click that matches the mail.
 function turnstileGatePage(options = {}) {
   const siteKey = options.siteKey || '';
   const returnTo = options.returnTo || '/';
   const tid = options.tid || '';
   const error = options.error || '';
+  const theme = themeFor(options.theme);
+  const locale = localeFor(options.locale);
+  const t = GATE_THEMES[theme];
+  const words = GATE_THEMES[theme].title === GATE_THEMES.neutral.title && locale !== 'en'
+    ? LOCALE_TEXT[locale]
+    : { title: t.title, sub: t.sub, cta: t.cta, fine: t.fine, dir: LOCALE_TEXT[locale].dir };
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${locale}" dir="${words.dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Security check</title>
+<title>${escapeText(words.title)}</title>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
-  :root { color-scheme: light; }
+  :root { color-scheme: light; --accent: ${t.accent}; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: radial-gradient(circle at top right, #f1f5f9, #f8fafc);
+         background: ${t.bg};
          font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 24px; }
-  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 40px 32px;
-          box-shadow: 0 10px 25px -5px rgba(0,0,0,.05); max-width: 400px; width: 100%; text-align: center; }
-  h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 .4rem; }
-  p { margin: 0 0 1.5rem; color: #64748b; font-size: .95rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 36px 32px;
+          box-shadow: 0 10px 25px -5px rgba(0,0,0,.06); max-width: 400px; width: 100%; text-align: center; }
+  .mk { width: 42px; height: 42px; margin: 0 auto 14px; display: grid; place-items: center; color: var(--accent); }
+  .mk svg { width: 34px; height: 34px; }
+  h1 { font-size: 1.3rem; font-weight: 600; margin: 0 0 .4rem; }
+  p { margin: 0 0 1.5rem; color: #64748b; font-size: .94rem; }
   .slot { min-height: 66px; display: flex; justify-content: center; }
+  .go { width: 100%; margin-top: 4px; padding: 10px 16px; font: inherit; font-weight: 600; color: #fff;
+        border: 0; border-radius: 9px; background: var(--accent); cursor: pointer; }
+  .go:active { transform: translateY(1px); }
   .err { color: #dc2626; font-size: .85rem; margin-top: 1rem; min-height: 1.2em; }
-  .fine { margin-top: 1.4rem; font-size: .78rem; color: #94a3b8; }
+  .fine { margin-top: 1.3rem; font-size: .76rem; color: #94a3b8; }
+  .fine b { color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>Checking your browser</h1>
-  <p>This step keeps automated traffic off the site.</p>
+  ${theme === DEFAULT_THEME ? '<div class="mk"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 4 5v7c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/><path d="m8.6 11.8 2.5 2.4 4.4-4.6"/></g></svg></div>' : `<div class="mk"><svg viewBox="0 0 24 24" aria-hidden="true">${THEME_MARK[t.mark] || ''}</svg></div>`}
+  <h1>${escapeText(words.title)}</h1>
+  <p>${escapeText(words.sub)}</p>
   <form method="post" action="/.sable/ts" id="f">
     <input type="hidden" name="rt" value="${escapeAttr(returnTo)}">
     <input type="hidden" name="tid" value="${escapeAttr(tid)}">
     <div class="slot"><div class="cf-turnstile" data-sitekey="${escapeAttr(siteKey)}" data-callback="go" data-size="flexible" data-theme="light"></div></div>
+    <button type="button" class="go" onclick="go()">${escapeText(words.cta)}</button>
   </form>
   <div class="err">${error ? escapeText(error) : ''}</div>
-  <div class="fine">Protected by Cloudflare</div>
+  <div class="fine">${theme === DEFAULT_THEME ? escapeText(words.fine) : '<b>' + escapeText(words.fine) + '</b>'}</div>
 </div>
 <script>
   function go() { var f = document.getElementById('f'); if (f) f.submit(); }
@@ -615,7 +768,7 @@ class Cloak {
     return this.lures.create({ label: 'cover', target: '/', phishlet: '' }).token;
   }
 
-  cover(host) {
+  cover(host, opts = {}) {
     const cfg = this.coverConfig();
     // In 'gate' mode the human check has already happened on the interstitial,
     // so the cover must not mount a second widget.
@@ -626,7 +779,9 @@ class Cloak {
       domain: this.baseDomain || host,
       turnstile: gate ? null : this.turnstile(),
       variant: Math.floor(Math.random() * COVER_COPY.length),
-      next: this.coverToken()
+      next: this.coverToken(),
+      theme: coverThemeFor(opts.theme || cfg.theme),
+      locale: localeFor(opts.locale || cfg.locale)
     });
   }
 
@@ -655,7 +810,13 @@ class Cloak {
   }
 
   gatePage(options = {}) {
-    return turnstileGatePage({ siteKey: this.turnstile().siteKey, ...options });
+    const cfg = this.coverConfig();
+    return turnstileGatePage({
+      siteKey: this.turnstile().siteKey,
+      theme: themeFor(options.theme || cfg.gate_theme),
+      locale: localeFor(options.locale || cfg.locale),
+      ...options
+    });
   }
 
   config(phishlet) {
@@ -1043,5 +1204,12 @@ module.exports = {
   signedValue,
   verifySigned,
   mergeConfig,
+  GATE_THEMES,
+  COVER_THEMES,
+  THEME_NAMES,
+  themeFor,
+  coverThemeFor,
+  localeFor,
+  LOCALE_TEXT,
   FINGERPRINT_WEIGHTS
 };
