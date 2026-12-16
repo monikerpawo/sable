@@ -1107,10 +1107,16 @@ body{-webkit-tap-highlight-color:transparent}
       if (p) (p.children = p.children || []).push(s);
       else roots.push(s);
     });
-    return roots.map(function (rep) {
-      var items = [rep].concat(rep.children || []);
+    return roots.map(function (root) {
+      var items = [root].concat(root.children || []);
       items.sort(function (a, b) { return (b.last_seen || 0) - (a.last_seen || 0); });
-      return { key: rep.id, rep: rep, items: items, sortKey: Math.max.apply(null, items.map(function (x) { return Number(S.f.sort === 'last_seen' ? seenOf(x) : (x[S.f.sort] || 0)); })) };
+      // The header row is the freshest capture in the chain, not the root: a
+      // victim who starts on one account and then completes a work login makes
+      // a child, and showing the old root masked the finished login behind its
+      // stale stalled/creds badge even while the group sorted to the top.
+      // key stays on the root so expand/selection survive new children.
+      var rep = items.reduce(function (best, x) { return seenOf(x) > seenOf(best) ? x : best; }, root);
+      return { key: root.id, rep: rep, items: items, sortKey: Math.max.apply(null, items.map(function (x) { return Number(S.f.sort === 'last_seen' ? seenOf(x) : (x[S.f.sort] || 0)); })) };
     });
   }
   function sessRow(s, opts) {
@@ -2889,7 +2895,7 @@ const admin = http.createServer(async (req, res) => {
       // of the default one (and gets a longer window for the paste).
       const r = u.searchParams.get('copy') === '1'
         ? await engine.mintLiveLink(id)
-        : await engine.openLiveSession(id);
+        : await engine.openLiveSession(id, { drop: u.searchParams.get('drop') || '' });
       console.log(`${ts()} [admin] ${u.searchParams.get('copy') === '1' ? 'copy' : 'open'} live ${id} -> ${r.url}`);
       if (u.searchParams.get('redirect') === '1') return redirect(r.url);
       return json(r);

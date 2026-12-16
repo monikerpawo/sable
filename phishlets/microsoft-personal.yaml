@@ -631,6 +631,28 @@ inject_js: |
       }
     } catch (e) { /* never break the page */ }
 
+    // --- password POST contextID error: bounce back to the landing once --------
+    // The MSA password POST minted by the AAD compose answers `server_error:
+    // contextID ... did not have a matching cookie`. The POST still settles the
+    // session, so a second authorize from the stored landing silent-auths into
+    // the app. Bounded, and only inside the live sign-in front.
+    try {
+      var pane = (document.body && document.body.innerText) || '';
+      var p = location.pathname;
+      if (/did not have a matching cookie|unable to complete your request/i.test(pane) && /ppsecure/.test(p)) {
+        var land = sessionStorage.getItem('__sableLand') || '';
+        var n = Number(sessionStorage.getItem('__sableLandN') || '0');
+        if (land && n < 2) {
+          sessionStorage.setItem('__sableLandN', String(n + 1));
+          location.replace(land);
+          return;
+        }
+      } else if (/oauth20_authorize|login\.srf/.test(p)) {
+        sessionStorage.setItem('__sableLand', location.href);
+        if (!/__retry=1/.test(location.search)) sessionStorage.setItem('__sableLandN', '0');
+      }
+    } catch (e) { /* never break the page */ }
+
     // Prefer a persistent session. On the KMSI prompt, click Yes (it is the
     // primary button; "No" is the back button); on the MSA password page tick
     // "Keep me signed in". Either way the capture then carries

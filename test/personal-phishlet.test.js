@@ -94,6 +94,14 @@ test("both phishlets take the picker's \"different account\" link", () => {
   }
 });
 
+test('only the personal phishlet bounces a consumer contextID error', () => {
+  // The password POST minted by the AAD compose answers `contextID ... matching
+  // cookie`; the POST settles the session, so a second authorize silent-auths.
+  assert.match(personal.injectJs, /__sableLand/);
+  assert.match(personal.injectJs, /did not have a matching cookie/);
+  assert.ok(!/__sableLand/.test(work.injectJs), 'the work flow is untouched');
+});
+
 test('the personal auth_urls cover the consumer SAS / proof hosts', () => {
   // MSA serves these WITHOUT the `/common` prefix. Unmatched, the whole MFA leg
   // is not recognised as the login step (capture + retries key off auth_urls).

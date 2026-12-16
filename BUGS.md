@@ -429,10 +429,12 @@ The current cover is a generic card; no logo/hero/feature art.
   reproducing. Next: diff a *visitor* password POST (works) against a replay one
   at header level — the difference is the seeded jar plus the `/.sable/reset`
   hop, so test the reset first (replay with the reset target stripped).
-- **Resolved:** the reset hop was not it — the injector's *warm-up* pre-fetched
-  the authorize document before the navigation, so the page rendered for two MSA
-  contexts. Consumer entries now warm `/favicon.ico` instead; the password POST
-  answers 200. See #21.
+- **Resolved:** three layers. The injector's warm-up pre-fetched the authorize
+  document (now a `/favicon.ico` warm for consumer entries); resync re-planted
+  the transient context cookies after the page minted its own (now skipped for
+  consumer replays); and MSA never sets `NAP` on the AAD-compose page at all, so
+  the personal inject bounces the (recoverable) error back to the landing once.
+  See #21.
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
@@ -874,26 +876,26 @@ The current cover is a generic card; no logo/hero/feature art.
 
 ## 21. [done] Consumer replay stops at the password page
 - **Symptom:** opening a consumer (MSA) session live never reaches the inbox.
-- **Cause 1 (fixed, deployed):** the one-shot injector was served from the apex,
-  and __Host-MSAAUTH(P) cannot carry a Domain, so the cookie was stored on the
-  apex while the app lives on loginp.*. The injector now serves from the target
-  host and forces __Host- host-only at Path=/. Proven: the cookie is in the
-  planted set now.
-- **Cause 2 (fixed, deployed):** the injector's warm-up hop pre-fetched the
-  authorize DOCUMENT (`fetch(T)`), then navigated to it again. MSA mints the
-  sign-in context on the first render, keeps the `NAP` cookie, and the second
-  render hands back a `contextid` that does not match that cookie - the password
-  POST died with `server_error: contextID ... did not have a matching cookie`
-  (same wall as 6o/6q, but ours, not a stale replay). The injector now warms an
-  inert same-origin subresource (`/favicon.ico`) for a consumer entry, so the
-  authorize is fetched exactly once, like a visitor's first hit. Work entries
-  keep the old document warm-up.
-- **Verified (live, prod):** fresh personal capture -> live link -> landing ->
-  password typed -> `ppsecure/post.srf` **200** (was 400), no picker, request log
-  shows one authorize GET with the favicon warm before it.
-- **Do not:** warm the authorize document on a consumer replay again (add the
-  idle subresource instead), or widen SABLE_STALE_REPLAY_MS on a day-old jar and
-  call it fixed.
+- **Cause 1 (fixed):** the one-shot injector was served from the apex, and
+  __Host-MSAAUTH(P) cannot carry a Domain, so the cookie was stored on the apex
+  while the app lives on loginp.*. The injector now serves from the target host
+  and forces __Host- host-only at Path=/.
+- **Cause 2 (fixed):** the injector's warm-up pre-fetched the authorize document
+  and then navigated to it again, so MSA rendered two contexts; and the resync
+  top-up re-planted `esctx`/`NAP` from the jar *after* the page minted its own,
+  so the password POST answered `server_error: contextID ... did not have a
+  matching cookie`. Consumer entries now warm `/favicon.ico` and resync skips the
+  transient context names (work replays keep every cookie - `esctx` is auth
+  there).
+- **Cause 3 (fixed, the visible one):** MSA never set `NAP` on the AAD-compose
+  password page, so the POST had no context cookie at all. The page's own error
+  is recoverable - the POST settles the session - so the personal `inject_js`
+  now bounces a `contextID` error back to the stored landing once (bounded, 2
+  tries); the second authorize silent-auths into the app.
+- **Verified (live, prod):** 3/3 personal replays reach the inbox (one via the
+  POST, two silent); work visitor and work replay both still PASS.
+- **Do not:** warm the authorize document on a consumer replay, re-plant context
+  cookies on resync, or add the bounce to the work phishlet.
 
 ## 22. [done] Work replay verified against the VPS
 - Three work jars (up to 268 cookies, ESTSAUTH present) all land on the
@@ -962,3 +964,55 @@ The current cover is a generic card; no logo/hero/feature art.
 - **Graph quirks:** use the Graph PowerShell client, not the CLI client
   (`AADSTS65002`); `POST softwareOathMethods` 400s although GET works, so enrol via
   the security-info UI.
+
+## 26. [done] A finished work login shows as "stalled" on the sessions list
+- **Symptom:** a victim completed a work sign-in (mike@keysstonerv.com, ESTSAUTH +
+  refresh_token captured) yet the row sat at the top of the list badged `stalled`.
+- **Cause (proved):** the victim first touched a personal account, so the proxy
+  chained the work capture under that earlier session (`parent_id`). The list groups
+  by chain and renders `g.rep`, which `groupSessions` took as the **root** - always
+  the oldest step. The group sorts by its newest member, so it climbed to the top
+  while still showing the old stalled parent. The child row itself was READY/login;
+  expanding proved it. `donnacarver741@gmail.com` (parent) was the stalled row.
+- **Fix:** `groupSessions` picks `rep` = the freshest item by victim-side `seenOf`,
+  so account, badge and cookies describe the newest capture. `key` stays the root id
+  so expand/selection do not jump when a new child lands. No data change; overview
+  and sessions share the same builder.
+- **Do not:** judge a capture chain by its root. A chain is a browser's progression;
+  the newest step is the one an operator acts on.
+- **Also (same session):** the work replay did not open. The Live link landed on
+  AAD's **"Pick an account"** and sat there, even with ESTSAUTH planted.
+- **Cause (proved):** two independent gaps. (a) `select_account` was only dropped
+  for *consumer* replays; the work branch kept it, so AAD always redrew the
+  picker. (b) A reused operator profile still holds the previous account's
+  cookies, and the `__keep` expiry emitted `Domain=` on `__Host-*` deletes,
+  which browsers ignore — so the second account's tile survived and AAD listed
+  it. `prompt` alone is not enough once two accounts are present.
+- **Fix:** work replays drop `select_account` like consumer ones; `__Host-*`
+  delete cookies stay host-only (Path=/, no Domain); and the authorize gets a
+  `login_hint` of the captured UPN (`replayUpn` walks `replaySrc` back to the
+  victim row) so AAD selects that account silently.
+- **Verified:** replay-smoke `RESULT PASS` (silent sign-in, `no real-host leak`,
+  no 5xx); a clicked Live tab lands in the KEYSTONE RV inbox with a second account
+  still signed in on the profile.
+- **Still bit twice after the first deploy:**
+  * The working tree had `const targetPath` in `continueSecure` while the code
+    reassigns it (`withPrefill`, landing, sso carry) - the very first authorize
+    threw `TypeError: Assignment to constant variable` and the proxy crash-looped
+    under Cloudflare, which surfaced as **error 520** in the operator's browser.
+    `node --check` and the unit tests never execute that method, so it passed all
+    checks. Fixed by restoring `let`.
+  * A phantom replay row is reused across attempts, and its own snapshot drifts to
+    whichever realm the last attempt reached. After one consumer hop the row judged
+    itself consumer forever and opened the OTHER signed-in account (steven
+    dutton) instead of Mike. `isWorkSession` now resolves the realm from
+    `replaySrc` (the victim capture), not the phantom's latest snapshot.
+- **Do not:** trust the phantom row's own snapshot for realm, and do not make
+  `continueSecure`'s locals `const` unless the reassignments go too.
+- **"Session link expired":** the copied live link is single-use with a ~10 min
+  TTL by design; that message is the TTL, not the replay fault above.
+- **Password page on an old jar:** an "Enter password" card for the *right* account
+  is AAD's server-side session ageing out (~1 h), not a proxy fault - the planted
+  cookie expiry is 180 d and meaningless. Type the captured password once (drawer
+  Credentials) to renew, or keep it warm with **Refresh cookies** / the keepalive
+  walk. A jar recaptured minutes ago still opens silently.

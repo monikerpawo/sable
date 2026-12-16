@@ -377,7 +377,9 @@ class LiveSessionStore {
     // Land on `/.sable/reset` first (same origin as the app) so the proxy wipes
     // this origin's client storage before the app boots - without it a reused
     // operator profile reuses the previous victim's cached MSAL token.
-    const resetUrl = `${origin}/.sable/reset?to=${encodeURIComponent(target)}`;
+    const resetUrl = url.searchParams.get('noreset') === '1'
+      ? target
+      : `${origin}/.sable/reset?to=${encodeURIComponent(target)}`;
     // Consumer (MSA) replays must NOT pre-fetch the authorize document: that GET
     // mints the MSA sign-in context once, the navigation then renders the same
     // page for a SECOND context, and the password POST is answered

@@ -46,8 +46,9 @@ test('a work jar folds the authority to common and the scope to AAD', () => {
   assert.match(out, /^\/common\/oauth2\/v2\.0\/authorize/);
   assert.match(out, /https%3A%2F%2Foutlook\.office\.com%2F\.default/);
   assert.doesNotMatch(out, /MBI_SSL/);
-  // Work keeps its prompt: ESTSAUTH completes the picker by itself.
-  assert.match(out, /prompt=select_account/);
+  // Work drops the re-picker too: ESTSAUTH names the account, and a reused
+  // operator profile would otherwise sit on "Pick an account".
+  assert.doesNotMatch(out, /prompt=select_account/);
 });
 
 test('a consumer jar pins common to consumers instead of letting AAD hop raw', () => {

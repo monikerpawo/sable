@@ -284,7 +284,7 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
     await submitForm();
     }
   } else {
-    if (/verify your email|we.ll send a code|send code/i.test(await bodyText())) {
+    if (!process.env.FLOW_SKIP_SEND && /verify your email|we.ll send a code|send code/i.test(await bodyText())) {
       const mail = process.env.FLOW_MAIL || 'stevedutton186@gmail.com';
       const f = await typeText('#proof-confirmation-email-input', mail);
       if (f) {

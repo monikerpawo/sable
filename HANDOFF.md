@@ -165,9 +165,9 @@ Real test victims, kept for replay practice:
 - `scripts/repro-live-browser.cjs` (real Chrome replay test), `scripts/dc-live.cjs` (device code),
   `scripts/flow-smoke.cjs` (**victim-flow walk, run before/after any proxy edit**),
   `scripts/smoke-1..9.mjs`, `scripts/lab-setup.ps1` (dev-box hosts entries; currently DISABLED).
-- Tests: `node --test` → **657 pass**. Flow: `node scripts/flow-smoke.cjs --account work`
+- Tests: `node --test` → **661 pass**. Flow: `node scripts/flow-smoke.cjs --account work`
   (or `--account personal --code <emailed code>`) → **RESULT PASS**.
-  Replay: `node scripts/replay-smoke.cjs --account personal [--code …]` → **RESULT PASS**.
+  Replay: `node scripts/replay-smoke.cjs --account personal|work [--code …]` → **RESULT PASS**.
 
 ## Environment gotchas (this box / this network) — all learned the hard way
 1. **NordVPN/NordWhisper kills outbound port 22.** If `ssh`/Helm can't reach the VPS, disconnect the VPN.
@@ -213,8 +213,11 @@ Real test victims, kept for replay practice:
 - **The OWA shell cache is keyed per phishlet** (`name|origHost|path`). Work and personal share `outlook.cloud.microsoft` but not the map that rewrites it; a shared entry handed a personal visit the work copy (`login.<base>` authority) and the app booted on the wrong phishlet and looped on the AAD picker.
 - **The KMSI clicker must match the plain MSA `Yes` button by text.** The MSA "Stay signed in?" view has no `#idSIButton9` and no `input[value=Yes]`; without the text fallback the flow parks there and the jar keeps a session cookie instead of `__Host-MSAAUTHP`.
 - **A stale consumer replay must not be pointed at the app.** `buildLiveContext` drops the captured `NAP`/`esctx`/`fpc` context, and past 30 min also `__Host-MSAAUTH*`, then targets the sign-in landing. Seeding a stale MSA session makes AAD show the account picker, and the tile POST dies with `contextID ... matching cookie`.
-- **A consumer replay must not pre-fetch the authorize document.** MSA keeps the `NAP` from the first render, so the navigation's `contextid` no longer matches it and the password POST 400s. `LiveSessionStore` warms `/favicon.ico` for a `consumer` entry and keeps the target warm-up for work (`live-session.test.js`).
+- **A consumer replay must not pre-fetch the authorize document.** `LiveSessionStore` warms `/favicon.ico` for a `consumer` entry and keeps the target warm-up for work (`live-session.test.js`).
+- **Resync must not re-plant context cookies on a consumer replay.** `ProxyServer.resyncSkip` filters `NAP`/`esctx*`/`MSP*`/`fpc` for consumer sessions only; a re-planted context id makes the password POST answer `contextID ... matching cookie`. Work keeps every cookie (`test/resync-realm.test.js`).
+- **The MSA password POST context error is bounced, not fatal.** The POST settles the session, so `microsoft-personal.yaml` stashes the landing and re-navigates once (2 tries) on the error page; the second authorize silent-auths. Only the personal phishlet carries it.
 - **Personal vs work separation is by realm, not guesswork.** `buildLiveContext` treats a session as consumer only for the `microsoft-personal` phishlet, or for a Microsoft-lure jar with no `ESTSAUTH` but an MSA identity cookie; anything with `ESTSAUTH` never sees the consumer rules. `authorityMode()` takes the work branch for any ESTSAUTH jar ahead of the personal flag.
+- **`/api/live/<id>?drop=…` is the replay diagnostic knob** (comma list, temporary): `identity`, `hint`, `live` (MSA-native landing), `keepctx` (skip the transient strip). Handy before changing defaults.
 - **`redirect_uri` canonicalises to `outlook.cloud.microsoft`**, not `outlook.live.com` — MSA answers `invalid_request ... not valid` for the live front now.
 - **A bare registrable domain goes to the entry that can serve it, never the
   apex.** `microsoftonline.com` has no A record; only the `orig_sub` form answers.
