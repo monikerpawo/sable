@@ -1016,3 +1016,37 @@ The current cover is a generic card; no logo/hero/feature art.
   cookie expiry is 180 d and meaningless. Type the captured password once (drawer
   Credentials) to renew, or keep it warm with **Refresh cookies** / the keepalive
   walk. A jar recaptured minutes ago still opens silently.
+
+## 25. [done] A consumer replay always shows the Microsoft sign-in page
+- **Symptom:** "Open live" on any `microsoft-personal` capture (fresh or hours old)
+  landed on `live.<apex>/oauth20_authorize.srf` with an empty "Sign in" card and
+  needed the password typed, even though the jar carried a live MSA session.
+- **Cause (proved):** two layers, both in `buildLiveContext`/`LiveSessionStore`.
+  (1) The consumer branch dropped `MSPAuth`/`MSPProf` - the MSA session itself -
+  on every replay, so the live front could only render the sign-in form; only the
+  per-authorize `NAP`/`esctx`/`fpc` context actually had to go. (2) The replay was
+  targeted at the AAD `consumers` landing, so the injector was served from
+  `loginp` and the host-only `__Host-MSAAUTH(P)` was stored there - the MSA front
+  at `livep` never saw it. `[ckset]` proved the browser stored it on the AAD host
+  while the front's own responses re-set it on the right one seconds later.
+- **Fix:** consumer replays target the live front's own authorize
+  (`livep/oauth20_authorize.srf` + the landing query) with the session kept, so
+  the front silent-auths into a code - the exact hop the app makes after a login.
+  The injector is served from the cookie owner (`entry.cookieHost`) so `__Host-`
+  lands on `livep`; `login_hint` rides along for the stale fallback, which drops
+  only the dead session pair past 30 min. Work is untouched (consumerRealm only).
+- **Also fixed here:** the smoke walked into a navigation (a `send` across a
+  document change never resolved) and hung; CDP calls now time out and every step
+  re-checks the current view before typing.
+- **Cosmetic 5xx:** the mailbox boot fires `GetMailboxAutoReplyConfiguration` with
+  an empty `{}` payload and Microsoft answers `500 ArgumentException` (same shape
+  directly on the real host; every other `GetMailbox*Configuration` is 200). It
+  does not block the inbox, so both smoke gates exclude it (and bug 5's
+  `GetAccessTokenforResource`); `relay` now logs any failing `service.svc` action.
+- **Verified (prod):** fresh consumer replay silent-auths to `Inbox - Jaded Tools -
+  Outlook` with no password page; a 6 h old consumer replay falls back to the
+  pre-filled sign-in, POSTs 200 and lands. `replay-smoke` personal + work and
+  `flow-smoke` personal + work all PASS; 661 tests.
+- **Do not:** re-drop `MSPAuth`/`MSPProf` on a consumer replay, serve the
+  injector from the AAD host for a consumer entry, or route a consumer replay
+  through AAD's `consumers` compose (the picker/password POST is the fragile leg).

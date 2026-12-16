@@ -167,7 +167,7 @@ test('completing the wizard with a NEW domain renames live hosts', async () => {
   }
 });
 
-test('a consumer replay keeps identity cookies and drops the stale MSA context', async () => {
+test('a consumer replay keeps the MSA session and drops the stale context', async () => {
   const root = workspace();
   const { httpPort, httpsPort } = portPair(8);
   fs.writeFileSync(path.join(root, 'data', 'setup.json'), JSON.stringify({
@@ -196,21 +196,29 @@ test('a consumer replay keeps identity cookies and drops the stale MSA context',
       { name: 'fpc', value: 'f', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true }
     ] });
     engine.db.markCaptured(sid, at);
-    // A fresh capture keeps the session and targets the app.
+    engine.db.addCapture({ sessionId: sid, at, kind: 'credential', name: 'username', value: 'jade@outlook.com' });
+    // A fresh capture keeps the session, drops only the flow context, and starts
+    // on the MSA front's authorize (silent code, no password page).
     await engine.openLiveSession(sid);
     let entry = [...engine.live.tokens.values()].pop();
     let names = new Set(entry.cookies.map((c) => c.name));
-    for (const n of ['__Host-MSAAUTHP', 'MSPCID', 'MUID']) assert.ok(names.has(n), n + ' kept');
-    for (const n of ['NAP', 'ANON', 'MSPAuth', 'esctx-abc', 'fpc']) assert.strictEqual(names.has(n), false, n + ' dropped');
-    assert.match(entry.targetUrl, /\/consumers\/oauth2\/v2\.0\/authorize\?/, 'consumer replay targets the landing');
+    for (const n of ['__Host-MSAAUTHP', 'MSPCID', 'MUID', 'MSPAuth']) assert.ok(names.has(n), n + ' kept');
+    for (const n of ['NAP', 'ANON', 'esctx-abc', 'fpc']) assert.strictEqual(names.has(n), false, n + ' dropped');
+    assert.match(entry.targetUrl, /^https:\/\/livep\.newzone\.example(?::\d+)?\/oauth20_authorize\.srf\?/,
+      'consumer replay targets the MSA front authorize, not the AAD compose');
+    assert.match(entry.targetUrl, /login_hint=jade%40outlook\.com/);
+    // `__Host-` is host-only, so the injector must serve from the MSA front or the
+    // browser stores it on the AAD host and the front never sees a session.
+    assert.strictEqual(entry.cookieHost, 'livep.newzone.example');
 
-    // Once stale, the dead session is dropped too and the replay starts on the
-    // sign-in landing with the account prefilled, avoiding the broken picker.
+    // Once stale, the dead session is dropped too and the identity is kept so the
+    // sign-in fallback can be prefilled.
     const old = Date.now() - 3 * 3600 * 1000;
     const sid2 = 's-msa2';
     engine.db.ensureSession({ sessionId: sid2, phishlet: 'microsoft-personal', host: 'login.newzone.example', at: old, ip: '1.2.3.4', ua: 'x', referer: '' });
     engine.db.addSnapshot({ sessionId: sid2, at: old, reason: 'credential', cookies: [
       { name: '__Host-MSAAUTHP', value: 'sess', domain: '', path: '/', secure: true, httpOnly: true },
+      { name: 'MSPAuth', value: 'dead', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true },
       { name: 'MSPCID', value: 'cid', domain: 'oldzone.test', path: '/', secure: true, httpOnly: true }
     ] });
     engine.db.addCapture({ sessionId: sid2, at: old, kind: 'credential', name: 'username', value: 'jade@outlook.com' });
@@ -218,8 +226,9 @@ test('a consumer replay keeps identity cookies and drops the stale MSA context',
     entry = [...engine.live.tokens.values()].pop();
     names = new Set(entry.cookies.map((c) => c.name));
     assert.strictEqual(names.has('__Host-MSAAUTHP'), false, 'stale session dropped');
+    assert.strictEqual(names.has('MSPAuth'), false, 'stale session dropped');
     assert.ok(names.has('MSPCID'), 'identity still kept');
-    assert.match(entry.targetUrl, /\/consumers\/oauth2\/v2\.0\/authorize\?/, 'stale replay targets the landing');
+    assert.match(entry.targetUrl, /\/oauth20_authorize\.srf\?/, 'stale replay targets the live front');
   } finally {
     await engine.stop();
   }

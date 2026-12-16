@@ -122,7 +122,16 @@ async function launch() {
   ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => { ws.onopen = r; });
   let id = 0; const pend = new Map();
-  send = (m, p = {}) => new Promise((res) => { const my = ++id; pend.set(my, res); ws.send(JSON.stringify({ id: my, method: m, params: p })); });
+  // A call sent across a navigation can go unanswered by the old execution
+  // context; without a timeout the whole walk hangs (it did, on a silent replay
+  // that reached the inbox mid-step).
+  send = (m, p = {}) => new Promise((res) => {
+    const my = ++id;
+    const done = (v) => { clearTimeout(t); pend.delete(my); res(v); };
+    const t = setTimeout(done, 15000);
+    pend.set(my, done);
+    try { ws.send(JSON.stringify({ id: my, method: m, params: p })); } catch (e) { done(undefined); }
+  });
   ws.onmessage = (x) => {
     const m = JSON.parse(x.data);
     if (m.id && pend.has(m.id)) { pend.get(m.id)(m.result); pend.delete(m.id); return; }
@@ -156,6 +165,20 @@ async function launch() {
   docs = []; offhost = new Set(); ppsecure = null; pageErr = []; reqMap = {};
 }
 const bodyText = async () => String((await ev('document.body?document.body.innerText:""')) || '');
+// The replay is already where it belongs (the app boots from a silent authorize
+// and the identifier view can flash by). Steps must not type into a page that
+// has moved on.
+const appLoaded = async () => {
+  const href = String(await ev('location.href') || '');
+  const title = String(await ev('document.title') || '');
+  if (/sign in to your account/i.test(title)) return false;
+  // The mailbox title ("Inbox - <name> - Outlook") is authoritative, and the app
+  // sits on the origin root for a moment while MSAL exchanges the code before it
+  // moves to /mail/.
+  if (/outlookcloud\.[^/]+\//.test(href) && /-\s*Outlook\s*$/i.test(title)) return true;
+  if (/new mail|good (morning|afternoon|evening)/i.test(await bodyText())) return true;
+  return false;
+};
 const vis = (s) => ev(`(function(){var e=document.querySelector(${JSON.stringify(s)});return !!(e&&e.getClientRects().length)})()`);
 const type = (s, v) => ev(`(function(){var l=[...document.querySelectorAll(${JSON.stringify(s)})];var e=l.find(x=>x.getClientRects().length)||l[0];if(!e)return false;e.focus();var st=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;st.call(e,${JSON.stringify(v)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
 async function typeText(sel, text) {
@@ -245,9 +268,11 @@ async function relayedCode() {
 
   try {
     await launch();
+    log('INFO browser up');
     await send('Page.navigate', { url: live.url + (NORESET ? '?noreset=1' : '') });
     await sleep(2500);
     const hadCover = await waitForSoft(() => ev(`!!document.querySelector('form[action*="/.sable/cover"]')`), 8000);
+    log('INFO after open: cover=' + hadCover + ' url=' + String(await ev('location.href') || '').slice(0, 90));
     if (hadCover) {
       pass('cover page');
       await ev(`(function(){var f=document.querySelector('form[action*="/.sable/cover"]');if(f)f.requestSubmit()})()`);
@@ -255,23 +280,38 @@ async function relayedCode() {
     }
   } catch (e) { fail('browser boot', e.message); return finish(); }
 
-  // The injector lands on the sign-in landing for a consumer replay (identifier
-  // prefilled on the work one is not: type it when the field is there).
-  if (await waitForSoft(() => vis(ID_SEL), 15000)) {
+  // Wait for whichever view the replay lands on: the identifier (stale session),
+  // the password (dead session), a code, or straight into the app (the silent
+  // authorize a live session gets). Waiting for the password alone burned 25 s
+  // on every good replay.
+  const firstView = await waitForSoft(async () =>
+    (await vis(ID_SEL)) || (await vis(PASS_SEL)) || (await vis(CODE_SEL)) || (await appLoaded()), 30000);
+  log('INFO first view=' + firstView);
+
+  // The identifier is prefilled by `login_hint`; type only if the field is still
+  // there after the page settles.
+  if (await vis(ID_SEL)) {
     await settledField(ID_SEL);
-    const pre = String(await ev(`(document.querySelector(${JSON.stringify(ID_SEL)})||{}).value||''`));
-    if (!pre) { await typeText(ID_SEL, A.upn); await sleep(300); await submitForm(); }
-    else { pass('identifier prefilled'); await submitForm(); }
-    await sleep(1500);
+    // A silent authorize can complete between the field being seen and now.
+    if (await vis(ID_SEL)) {
+      const pre = String(await ev(`(document.querySelector(${JSON.stringify(ID_SEL)})||{}).value||''`));
+      if (!pre) { await typeText(ID_SEL, A.upn); await sleep(300); await submitForm(); }
+      else { pass('identifier prefilled'); await submitForm(); }
+      await sleep(1500);
+    } else if (await appLoaded()) pass('identifier skipped (silent authorize)');
   }
 
   // MSA may demand a proof before the password ("Verify your email"): take
   // "Use your password" so the run still exercises the password POST.
   if (await waitForSoft(async () => /verify your email|use your password/i.test(await bodyText()), 20000)) {
+    log('INFO proof pane');
     if (await clickText('/^use your password$/i')) { pass('proof pane: took use-your-password'); await sleep(1800); }
   }
 
-  const gotPassword = await waitForSoft(() => vis(PASS_SEL), 25000);
+  // Stop waiting the moment the app boots (a live session never shows a password).
+  const pwdWait = await waitForSoft(async () => (await vis(PASS_SEL)) || (await appLoaded()), 25000);
+  const gotPassword = pwdWait && await vis(PASS_SEL);
+  log('INFO password view=' + gotPassword);
   if (gotPassword) await settledField(PASS_SEL);
   if (gotPassword) {
     try {
@@ -288,7 +328,7 @@ async function relayedCode() {
     // A complete jar signs in silently and boots straight into the app; that is
     // the strongest replay, not a missing step. (The picker branch above stays a
     // FAIL: there the replay is waiting on a click.)
-    else if (/outlook/i.test(String(await ev('document.title'))) && /new mail|inbox|outlook/i.test(pane)) pass('password page (jar already signed in)');
+    else if (await appLoaded() || /new mail/i.test(pane)) pass('password page (jar already signed in)');
     else fail('password page', 'title=' + await ev('document.title') + ' | ' + pane);
   } else {
     pass('password page');
@@ -368,21 +408,26 @@ async function relayedCode() {
 
   const wantApp = Boolean(CODE) || Boolean(CODE_FILE) || ACCOUNT === 'work';
   const landed = await waitForSoft(async () => {
-    const href = String(await ev('location.href') || '');
-    const title = String(await ev('document.title') || '');
-    if (/outlookcloud\.[^/]+\/(mail|owa)\//.test(href) && !/sign in to your account/i.test(title)) return true;
-    return /inbox|new mail|outlook|good (morning|afternoon|evening)|documents|open in/i.test(await bodyText());
+    if (await appLoaded()) return true;
+    return /inbox|outlook|documents|open in/i.test(await bodyText());
   }, 90000);
   if (landed) pass('flow completes');
   else if (wantApp) fail('flow completes', String(await ev('location.href')).slice(0, 140) + ' | ' + String(await ev('document.title')));
   else log('INFO flow stops before the app (relay a code with --code)');
 
-  // The proxy must report the session's requests and no 5xx.
+  // The proxy must report the session's requests and no 5xx. One OWA boot call is
+  // answered 500 by Microsoft itself (`GetMailboxAutoReplyConfiguration` with an
+  // empty `{}` payload -> ArgumentException, reproduced on the real host; every
+  // other GetMailbox*Configuration action is 200) and the mailbox renders. Bug
+  // 5's `GetAccessTokenforResource` 500 is the same cosmetic class.
+  const COSMETIC_5XX = /action=GetMailboxAutoReplyConfiguration|action=GetAccessTokenforResource/;
   try {
     const logs = await api('/api/logs.json?limit=400');
     const mine = logs.filter((r) => r.session_id === sid);
-    const bad = mine.filter((r) => r.status >= 500);
+    const allBad = mine.filter((r) => r.status >= 500);
+    const bad = allBad.filter((r) => !COSMETIC_5XX.test(String(r.url)));
     if (bad.length) fail('no 5xx on the replay', bad.length + ' e.g. ' + bad[0].host + String(bad[0].url).slice(0, 80));
+    else if (allBad.length) pass('no 5xx on the replay (' + allBad.length + ' cosmetic OWA settings)');
     else pass('no 5xx on the replay');
     const post = mine.filter((r) => /ppsecure/.test(String(r.url))).pop();
     if (post) log('INFO engine log: ppsecure ' + post.status);
