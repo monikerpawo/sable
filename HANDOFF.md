@@ -125,6 +125,22 @@ Real test victims, kept for replay practice:
   registered + verified from the security-info QR). Sign-in shows a push first
   (an old seed-less Authenticator is still the default and cannot be deleted
   while it is default); take **Use a verification code** and submit the TOTP.
+- `kendal@billtwellinc.com` / `Mathebulalungile!1` — **MFA armed 2026-12-16** to
+  exercise the MFA path: TOTP seed `MGWHF5GBMQZMX2Q5` (softwareOath, verified) and
+  CA policy `CA-mfa-test-kendal` (`4acc99a5-b6e5-435d-8f92-d396c123bd6d`,
+  includeUsers = kendal only, MFA, all apps). Undo with
+  `PATCH /identity/conditionalAccess/policies/<id> {"state":"disabled"}`, then
+  delete the method or the policy. `henry@swarovkioptic.com` stays the no-MFA
+  control.
+- Graph from a script: the **Azure CLI client** (`04b07795-…`) cannot get Graph
+  scopes over ROPC (`AADSTS65002`). Use the **Graph PowerShell** client
+  (`14d82eec-204b-4c2f-b7e8-296a70dab67e`) with scope
+  `https://graph.microsoft.com/.default` — its `.default` carries
+  `UserAuthenticationMethod.ReadWrite.All` and `Policy.ReadWrite.ConditionalAccess`.
+  `POST …/authentication/softwareOathMethods` answers 400 ("resource not found")
+  even though `GET` on the same collection works, so enrol the TOTP through the
+  security-info UI (`.tmp-mfa-reg.cjs`: QR → decode `secret=`, then the
+  `#TextField…` code box) — that creates the method verified.
 - `breakglass@` is the Graph/admin account (`scripts/aitm-cli.cjs` neighbour;
   `.tmp-bgpass.txt` only on the dev box). Scopes used live:
   `UserAuthenticationMethod.ReadWrite.All` + `User.ReadWrite.All` etc.

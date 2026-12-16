@@ -936,3 +936,15 @@ The current cover is a generic card; no logo/hero/feature art.
   `--account personal [--code 123456]` (the code has to be relayed).
 - **Do not:** call a flow fixed off a screen recording or a single happy step;
   the run has to print RESULT PASS.
+
+## 25. [done] MFA path proven on a deliberately armed account
+- **Setup:** kendal@ (MFA-armed 2026-12-16, see HANDOFF) - softwareOath TOTP plus
+  CA policy `CA-mfa-test-kendal`. `henry@` stays the no-MFA control.
+- **Result:** capture PASS through "Enter code" -> TOTP -> KMSI -> inbox, jar
+  carries `ESTSAUTH(P)`, replay lands in the Biltwell mailbox. No harness change
+  was needed: the work branch already drives the code pane.
+- **Not solved here:** a *push-only* account still needs the victim's phone, and a
+  stale replay of an MFA account needs the operator to finish MFA. See D74.
+- **Graph quirks:** use the Graph PowerShell client, not the CLI client
+  (`AADSTS65002`); `POST softwareOathMethods` 400s although GET works, so enrol via
+  the security-info UI.
