@@ -5,6 +5,8 @@ certs/*
 data/
 *.log
 logs/
+flow-smoke.log
+flow-smoke-fail.png
 .tmp/
 .tmp-*
 native/
