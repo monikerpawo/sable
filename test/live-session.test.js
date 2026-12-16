@@ -46,11 +46,32 @@ test('live session plants every cookie and warms the target', async () => {
   // The target also carries the planted jar's name list so the proxy can expire
   // stale cookies from a previous replay on the target host.
   assert.match(res.body, /__keep=ESTSAUTH%2Cfpc/, 'target carries the __keep list');
+  // A work entry still warms the authorize/app document itself.
+  assert.ok(JSON.parse(/var W=(.*?),R=/.exec(res.body)[1]).includes('login.sable.test'), 'work warms the target');
   assert.ok(res.setCookie.some((c) => c.startsWith('ESTSAUTH=v') && /Domain=sable\.test/i.test(c)), 'domain cookie is scoped to the base');
   assert.ok(res.setCookie.some((c) => c.startsWith('fpc=w') && !/Domain=/i.test(c)), 'host-only cookie carries no Domain');
 
   const again = await get(url);
   assert.strictEqual(again.status, 410, 'the token is single-use');
+  await store.stop();
+});
+
+test('a consumer entry warms an inert subresource, not the authorize document', async () => {
+  // Pre-fetching the MSA authorize document made the flow render the sign-in
+  // context twice and the password POST then died on `contextID ... matching
+  // cookie`; the warm-up must be a subresource for a consumer replay.
+  const store = new LiveSessionStore();
+  await store.start();
+  const token = store.register({
+    consumer: true,
+    cookies: [{ name: '__Host-MSAAUTH', value: 'v', path: '/', secure: true }],
+    targetUrl: 'https://loginp.sable.test:8443/consumers/oauth2/v2.0/authorize?client_id=x'
+  });
+  const res = await get(store.url(token));
+  assert.strictEqual(res.status, 200);
+  assert.match(/var W=(.*?),R=/.exec(res.body)[1], /favicon\.ico"/, 'warm-up is the inert subresource');
+  assert.match(/,R=(.*?),d=/.exec(res.body)[1], /authorize/, 'the reset still targets the authorize landing');
+  assert.match(/,R=(.*?),d=/.exec(res.body)[1], /__keep(%3D|=)/, 'the landing still carries the jar list');
   await store.stop();
 });
 

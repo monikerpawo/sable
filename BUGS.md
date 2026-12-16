@@ -395,7 +395,7 @@ The current cover is a generic card; no logo/hero/feature art.
   itself, and the jar now carries `__Host-MSAAUTHP` (persistent) instead of the
   session-only `__Host-MSAAUTH`.
 
-## 6q. [doing] A personal replay died on the account picker (contextID error)
+## 6q. [done] A personal replay died on the account picker (contextID error)
 - **Symptom:** "Open live" on a personal capture reached the AAD/MSA account
   picker, and clicking the tile answered `server_error: The contextID supplied in
   the request did not have a matching cookie` — the same wall as 6o, but on
@@ -429,6 +429,10 @@ The current cover is a generic card; no logo/hero/feature art.
   reproducing. Next: diff a *visitor* password POST (works) against a replay one
   at header level — the difference is the seeded jar plus the `/.sable/reset`
   hop, so test the reset first (replay with the reset target stripped).
+- **Resolved:** the reset hop was not it — the injector's *warm-up* pre-fetched
+  the authorize document before the navigation, so the page rendered for two MSA
+  contexts. Consumer entries now warm `/favicon.ico` instead; the password POST
+  answers 200. See #21.
 
 ## 6. [open] Google consumer sign-in rejected at the identifier step (BotGuard rrk=46)
 - **Symptom:** entering a real `@gmail.com` address on `accounts.<base>` lands on
@@ -868,22 +872,28 @@ The current cover is a generic card; no logo/hero/feature art.
 - **Decide:** bounce foreign hosts too (update the smoke), or scope
   `bare_redirect` to hosts under the base (keep the test).
 
-## 21. [doing] Consumer replay stops at the password page
+## 21. [done] Consumer replay stops at the password page
 - **Symptom:** opening a consumer (MSA) session live never reaches the inbox.
 - **Cause 1 (fixed, deployed):** the one-shot injector was served from the apex,
   and __Host-MSAAUTH(P) cannot carry a Domain, so the cookie was stored on the
   apex while the app lives on loginp.*. The injector now serves from the target
   host and forces __Host- host-only at Path=/. Proven: the cookie is in the
   planted set now.
-- **Cause 2 (open):** with a capture older than 30 min the jar still cannot silent
-  auth. Keeping __Host-MSAAUTH renders the account picker and its POST dies on
-  server_error: contextID ... did not have a matching cookie; keeping NAP/
-  esctx instead gives a blank identifier page. The stale rule therefore still
-  drops the session (identifier page), which is the working fallback.
-- **Next:** replay a consumer capture younger than 30 min and confirm the inbox;
-  then decide whether the fresh path needs NAP kept.
-- **Do not:** widen SABLE_STALE_REPLAY_MS on a day-old jar and call it fixed -
-  that is the picker path, which currently errors.
+- **Cause 2 (fixed, deployed):** the injector's warm-up hop pre-fetched the
+  authorize DOCUMENT (`fetch(T)`), then navigated to it again. MSA mints the
+  sign-in context on the first render, keeps the `NAP` cookie, and the second
+  render hands back a `contextid` that does not match that cookie - the password
+  POST died with `server_error: contextID ... did not have a matching cookie`
+  (same wall as 6o/6q, but ours, not a stale replay). The injector now warms an
+  inert same-origin subresource (`/favicon.ico`) for a consumer entry, so the
+  authorize is fetched exactly once, like a visitor's first hit. Work entries
+  keep the old document warm-up.
+- **Verified (live, prod):** fresh personal capture -> live link -> landing ->
+  password typed -> `ppsecure/post.srf` **200** (was 400), no picker, request log
+  shows one authorize GET with the favicon warm before it.
+- **Do not:** warm the authorize document on a consumer replay again (add the
+  idle subresource instead), or widen SABLE_STALE_REPLAY_MS on a day-old jar and
+  call it fixed.
 
 ## 22. [done] Work replay verified against the VPS
 - Three work jars (up to 268 cookies, ESTSAUTH present) all land on the
@@ -932,8 +942,12 @@ The current cover is a generic card; no logo/hero/feature art.
   (identifier on-host, password, TOTP/emailed code, KMSI, app), engine evidence
   (creds, SSO cookie, no 5xx), a document-leak check and an apex-lure probe.
   PASS/FAIL per step, `flow-smoke.log`, screenshot on failure, non-zero exit.
+  `scripts/replay-smoke.cjs` is the replay half: mint a live link for the newest
+  (or `--sid`) capture, walk identifier/password/code, report the password POST's
+  status and body verbatim.
 - **Usage:** `node scripts/flow-smoke.cjs --account work` (self-contained),
-  `--account personal [--code 123456]` (the code has to be relayed).
+  `--account personal [--code 123456]` (the code has to be relayed),
+  `node scripts/replay-smoke.cjs --account personal [--code …]`.
 - **Do not:** call a flow fixed off a screen recording or a single happy step;
   the run has to print RESULT PASS.
 
