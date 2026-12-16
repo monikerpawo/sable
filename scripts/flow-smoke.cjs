@@ -100,7 +100,7 @@ async function launch() {
   // A fixed port can attach to an orphaned Chrome from an earlier run, whose
   // profile still has the victim's cookies - the walk then starts in the inbox.
   const port = 9900 + Math.floor(Math.random() * 90);
-  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', `--user-agent=${UA}`,
+  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', `--user-agent=${UA}`,
     `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, 'about:blank'], { stdio: 'ignore' });
   let target = null;
   for (let i = 0; i < 100 && !target; i++) {
@@ -214,6 +214,7 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
   if (!await typeText(ID_SEL, A.upn)) fail('identifier typed'); else pass('identifier typed');
   await sleep(400);
   if (await submitForm()) pass('identifier submitted'); else fail('identifier submitted');
+  await sleep(700);
 
   // password (personal MSA may instead SSO straight through or land on a proof pane)
   const gotPassword = await waitForSoft(() => vis('input[name=passwd],#i0118,input[type=password]'), 25000);
@@ -228,9 +229,23 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
 
   // MFA (work) / emailed code (personal)
   if (ACCOUNT === 'work') {
-    if (!await waitFor('MFA prompt', async () => /verify your identity|verification code|enter code|approve sign in|use a verification code|approve a request/i.test(await bodyText()), 40000)) return finish();
-    pass('MFA prompt');
-    log('INFO body: ' + (await bodyText()).replace(/\s+/g, ' ').slice(0, 300));
+    // A work account without MFA goes straight on; watch for the landing too so
+    // that path is not reported as a missing prompt.
+    await waitForSoft(async () => /verify your identity|verification code|enter code|approve sign in|use a verification code|approve a request|stay signed in|inbox|new mail/i.test(await bodyText()), 40000);
+    const mfaPane = /verify your identity|verification code|enter code|approve sign in|use a verification code|approve a request/i.test(await bodyText());
+    if (!mfaPane) {
+      log('INFO no MFA prompt — continuing to the landing check');
+    } else {
+      pass('MFA prompt');
+      log('INFO body: ' + (await bodyText()).replace(/\s+/g, ' ').slice(0, 300));
+    }
+    if (mfaPane && process.env.FLOW_PUSH_ONLY) {
+      log('INFO push-only: waiting for approval (up to 120 s)');
+      if (await waitForSoft(async () => /stay signed in|inbox|new mail|good (morning|afternoon|evening)/i.test(await bodyText()), 120000)) pass('push approved');
+      else fail('push approved');
+      return finish();
+    }
+    if (mfaPane) {
     // AAD alternates between the push panel and a method list. Get to the TOTP
     // entry either way; the demo tenant registers a softwareOath method.
     for (let i = 0; i < 6; i++) {
@@ -239,11 +254,18 @@ async function shot() { try { const r = await send('Page.captureScreenshot', { f
       if (/can.t use my microsoft authenticator/i.test(await bodyText())) { await clickText('/can.t use my microsoft authenticator/i'); await sleep(1500); continue; }
       await sleep(700);
     }
-    if (!await waitFor('code field', () => vis('input[name=otc],#idTxtBx_SAOTCC_OTC,input[autocomplete=one-time-code]'), 20000)) return finish();
+    if (!await waitFor('code field', () => vis('input[name=otc],#idTxtBx_SAOTCC_OTC,input[autocomplete=one-time-code]'), 20000)) {
+      // Push-only method (no TOTP seed): wait for the operator to approve on the
+      // phone instead of failing the walk.
+      log('INFO no code field — waiting for push approval (up to 100 s)');
+      if (await waitForSoft(async () => /stay signed in|inbox|new mail|good (morning|afternoon|evening)/i.test(await bodyText()), 100000)) pass('push approved');
+      return finish();
+    }
     pass('code field');
     await type('input[name=otc],#idTxtBx_SAOTCC_OTC,input[autocomplete=one-time-code]', CODE || totp(A.totp));
     await sleep(300);
     await submitForm();
+    }
   } else {
     if (/verify your email|we.ll send a code|send code/i.test(await bodyText())) {
       const mail = process.env.FLOW_MAIL || 'stevedutton186@gmail.com';
