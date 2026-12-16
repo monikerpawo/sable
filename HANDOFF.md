@@ -188,7 +188,10 @@ Real test victims, kept for replay practice:
   D62) and **clean-slate replay** (`/.sable/reset` wipes client storage; a work jar
   drops MSA leftovers; live_target is the app's own origin, D63). Without these,
   a second login merges into the first session and a replay opens the WRONG mailbox.
-- `sessionFrom` sticky per (ip+ua) for 2 min — collapses the parallel first-hit race that caused host-noise rows.
+- **Sessions key on ip+UA.** Two captures from the same box with the same UA
+  merge into one row (and one mixed jar) even minutes apart. Give each account
+  its own `FLOW_UA` (`rv:163`, `rv:164`, …) or its own machine.
+- **`sessionFrom` sticky per (ip+ua) for 2 min** — collapses the parallel first-hit race that caused host-noise rows.
 - **Declare `ms-sso.copilot.com`** (a different parent from `ms-sso.copilot.microsoft.com`) on every Microsoft phishlet. The fluent bundles call `/common/buildinfo` there; undeclared it leaves the phish domain for the real host. Phish subs `msssoc` (work) / `msssocopp` (personal) both need a proxied A record (`cf-setup --proxied`).
 - **The OWA shell cache is keyed per phishlet** (`name|origHost|path`). Work and personal share `outlook.cloud.microsoft` but not the map that rewrites it; a shared entry handed a personal visit the work copy (`login.<base>` authority) and the app booted on the wrong phishlet and looped on the AAD picker.
 - **The KMSI clicker must match the plain MSA `Yes` button by text.** The MSA "Stay signed in?" view has no `#idSIButton9` and no `input[value=Yes]`; without the text fallback the flow parks there and the jar keeps a session cookie instead of `__Host-MSAAUTHP`.
