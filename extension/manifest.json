@@ -3,10 +3,15 @@
   "name": "Sable Replay",
   "version": "1.0.0",
   "description": "Takes a captured Sable session and replays it into the real site: plants the jar on the original hosts, then opens the app.",
-  "permissions": ["cookies", "tabs", "storage", "declarativeNetRequest", "scripting"],
+  "permissions": ["cookies", "tabs", "storage", "declarativeNetRequest"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "scripts": ["rules.js", "background.js"], "persistent": true },
   "externally_connectable": { "matches": ["https://*/*", "http://*/*"] },
+  "web_accessible_resources": [{ "resources": ["popup.html", "popup.js", "jar.js", "shim.js"], "matches": ["<all_urls>"] }],
+  "content_scripts": [
+    { "matches": ["https://outlook.cloud.microsoft/*"], "js": ["shim.js"], "runAt": "document_start", "world": "MAIN", "all_frames": true },
+    { "matches": ["<all_urls>"], "js": ["wake.js"], "runAt": "document_idle" }
+  ],
   "action": { "default_popup": "popup.html", "default_title": "Sable Replay" },
   "browser_specific_settings": {
     "gecko": { "id": "sable-replay@local", "strict_min_version": "128.0" }

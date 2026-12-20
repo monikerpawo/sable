@@ -84,27 +84,9 @@ function isConsumerUrl(url) {
   try { return /(^|\.)live\.com$/i.test(new URL(url).host); } catch (e) { return false; }
 }
 
-// The app's cold boot has no MSAL `getAuthToken`, so its first startupdata 401s
-// (see shim.js). Register the MAIN-world shim for the one app origin, at
-// document_start, only while a consumer replay is running.
-const SHIM_ID = 'sable-owa-shim';
-function removeShim() {
-  try { chrome.scripting.unregisterContentScripts({ ids: [SHIM_ID] }, () => void chrome.runtime.lastError); } catch (e) { /* */ }
-}
-function installShim(done) {
-  removeShim();
-  try {
-    chrome.scripting.registerContentScripts([{
-      id: SHIM_ID,
-      matches: ['https://outlook.cloud.microsoft/*'],
-      runAt: 'document_start',
-      world: 'MAIN',
-      allFrames: true,
-      persistAcrossSessions: false,
-      js: ['shim.js']
-    }], () => { void chrome.runtime.lastError; done(); });
-  } catch (e) { done(); }
-}
+// The cold-boot token shim is a static MAIN-world content script declared in
+// the manifest (shim.js): it needs to be installed before the page's first
+// script, so there is nothing to register per replay.
 
 // Open the replay tab: about:blank so the rules can be scoped by its id before
 // the app issues its first authorize. Without DNR it just opens the URL.
@@ -114,7 +96,7 @@ function openReplay(url, done) {
     if (!chrome.declarativeNetRequest) return finish(tab.id, url, done);
     clearConsumerRules();
     const consumer = isConsumerUrl(url);
-    installReplayRules(tab.id, consumer, () => installShim(() => finish(tab.id, url, done)));
+    installReplayRules(tab.id, consumer, () => finish(tab.id, url, done));
   });
 }
 
@@ -157,6 +139,22 @@ function replay(ticket, apiBase, onDone) {
     })
     .catch((err) => onDone({ ok: false, error: String((err && err.message) || err) }));
 }
+
+// Keeps the event page alive long enough to finish wiring on install/reload. A
+// `test.json` beside this file ({ticket, base}) makes the fresh install run one
+// replay immediately: the harnesses use it because Firefox never starts the
+// event page for a popup that is not the real browser-action popup.
+chrome.runtime.onInstalled.addListener(() => {
+  fetch(chrome.runtime.getURL('test.json'))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((t) => {
+      if (!t || !t.ticket) return;
+      const base = String(t.base || '');
+      if (!base) return replay(t.ticket, base, () => {});
+      chrome.storage.local.set({ [STORE]: { ...(t.settings || {}), base } }, () => replay(t.ticket, base, () => {}));
+    })
+    .catch(() => { /* no test.json */ });
+});
 
 chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
   if (!msg || !msg.type) return false;

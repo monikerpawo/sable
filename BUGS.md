@@ -21,11 +21,18 @@ Status: `open` > `doing` > `done`. Only take the top `open` item.
   `document_start` so the MSAL token is attached to `/owa/` `/ows/` calls (waiting
   for it when needed). Rules live in `extension/rules.js`; nothing applies to
   another tab or to Yahoo.
-- **Verified:** real extension loaded over CDP (`Extensions.loadUnpacked`),
-  reproduced the picker and the 401; after the fix the same replay settles on
-  `Mail - Donna Carver - Outlook` with the inbox painted (MAILBOX reached at 10 s).
-  Work plan keeps `organizations`; `test/extension-replay-rules.test.js` 5 pass.
-  `tabIds` on dynamic rules is silently refused — session rules are required.
+- **Verified:** real extension loaded over CDP (`Extensions.loadUnpacked`) in
+  Chrome, reproduced the picker and the 401; after the fix the same replay
+  settles on `Mail - Donna Carver - Outlook` with the inbox painted (MAILBOX at
+  10 s). Then the same replay in **Firefox** over WebDriver BiDi: reaches
+  `outlook.live.com/mail/` with the Outlook chrome and "New mail" (MAILBOX at
+  12 s), no picker and no 401. Work plan keeps `organizations`;
+  `test/extension-replay-rules.test.js` 5 pass. `tabIds` on dynamic rules is
+  silently refused — session rules are required (the earlier build that did this
+  is why the operator's Firefox kept showing the picker).
+- **Structure:** the shim is a static MAIN-world `document_start` content script
+  (`manifest.content_scripts`), not a `scripting` registration; `wake.js` pings
+  the background so Firefox starts the event page at all.
 - **Do not:** reintroduce `prompt=select_account` or send an MSA jar to
   `organizations`; do not drop the shim (a reload alone does not recover).
 

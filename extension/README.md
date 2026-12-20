@@ -89,9 +89,20 @@ and removed before the next replay, so a work tab in another window is untouched
   `proxy/server.js`. Work plans keep `organizations` for their ESTSAUTH.
 - **Boot token**: the app's cold boot has no MSAL `getAuthToken`, so its first
   `POST /owa/startupdata.ashx` 401s and the app parks on "Something went wrong".
-  `shim.js` is registered in the **MAIN world at `document_start`** and attaches
-  the MSAL token to same-origin `/owa/` `/ows/` calls, waiting briefly when MSAL
-  has not minted it yet. It is the auth half of the phishlet's `inject_js`.
+  `shim.js` is a static **MAIN world, `document_start`** content script for the
+  Outlook origin; it attaches the MSAL token to same-origin `/owa/` `/ows/`
+  calls, waiting briefly when MSAL has not minted it yet. It is the auth half of
+  the phishlet's `inject_js`. It runs on every visit to the app, which is a no-op
+  unless an MSAL token exists.
+
+`wake.js` pings the background from any page so Firefox starts the MV3 event
+page (it otherwise waits for a real event). Loading any page with `#sable-popup`
+opens the popup as a tab, for when the toolbar button is hidden.
+
+For harnesses: a `test.json` in this folder (`{ "ticket": …, "base": … }`) makes
+a fresh install replay that ticket immediately, because Firefox never starts the
+event page for a popup that is not the real browser-action popup. It is ignored
+by git.
 
 Without the extension (`plant` from the editor on a non-`live.com` URL, or an
 unsupported browser) the page still opens, it just behaves like a plain tab. The
