@@ -2973,7 +2973,10 @@ function loginIp(req) {
 
 const admin = http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const send = (code, type, body, extra) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...(extra || {}) }); res.end(body); };
+  // CORS by default on every admin response: the extension reads /healthz (Test)
+  // and the ticket JSON, and a cross-origin read without the header is a
+  // TypeError no matter the status.
+  const send = (code, type, body, extra) => { res.writeHead(code, { ...cors(), 'content-type': type, 'cache-control': 'no-store', ...(extra || {}) }); res.end(body); };
   const json = (obj, code = 200) => send(code, 'application/json; charset=utf-8', JSON.stringify(obj, null, 2), cors());
   const redirect = (loc) => { res.writeHead(302, { location: loc, 'cache-control': 'no-store' }); res.end(); };
 
@@ -2994,7 +2997,7 @@ const admin = http.createServer(async (req, res) => {
     res.writeHead(204, {
       'access-control-allow-origin': req.headers.origin || '*',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-headers': 'authorization, content-type, x-sable-key',
       'access-control-max-age': '600'
     });
     return res.end();
