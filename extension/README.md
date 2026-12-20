@@ -75,6 +75,28 @@ Tickets live 15 minutes, are random and are not tied to a browser.
 credentials, and the ticket is the authorisation. It only ever yields the one
 session's placements — never the whole jar store.
 
+## Consumer (personal-account) replays
+
+The replay tab gets two things the proxy normally does. Both are session-scoped
+and removed before the next replay, so a work tab in another window is untouched.
+
+- **No needless picker**: the app's own OWA token call asks with
+  `prompt=select_account`, and a reused operator profile keeps other accounts'
+  cookies, so AAD paints a picker with nobody to click it. A session
+  `declarativeNetRequest` rule drops that prompt (any other prompt mode survives).
+  For a personal plan the authority also folds `organizations`→`/consumers/`
+  (MSA-only), the same edits `authorityMode()`/`consumerAuthorityPath()` make in
+  `proxy/server.js`. Work plans keep `organizations` for their ESTSAUTH.
+- **Boot token**: the app's cold boot has no MSAL `getAuthToken`, so its first
+  `POST /owa/startupdata.ashx` 401s and the app parks on "Something went wrong".
+  `shim.js` is registered in the **MAIN world at `document_start`** and attaches
+  the MSAL token to same-origin `/owa/` `/ows/` calls, waiting briefly when MSAL
+  has not minted it yet. It is the auth half of the phishlet's `inject_js`.
+
+Without the extension (`plant` from the editor on a non-`live.com` URL, or an
+unsupported browser) the page still opens, it just behaves like a plain tab. The
+`world` option requires **Firefox 128** or newer.
+
 ## Failure behaviour
 
 The dashboard falls back to the isolated browser when the extension is missing,

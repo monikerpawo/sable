@@ -2,6 +2,33 @@
 
 Status: `open` > `doing` > `done`. Only take the top `open` item.
 
+## 0e. [done] Personal replay still stops on the account picker (and would 401 after)
+- **Symptom:** with the plan URL fixed, the tab still ended on
+  `login.microsoftonline.com/organizations/...prompt=select_account` — the picker —
+  then, when clicked through, on OWA's "Something went wrong / BootResult: fail,
+  StartupData 401".
+- **Cause (proved):** two proxy behaviours were missing in origin replay, which
+  has no rewrite engine. (1) The app's own OWA token call asks for the work-only
+  `organizations` tenant with `prompt=select_account`; a reused operator profile
+  keeps other accounts' cookies, so AAD paints a picker. (2) The app's cold boot
+  has no MSAL `getAuthToken`, so `POST /owa/startupdata.ashx` goes out with no
+  `Authorization` and 401s. A plain reload does not help (verified). Both are
+  already solved in the phishlet: `authorityMode(personal)=consumer` +
+  `consumerAuthorityPath()` (fold + drop prompt) and the `inject_js` token shim.
+- **Fix:** the extension now installs, scoped by `tabIds` on **session** DNR rules,
+  a `select_account` drop for every replay and an `organizations`→`/consumers/`
+  fold for consumer plans; and it registers `shim.js` in the MAIN world at
+  `document_start` so the MSAL token is attached to `/owa/` `/ows/` calls (waiting
+  for it when needed). Rules live in `extension/rules.js`; nothing applies to
+  another tab or to Yahoo.
+- **Verified:** real extension loaded over CDP (`Extensions.loadUnpacked`),
+  reproduced the picker and the 401; after the fix the same replay settles on
+  `Mail - Donna Carver - Outlook` with the inbox painted (MAILBOX reached at 10 s).
+  Work plan keeps `organizations`; `test/extension-replay-rules.test.js` 5 pass.
+  `tabIds` on dynamic rules is silently refused — session rules are required.
+- **Do not:** reintroduce `prompt=select_account` or send an MSA jar to
+  `organizations`; do not drop the shim (a reload alone does not recover).
+
 ## 0d. [done] Personal-account replay opens the work-account picker
 - **Symptom:** replaying a `microsoft-personal` session (huskymom1965@outlook.com)
   landed on `login.microsoftonline.com/organizations/oauth2/v2.0/authorize` and
