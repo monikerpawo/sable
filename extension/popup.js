@@ -8,9 +8,15 @@ let pendingUrl = ''; // the app URL a loaded plan carries, if any
 // jar rows: { name, value, domain?, url?, path, secure, httpOnly, sameSite, expires }
 
 // Minimal stub so the popup can be opened straight from disk for a layout check;
-// inside a browser `C` is the real chrome/browser API.
+// inside a browser `C` is the real chrome/browser API. Storage is backed by
+// localStorage so the whole flow is testable outside an extension too.
 const C = (typeof chrome !== 'undefined' && chrome.storage) ? chrome : {
-  storage: { local: { get: (k, cb) => cb({}), set: (o, cb) => cb && cb() } },
+  storage: {
+    local: {
+      get: (k, cb) => { try { cb(JSON.parse(localStorage.getItem('sable_preview') || '{}')); } catch (e) { cb({}); } },
+      set: (o, cb) => { localStorage.setItem('sable_preview', JSON.stringify(o)); if (cb) cb(); }
+    }
+  },
   runtime: { id: 'preview', getManifest: () => ({ version: 'dev' }), sendMessage: (m, cb) => cb && cb({ ok: false, error: 'no extension runtime' }) }
 };
 if (typeof browser !== 'undefined' && browser.storage) window.chrome = browser;
@@ -101,7 +107,7 @@ $('go').addEventListener('click', () => {
         if (!r || !r.ok) return say((r && r.error) || 'replay failed', 'bad');
         say(`planted ${r.planted} cookie(s)${r.failed.length ? `, ${r.failed.length} failed` : ''}\n${r.url}`, 'ok');
       });
-    }).catch((err) => { $('go').disabled = false; say(String((err && err.message) || err), 'bad'); });
+    }).catch((err) => { $('go').disabled = false; say(err.name ? `${err.name}: ${err.message}` : String(err), 'bad'); });
   });
 });
 
@@ -122,7 +128,7 @@ $('load').addEventListener('click', () => {
         renderJar();
         say(`${jar.length} cookie(s) loaded${pendingUrl ? ' for ' + pendingUrl : ''} - plant to open`, 'ok');
       })
-      .catch((err) => say(String((err && err.message) || err), 'bad'));
+      .catch((err) => say(err.name ? `${err.name}: ${err.message}` : String(err), 'bad'));
   });
 });
 

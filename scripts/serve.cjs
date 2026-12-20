@@ -2951,9 +2951,32 @@ function loginIp(req) {
 
 const admin = http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
-  const json = (obj, code = 200) => send(code, 'application/json; charset=utf-8', JSON.stringify(obj, null, 2));
+  const send = (code, type, body, extra) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...(extra || {}) }); res.end(body); };
+  const json = (obj, code = 200) => send(code, 'application/json; charset=utf-8', JSON.stringify(obj, null, 2), cors());
   const redirect = (loc) => { res.writeHead(302, { location: loc, 'cache-control': 'no-store' }); res.end(); };
+
+  // The browser extension is a cross-origin client: `authorization` is not a
+  // simple header, so Firefox/Chrome preflight with OPTIONS and abort the fetch
+  // outright if that goes unanswered. Answer it before the admin password (a
+  // preflight carries no credentials) and mirror the origin on every API reply.
+  function cors() {
+    const origin = req.headers.origin;
+    if (!origin) return {};
+    return {
+      'access-control-allow-origin': origin,
+      'access-control-expose-headers': 'content-type',
+      vary: 'origin'
+    };
+  }
+  if (req.method === 'OPTIONS' && (u.pathname.startsWith('/api/') || u.pathname.startsWith('/rt/'))) {
+    res.writeHead(204, {
+      'access-control-allow-origin': req.headers.origin || '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-max-age': '600'
+    });
+    return res.end();
+  }
   const bodyJson = () => new Promise((resolve) => {
     const c = []; req.on('data', (d) => c.push(d));
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(c).toString() || '{}')); } catch (e) { resolve({}); } });
@@ -3045,14 +3068,18 @@ const admin = http.createServer(async (req, res) => {
     const asJson = raw.endsWith('.json');
     const token = asJson ? raw.slice(0, -5) : raw;
     const sessionId = takeReplayTicket(token);
-    if (!sessionId) return send(410, 'text/html; charset=utf-8', replayPageHtml(token, 'This replay link expired - open the session in Sable again.', null, extIdOf()));
+    if (!sessionId) {
+      if (asJson) return send(410, 'application/json; charset=utf-8', JSON.stringify({ error: 'ticket expired' }), cors());
+      return send(410, 'text/html; charset=utf-8', replayPageHtml(token, 'This replay link expired - open the session in Sable again.', null, extIdOf()), cors());
+    }
     try {
       const plan = replayPlan(sessionId);
       console.log(`${ts()} [replay] ${sessionId} -> ${plan.url} (${plan.cookies.length} cookies)`);
       if (asJson) return json(plan);
-      return send(200, 'text/html; charset=utf-8', replayPageHtml(token, '', plan, extIdOf()));
+      return send(200, 'text/html; charset=utf-8', replayPageHtml(token, '', plan, extIdOf()), cors());
     } catch (err) {
-      return send(409, 'text/html; charset=utf-8', replayPageHtml(token, err.message, null, extIdOf()));
+      if (asJson) return send(409, 'application/json; charset=utf-8', JSON.stringify({ error: err.message }), cors());
+      return send(409, 'text/html; charset=utf-8', replayPageHtml(token, err.message, null, extIdOf()), cors());
     }
   }
 
