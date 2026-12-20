@@ -11,6 +11,8 @@
 
 const http = require('http');
 const https = require('https');
+const fs = require('fs');
+const path = require('path');
 
 // Node defaults to a 16 KB header cap. A long-lived lab accumulates a fat
 // `bobelocks.com` cookie jar (ESTSAUTH + many esctx-* ...), and the browser sends
@@ -150,9 +152,15 @@ function buildCurl(cookies, { url, method = 'GET', body = null, userAgent = null
 
 // ------------------------------------------------------- open live session
 
-// One-shot endpoints. Each token is single-use and short-lived; the endpoint
-// answers with Set-Cookie for the origin host then redirects there. Binding a
-// token to a loopback address keeps a stray request from leaking the jar.
+// One-shot-ish endpoints. Each token is short-lived; the endpoint answers with
+// Set-Cookie for the origin host then redirects there. Binding a token to a
+// loopback address keeps a stray request from leaking the jar.
+//
+// The token is REUSABLE for its whole window. It used to be consumed by the
+// first request, so a second click on Live, a paste into another container, or a
+// browser that reloaded the injector answered "link already used" - one of the
+// ways a replay "sometimes did not happen". Planting the same jar twice is
+// harmless (`__keep` expires the leftovers), so reuse is safe.
 //
 // The endpoint is served from the base domain over TLS, NOT from 127.0.0.1:
 //   - a `Domain=<base>` Set-Cookie is rejected when the responding host is an IP
@@ -184,6 +192,45 @@ class LiveSessionStore {
     // handle/relay) still wipes them when another jar is planted.
     this.persistMs = options.persistMs || 12 * 60 * 60 * 1000;
     this.minPersistMs = options.minPersistMs || 30 * 60 * 1000;
+    // Links outlive a process restart (deploy, container recreate) when a file
+    // is given: the operator should not have to re-mint a link to the same
+    // session just because the engine bounced. Entries are static once minted.
+    this.file = options.file || '';
+    this.maxSaved = options.maxSaved || 40;
+  }
+
+  // Drop expired tokens; a long-lived process would otherwise grow forever.
+  prune() {
+    const now = this.clock();
+    for (const [token, entry] of this.tokens) {
+      if (now - entry.createdAt > (entry.ttlMs || this.ttlMs)) this.tokens.delete(token);
+    }
+  }
+
+  save() {
+    if (!this.file) return;
+    try {
+      this.prune();
+      const kept = [...this.tokens.values()]
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, this.maxSaved);
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify(kept), { mode: 0o600 });
+    } catch (err) { /* links are a convenience, never load-bearing */ }
+  }
+
+  load() {
+    if (!this.file) return;
+    try {
+      const list = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      if (!Array.isArray(list)) return;
+      const now = this.clock();
+      for (const entry of list) {
+        if (!entry || !entry.token) continue;
+        if (now - Number(entry.createdAt || 0) > (entry.ttlMs || this.ttlMs)) continue;
+        this.tokens.set(entry.token, entry);
+      }
+    } catch (err) { /* first boot / unreadable file */ }
   }
 
   // Expiry to plant for `c`: honour a captured Max-Age/Expires (a browser lets
@@ -227,8 +274,10 @@ class LiveSessionStore {
       // The victim row this replay seeded from. The replay gets its own row, so
       // it needs the source to inherit the jar for refresh/resync.
       sourceId: sourceId || '',
-      used: false
+      uses: 0
     });
+    this.prune();
+    this.save();
     return token;
   }
 
@@ -262,16 +311,17 @@ class LiveSessionStore {
     return `${this.scheme}://${host}:${this.port}/open/${token}`;
   }
 
+  // Serves while the window lasts; re-takes are allowed on purpose (see above).
   take(token) {
     const entry = this.tokens.get(token);
     if (!entry) return { ok: false, reason: 'unknown token' };
-    if (entry.used) return { ok: false, reason: 'token already used' };
     if (this.clock() - entry.createdAt > (entry.ttlMs || this.ttlMs)) {
       this.tokens.delete(token);
+      this.save();
       return { ok: false, reason: 'token expired' };
     }
-    entry.used = true;
-    this.tokens.delete(token);
+    entry.uses = (entry.uses || 0) + 1;
+    entry.lastUsedAt = this.clock();
     return { ok: true, entry };
   }
 
@@ -287,6 +337,9 @@ class LiveSessionStore {
 
   start() {
     if (this.server) return Promise.resolve({ port: this.port });
+    // Links minted before a restart stay usable (the operator may have pasted
+    // one seconds before a deploy).
+    this.load();
     const handler = (req, res) => this.handle(req, res);
     // A long-lived lab accumulates a big `bobelocks.com` cookie jar, and the
     // browser sends all of it to the injector too. The 16 KB default made the
@@ -311,7 +364,7 @@ class LiveSessionStore {
     const token = url.pathname.slice('/open/'.length);
     const taken = this.take(token);
     if (!taken.ok) {
-      const body = `<!DOCTYPE html><meta charset="utf-8"><title>Expired</title><p>This session link has expired or was already used.</p>`;
+      const body = `<!DOCTYPE html><meta charset="utf-8"><title>Expired</title><p>This session link has expired. Click Live again on the dashboard to mint a fresh one.</p>`;
       res.writeHead(410, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(body) });
       return res.end(body);
     }
@@ -423,6 +476,7 @@ class LiveSessionStore {
   stop() {
     const server = this.server;
     this.server = null;
+    this.save();
     if (!server) return Promise.resolve();
     return new Promise((resolve) => {
       server.close(() => resolve());

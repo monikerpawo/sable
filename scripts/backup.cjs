@@ -47,14 +47,17 @@ async function main() {
     console.log(`backed up ${path.basename(src)} -> ${name} (${Math.round(fs.statSync(path.join(OUT, name)).size / 1024)} KiB)`);
   }
 
-  // Retention: drop anything older than KEEP_DAYS, plus stray partials.
+  // Retention: drop anything older than KEEP_DAYS, plus stray partials. An entry
+  // can be a DIRECTORY (an old `code-*` artifact dump lives in /backups), and
+  // unlinkSync on one aborted the prune every night - the backups then piled up
+  // until the disk was full.
   const cutoff = Date.now() - KEEP_DAYS * 86400e3;
   for (const f of fs.readdirSync(OUT)) {
     const p = path.join(OUT, f);
     let st;
     try { st = fs.statSync(p); } catch (err) { continue; }
     if (f.endsWith('.partial') || st.mtimeMs < cutoff) {
-      fs.unlinkSync(p);
+      fs.rmSync(p, { recursive: true, force: true });
       console.log(`pruned ${f}`);
     }
   }

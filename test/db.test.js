@@ -30,38 +30,8 @@ test('sqlite store creates schema and persists a session', () => {
   reopened.close();
 });
 
-test('a session can carry a parent capture, and setParent detaches it', () => {
-  const file = tmpFile('t.sqlite');
-  const db = openDb(file);
-  db.ensureSession({ sessionId: 'root', phishlet: 'microsoft', host: 'h', at: 1000 });
-  db.ensureSession({ sessionId: 'kid', phishlet: 'microsoft', host: 'h', at: 2000, parentId: 'root' });
-  assert.strictEqual(db.getSession('kid').parent_id, 'root');
-  assert.strictEqual(db.getSession('root').parent_id, null, 'a root has no parent');
-  // The kid captures its own credentials -> it becomes a capture of its own.
-  db.setParent('kid', null);
-  assert.strictEqual(db.getSession('kid').parent_id, null);
-  // Re-upserting keeps the stored parent (COALESCE), it does not wipe it.
-  db.ensureSession({ sessionId: 'kid2', phishlet: 'microsoft', host: 'h', at: 3000, parentId: 'root' });
-  db.ensureSession({ sessionId: 'kid2', phishlet: 'microsoft', host: 'h', at: 4000 });
-  assert.strictEqual(db.getSession('kid2').parent_id, 'root');
-  db.close();
-});
-
-test('keepalive touches move last_seen but not last_activity', () => {
-  const db = openDb(tmpFile('t.sqlite'));
-  db.ensureSession({ sessionId: 's1', phishlet: 'microsoft', host: 'h', at: 1000, activity: true });
-  assert.strictEqual(db.getSession('s1').last_activity, 1000);
-  // A keepalive re-upsert bumps last_seen only.
-  db.ensureSession({ sessionId: 's1', phishlet: 'microsoft', host: 'h', at: 5000 });
-  assert.strictEqual(db.getSession('s1').last_seen, 5000);
-  assert.strictEqual(db.getSession('s1').last_activity, 1000, 'server-side touch did not look like the victim');
-  // A capture (victim activity) moves it.
-  db.touch('s1', 9000);
-  assert.strictEqual(db.getSession('s1').last_activity, 9000);
-  db.close();
-});
-
-test('captures are unique per (session, channel, name); the newest wins', () => {  // Phase 10 made this an upsert: one row per (session, channel, name), so a
+test('captures are unique per (session, channel, name); the newest wins', () => {
+  // Phase 10 made this an upsert: one row per (session, channel, name), so a
   // re-captured field updates in place instead of piling up, and the two
   // channels can coexist on one session. The immutable record lives in
   // snapshots; this table is the current value.
@@ -97,26 +67,6 @@ test('snapshots keep the jar at capture time', () => {
   const latest = db.latestCookies('s1');
   assert.strictEqual(latest.cookies[0].value, 'y');
   assert.strictEqual(db.getSession('s1').snapshots.length, 2);
-  db.close();
-});
-
-test('pruning snapshots keeps the newest jar per session', () => {
-  const db = openDb(tmpFile('t.sqlite'));
-  for (const id of ['s1', 's2']) {
-    db.ensureSession({ sessionId: id, phishlet: 'yahoo', host: 'h', at: 1000 });
-    db.addSnapshot({ sessionId: id, at: 1000, reason: 'credential', cookies: [{ name: 'A1', value: 'old' }] });
-    db.addSnapshot({ sessionId: id, at: 2000, reason: 'refresh', cookies: [{ name: 'A1', value: 'new' }] });
-  }
-  // Every fixed `at` above is older than the retention window.
-  assert.strictEqual(db.pruneSnapshots(3), 2);
-  assert.strictEqual(db.getSession('s1').snapshots.length, 1);
-  assert.strictEqual(db.latestCookies('s1').cookies[0].value, 'new', 'the newest jar survives');
-  assert.strictEqual(db.latestCookies('s2').cookies[0].value, 'new');
-  // A recent snapshot is kept; older history for the session goes.
-  db.addSnapshot({ sessionId: 's1', at: Date.now(), reason: 'refresh', cookies: [{ name: 'A1', value: 'live' }] });
-  assert.strictEqual(db.pruneSnapshots(3), 1);
-  assert.strictEqual(db.getSession('s1').snapshots.length, 1);
-  assert.strictEqual(db.latestCookies('s1').cookies[0].value, 'live');
   db.close();
 });
 

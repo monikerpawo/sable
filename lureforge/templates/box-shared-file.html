@@ -1,0 +1,208 @@
+<!--LURE {"id":"box-shared-file","name":"Box shared file","tag":"Box · public share","desc":"Box viewer: bare white chrome, owner line and a Download primary. The plainest of the set, and the closest to a supplier or university hand-off.","accent":"#0061D5","fields":["title","docName"],"doc":"box-shared-file.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="box-shared-file.html">
+<title>{{docName|Supplier onboarding form.pdf}} | Powered by Box</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--ink:#1A1A1A;--dim:#6A6A6A;--faint:#949494;--line:#E4E4E4;--blue:#0061D5;--blue-d:#0053B8;--bg:#F7F7F7;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden;}
+button{font:inherit;color:inherit;}
+.bar{flex-shrink:0;height:60px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 18px;z-index:5;}
+.word{font-size:24px;font-weight:700;letter-spacing:-1.2px;color:#0061D5;line-height:1;}
+.bar .grow{flex:1;}
+.pill{height:34px;padding:0 16px;border-radius:18px;border:1px solid #CFCFCF;background:#fff;font-size:13px;font-weight:600;cursor:pointer;}
+.pill:hover{background:#F2F2F2;}
+.pill.solid{background:var(--blue);border-color:var(--blue);color:#fff;}
+.pill.solid:hover{background:var(--blue-d);}
+.sub{flex-shrink:0;height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;z-index:4;}
+.back{width:30px;height:30px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#4A4A4A;cursor:pointer;}
+.back:hover{background:#F0F0F0;}
+.back svg{width:17px;height:17px;}
+.ftype{width:26px;height:30px;border-radius:3px;background:#E4E4E4;display:grid;place-items:center;color:#5C5C5C;flex-shrink:0;}
+.ftype svg{width:15px;height:15px;}
+.ftitle{min-width:0;}
+.ftitle .n{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw;}
+.ftitle .m{font-size:11.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sub .grow{flex:1;}
+.tool{width:32px;height:32px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#5C5C5C;cursor:pointer;}
+.tool:hover{background:#F0F0F0;}
+.tool svg{width:16px;height:16px;}
+.stage{flex:1;min-height:0;overflow:hidden;display:flex;justify-content:center;padding:24px 18px 0;position:relative;z-index:1;background:#F2F2F2;}
+.paper-blur{filter:blur(3.6px);pointer-events:none;user-select:none;}
+.paper{width:min(680px,92vw);background:#fff;padding:50px 54px 58px;height:max-content;box-shadow:0 6px 22px rgba(0,0,0,.12);font-size:12.5px;line-height:1.75;color:#303030;}
+.hd{display:flex;justify-content:space-between;border-bottom:1.5px solid #1A1A1A;padding-bottom:12px;}
+.hd h1{font-size:21px;font-weight:700;}
+.hd .k{font-size:9px;letter-spacing:1.5px;color:#7A7A7A;font-weight:700;}
+.hd .r{text-align:right;font-size:10.5px;color:#707070;line-height:1.8;}
+.paper p{margin-top:11px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+.row2 div{border-bottom:1px solid #DCDCDC;padding-bottom:4px;font-size:11px;color:#7A7A7A;}
+.row2 b{display:block;font-size:12.5px;color:#2A2A2A;font-weight:600;margin-top:3px;}
+.chk{margin-top:14px;display:grid;gap:6px;font-size:11.5px;}
+.chk span{display:flex;gap:8px;align-items:flex-start;}
+.chk i{width:12px;height:12px;border:1.5px solid #9A9A9A;border-radius:2px;flex-shrink:0;margin-top:3px;}
+.foot{margin-top:22px;border-top:1px solid #ECECEC;padding-top:8px;font-size:10px;color:#8C8C8C;display:flex;justify-content:space-between;}
+.scrim{position:fixed;inset:0;background:linear-gradient(rgba(242,242,242,0) 32%,rgba(242,242,242,.9) 74%,#F2F2F2 96%);z-index:2;pointer-events:none;}
+.modal-wrap{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px 22px;z-index:6;}
+.modal{width:min(500px,100%);max-height:60vh;overflow:auto;background:#fff;border:1px solid #DCDCDC;border-radius:9px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:19px 21px 16px;}
+.mtop{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+.mtop .ic{width:28px;height:28px;border-radius:7px;background:#E8F0FC;color:var(--blue);display:grid;place-items:center;flex-shrink:0;}
+.mtop .ic svg{width:15px;height:15px;}
+.mtop .exp{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);white-space:nowrap;}
+.mtop .exp svg{width:12px;height:12px;}
+h2{font-size:17px;font-weight:600;line-height:1.32;}
+.sub2{font-size:12.5px;line-height:1.6;color:#5C5C5C;margin-top:5px;}
+.filerow{display:flex;align-items:center;gap:10px;margin-top:12px;border:1px solid #E8E8E8;border-radius:6px;padding:9px 11px;background:#FAFAFA;}
+.filerow .ic2{width:26px;height:30px;border-radius:3px;background:#DCE9FB;color:var(--blue);display:grid;place-items:center;flex-shrink:0;}
+.filerow .ic2 svg{width:14px;height:14px;}
+.filerow .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.filerow .mt{font-size:11px;color:#8C8C8C;margin-top:1px;}
+.btns{display:flex;gap:9px;margin-top:13px;}
+.btn{flex:1;min-height:38px;border-radius:5px;border:1px solid transparent;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn.pri{background:var(--blue);color:#fff;}
+.btn.pri:hover{background:var(--blue-d);}
+.btn.ghost{background:#fff;border-color:#D2D2D2;color:var(--ink);}
+.btn.ghost:hover{background:#F4F4F4;}
+.btn:disabled{opacity:.55;cursor:not-allowed;}
+.trust{margin-top:11px;font-size:11px;color:var(--faint);text-align:center;}
+.close-preview{position:fixed;right:16px;top:126px;z-index:12;height:32px;padding:0 12px;border:1px solid #D2D2D2;border-radius:4px;background:#fff;font-size:12px;font-weight:600;display:none;align-items:center;gap:6px;cursor:pointer;}
+body.is-preview .paper-blur{filter:none;pointer-events:auto;}
+body.is-preview .scrim,body.is-preview .modal-wrap{display:none;}
+body.is-preview .stage{overflow:auto;padding-bottom:36px;}
+body.is-preview .close-preview{display:inline-flex;}
+body.is-busy .paper-blur{filter:blur(5px);}
+@media (max-width:620px){.paper{padding:26px 20px 38px}.ftitle .n{max-width:40vw}.row2{grid-template-columns:1fr}}
+@media print{body{background:#fff}.bar,.sub,.scrim,.modal-wrap{display:none}.paper-blur{filter:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="word">box</span>
+  <span class="grow"></span>
+  <button class="pill">Sign up</button>
+  <button class="pill solid">Log in</button>
+</header>
+<div class="sub">
+  <button class="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="14 18 8 12 14 6"/></svg></button>
+  <div class="ftype"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></div>
+  <div class="ftitle">
+    <div class="n">{{docName|Supplier onboarding form.pdf}}</div>
+    <div class="m">Procurement · Updated 4 December 2026 by A Prior Collaborator</div>
+  </div>
+  <span class="grow"></span>
+  <button class="tool" aria-label="More options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+</div>
+
+<div class="stage">
+  <article class="paper paper-blur">
+    <div class="hd">
+      <div><div class="k">PROCUREMENT</div><h1>Supplier onboarding form</h1></div>
+      <div class="r">Form PR-11<br>Issue 6<br>One per supplier</div>
+    </div>
+    <p>Complete every field before the first purchase order is raised. Incomplete forms are returned, and a supplier is not paid until the record matches the bank details held here.</p>
+    <div class="row2">
+      <div>Registered name<b>—</b></div>
+      <div>Trading name (if different)<b>—</b></div>
+      <div>Company number<b>—</b></div>
+      <div>VAT number<b>—</b></div>
+      <div>Registered address<b>—</b></div>
+      <div>Remittance email<b>—</b></div>
+    </div>
+    <div class="chk">
+      <span><i></i>Certificate of incorporation attached</span>
+      <span><i></i>Bank details on letterhead attached</span>
+      <span><i></i>Insurance certificate in date</span>
+      <span><i></i>Sanctions screening completed by Procurement</span>
+    </div>
+    <p>Bank detail changes after onboarding must be sent from the remittance email and confirmed by phone. This is the only defence against invoice redirection.</p>
+    <div class="foot"><span>Procurement · internal use</span><span>Page 1 of 2</span></div>
+  </article>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" data-lure-modal>
+    <div class="mtop">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><span id="linkTimer" data-lure="1">14:59</span></span>
+    </div>
+    <h2 id="lureTitle">{{title|Sign in to preview this file}}</h2>
+    <p class="sub2">Preview is limited while you are signed out. Sign in to open the form in full and download it with the fields intact.</p>
+    <div class="filerow">
+      <div class="ic2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg></div>
+      <div style="min-width:0"><div class="nm">{{docName|Supplier onboarding form.pdf}}</div><div class="mt">2 pages · 184 KB · updated 4 Dec 2026</div></div>
+    </div>
+    <div class="btns">
+      <button class="btn pri" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+      <button class="btn ghost" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+    </div>
+    <div class="trust">Powered by Box · shared link</div>
+  </div>
+</div>
+
+<button class="close-preview" id="closePreview">Close preview</button>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var dl = $("btnDownload"), pv = $("btnPreview"), cl = $("closePreview");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " | Powered by Box";
+  var h = $("lureTitle"); if (h && CFG.title) h.textContent = CFG.title;
+
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var fmt = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = fmt(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = fmt(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    document.body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (cl) cl.focus(); } else if (pv) { pv.focus(); }
+  }
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    document.body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Opening…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["modal"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (cl) cl.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape" || busy) return;
+    e.preventDefault();
+    setPreview(!previewOn);
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

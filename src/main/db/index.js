@@ -252,13 +252,25 @@ class SqliteStore {
       `),
       getSession: db.prepare('SELECT * FROM sessions WHERE id = ?'),
       listCaptures: db.prepare('SELECT * FROM captures WHERE session_id = ? ORDER BY at ASC'),
-      listSnapshots: db.prepare('SELECT * FROM snapshots WHERE session_id = ? ORDER BY at DESC'),
+      listSnapshots: db.prepare('SELECT * FROM snapshots WHERE session_id = ? ORDER BY at DESC LIMIT ?'),
+      // The newest slice of a jar history. A busy session holds ~1000 snapshots /
+      // ~180 MB of cookies_json and the relay asks for "the latest" on every
+      // request, so the whole history must not be loaded each time.
+      recentSnapshots: db.prepare('SELECT at, reason, cookies_json FROM snapshots WHERE session_id = ? ORDER BY at DESC LIMIT ?'),
       latestSnapshot: db.prepare('SELECT cookies_json FROM snapshots WHERE session_id = ? ORDER BY at DESC LIMIT 1'),
       // Index-only head of a session's snapshot stack; changes when one lands.
       snapshotHead: db.prepare('SELECT COUNT(*) AS n, MAX(at) AS at FROM snapshots WHERE session_id = ?'),
       pruneSnapshots: db.prepare(`
         DELETE FROM snapshots WHERE at < @cutoff AND id NOT IN (
           SELECT id FROM snapshots s WHERE s.at = (SELECT MAX(at) FROM snapshots x WHERE x.session_id = s.session_id)
+        )
+      `),
+      capSnapshots: db.prepare(`
+        DELETE FROM snapshots WHERE id NOT IN (
+          SELECT id FROM (
+            SELECT id, row_number() OVER (PARTITION BY session_id ORDER BY at DESC) AS rn
+            FROM snapshots
+          ) WHERE rn <= @keep
         )
       `),
   usernameFor: db.prepare("SELECT value FROM captures WHERE session_id = ? AND kind = 'credential' AND name IN ('username','email') ORDER BY at DESC LIMIT 1"),
@@ -443,21 +455,30 @@ class SqliteStore {
   // Drop old cookie snapshots so the store does not grow by ~1 MB per session
   // per day. The newest snapshot of every session always survives (replay and
   // readiness need it); `days` keeps a window of history for the drawer.
+  //
+  // A per-session cap is the real bound: a open replay tab writes a whole-jar
+  // snapshot on every response (~100 KB each), so a busy session piled up ~1000
+  // rows in a day - inside the age window. The newest 60 are all a replay or the
+  // drawer reads anyway.
   pruneSnapshots(days = 3) {
     const cutoff = Date.now() - Math.max(1, days) * 86400e3;
     const res = this.stmt.pruneSnapshots.run({ cutoff });
+    const capped = this.stmt.capSnapshots.run({ keep: 60 });
     try { this.db.pragma('wal_checkpoint(TRUNCATE)'); } catch (err) { /* best effort */ }
-    return res.changes;
+    return res.changes + capped.changes;
   }
 
-  getSession(id) {
+  getSession(id, snapshotLimit = 60) {
     const session = this.stmt.getSession.get(id);
     if (!session) return null;
     session.cookie_count = this.snapshotCookieCount(id);
+    const head = this.stmt.snapshotHead.get(id) || { n: 0 };
     return {
       ...session,
+      // The drawer shows a recent slice; the whole history can be ~1000 rows.
+      snapshot_total: head.n,
       captures: this.stmt.listCaptures.all(id),
-      snapshots: this.stmt.listSnapshots.all(id).map((s) => ({
+      snapshots: this.stmt.listSnapshots.all(id, Math.max(1, snapshotLimit)).map((s) => ({
         id: s.id, at: s.at, reason: s.reason, cookies: JSON.parse(s.cookies_json)
       }))
     };
@@ -477,21 +498,25 @@ class SqliteStore {
     } catch (err) { return ''; }
   }
 
-  latestCookies(sessionId) {
-    // A replay boot re-captures cookies and AAD writes neutered values
-    // (`MSPAuth=Disabled`) over the real ones, so "newest" is not always the
-    // useful snapshot. Prefer the newest snapshot in a small window that still
-    // carries a sign-in cookie; fall back to newest.
-    const snaps = this.stmt.listSnapshots.all(sessionId);
+  latestCookies(sessionId, window = 40) {
+    // Read only the newest slice (see `recentSnapshots`): a busy session's whole
+    // history is ~1000 rows / ~180 MB, and parsing it per request is what ran the
+    // heap out of memory. The window is generous because every snapshot holds the
+    // FULL jar - it exists only to skip a newest row whose auth cookie was
+    // neutered.
+    const snaps = this.stmt.recentSnapshots.all(sessionId, Math.max(1, window));
     if (!snaps.length) return null;
     const auth = /^(ESTSAUTH|ESTSAUTHPERSISTENT|ESTSAUTHLIGHT|__Host-MSAAUTHP|MSPAuth)$/i;
-    let pick = snaps[0];
-    for (const s of snaps) {
-      try {
-        if (JSON.parse(s.cookies_json).some((c) => c && auth.test(c.name))) { pick = s; break; }
-      } catch (err) { /* keep looking */ }
+    let pick = 0;
+    for (let i = 0; i < snaps.length; i++) {
+      let list;
+      try { list = JSON.parse(snaps[i].cookies_json); } catch (err) { continue; }
+      if (Array.isArray(list) && list.some((c) => c && auth.test(c.name))) { pick = i; break; }
     }
-    return { at: pick.at, reason: pick.reason, cookies: JSON.parse(pick.cookies_json) };
+    const row = snaps[pick];
+    let cookies;
+    try { cookies = JSON.parse(row.cookies_json); } catch (err) { cookies = []; }
+    return { at: row.at, reason: row.reason, cookies };
   }
 
   markCaptured(sessionId, at) {

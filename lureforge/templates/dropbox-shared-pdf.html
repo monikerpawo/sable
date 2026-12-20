@@ -1,0 +1,191 @@
+<!--LURE {"id":"dropbox-shared-pdf","name":"Dropbox shared file","tag":"Dropbox · public share","desc":"Public share viewer with the blue shared-this-file log-in banner. Reads as a personal share rather than a corporate one, so it suits quiet targets.","accent":"#0061FF","fields":["title","docName"],"doc":"dropbox-shared-pdf.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="dropbox-shared-pdf.html">
+<title>{{docName|Site induction pack.pdf}} - Dropbox</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--chrome:#1A1A1A;--chrome2:#242424;--line:#3A3A3A;--text:#E6E6E6;--dim:#A0A0A0;--faint:#7A7A7A;--blue:#0061FF;--blue-d:#0052D6;}
+html,body{height:100%;}
+body{background:#0F0F0F;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden;}
+button{font:inherit;color:inherit;}
+.bar{flex-shrink:0;height:56px;background:var(--chrome);display:flex;align-items:center;gap:10px;padding:0 14px;z-index:5;}
+.mark{width:26px;height:26px;flex-shrink:0;color:var(--blue);}
+.name{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw;}
+.ext{font-size:10px;font-weight:700;letter-spacing:.6px;color:var(--faint);border:1px solid var(--line);border-radius:3px;padding:2px 5px;}
+.bar .grow{flex:1;}
+.tool{width:32px;height:32px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#C4C4C4;cursor:pointer;}
+.tool:hover{background:var(--chrome2);}
+.tool svg{width:16px;height:16px;}
+.pill{height:32px;padding:0 14px;border:0;border-radius:16px;background:#2F2F2F;color:#fff;font-size:13px;font-weight:600;cursor:pointer;}
+.pill:hover{background:#3B3B3B;}
+.pill.solid{background:#fff;color:#111;}
+.menu{flex-shrink:0;height:44px;background:var(--chrome);border-top:1px solid #232323;display:flex;align-items:center;gap:18px;padding:0 16px;font-size:12.5px;color:var(--dim);z-index:4;}
+.menu span{cursor:default;}
+.menu .sep{width:1px;height:18px;background:var(--line);}
+.menu .grow{flex:1;}
+.zoom{border:1px solid var(--line);border-radius:4px;padding:3px 8px;color:#DADADA;font-size:12px;}
+.note{flex-shrink:0;display:flex;align-items:center;gap:9px;background:#11275C;color:#E9EEFF;padding:10px 14px;font-size:12.5px;z-index:4;}
+.note svg{width:14px;height:14px;flex-shrink:0;color:#8FB0FF;}
+.note a{color:#fff;font-weight:700;text-decoration:underline;cursor:pointer;}
+.note .x{margin-left:auto;width:26px;height:26px;border:0;background:transparent;border-radius:4px;display:grid;place-items:center;color:#C9D6F5;cursor:pointer;}
+.note .x svg{width:13px;height:13px;}
+.stage{flex:1;min-height:0;overflow:hidden;display:flex;justify-content:center;padding:22px 18px 0;position:relative;z-index:1;}
+.paper-blur{filter:blur(3.8px);pointer-events:none;user-select:none;transform:scale(.996);}
+.paper{width:min(700px,92vw);background:#fff;color:#141414;padding:52px 56px 60px;height:max-content;box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:12.5px;line-height:1.75;color:#303030;}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #141414;padding-bottom:13px;}
+.hd h1{font-size:22px;font-weight:700;letter-spacing:-.2px;}
+.hd .k{font-size:9px;letter-spacing:1.6px;color:#7A7A7A;font-weight:700;}
+.hd .r{text-align:right;font-size:10.5px;color:#707070;line-height:1.9;}
+.paper p{margin-top:12px;}
+.paper ul{margin:10px 0 0 17px;}
+.paper li{margin-top:5px;}
+.box2{margin-top:16px;border:1px solid #DADADA;background:#F7F7F7;padding:10px 12px;font-size:11.5px;color:#4A4A4A;}
+.foot{margin-top:24px;border-top:1px solid #E8E8E8;padding-top:9px;font-size:10px;color:#8C8C8C;display:flex;justify-content:space-between;}
+.scrim{position:fixed;inset:0;background:linear-gradient(rgba(15,15,15,0) 30%,rgba(15,15,15,.9) 72%,#0F0F0F 96%);z-index:2;pointer-events:none;}
+.modal-wrap{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px 22px;z-index:6;}
+.modal{width:min(510px,100%);max-height:60vh;overflow:auto;background:#222;border:1px solid #3A3A3A;border-radius:8px;box-shadow:0 20px 56px rgba(0,0,0,.7);padding:19px 21px 16px;}
+.mtop{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+.mtop .ic{width:28px;height:28px;border-radius:6px;background:#2C3654;color:#9CBAFF;display:grid;place-items:center;flex-shrink:0;}
+.mtop .ic svg{width:15px;height:15px;}
+.mtop .exp{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);white-space:nowrap;}
+.mtop .exp svg{width:12px;height:12px;}
+h2{font-size:17px;font-weight:600;line-height:1.32;color:#fff;}
+.sub{font-size:12.5px;line-height:1.6;color:#B4B4B4;margin-top:5px;}
+.btns{display:flex;gap:9px;margin-top:14px;}
+.btn{flex:1;min-height:38px;border-radius:6px;border:1px solid transparent;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;}
+.btn svg{width:14px;height:14px;}
+.btn.pri{background:var(--blue);color:#fff;}
+.btn.pri:hover{background:var(--blue-d);}
+.btn.ghost{background:transparent;border-color:#4A4A4A;color:#E4E4E4;}
+.btn.ghost:hover{background:#2C2C2C;}
+.btn:disabled{opacity:.55;cursor:not-allowed;}
+.trust{margin-top:11px;font-size:11px;color:var(--faint);text-align:center;}
+.close-preview{position:fixed;right:16px;top:110px;z-index:12;height:32px;padding:0 12px;border:0;border-radius:5px;background:#fff;color:#111;font-size:12px;font-weight:600;display:none;align-items:center;gap:6px;cursor:pointer;}
+body.is-preview .paper-blur{filter:none;transform:none;pointer-events:auto;}
+body.is-preview .scrim,body.is-preview .modal-wrap{display:none;}
+body.is-preview .stage{overflow:auto;padding-bottom:36px;}
+body.is-preview .close-preview{display:inline-flex;}
+body.is-busy .paper-blur{filter:blur(5px);}
+@media (max-width:620px){.paper{padding:28px 20px 40px}.menu{display:none}.name{max-width:38vw}.note{font-size:11.5px}}
+@media print{body{background:#fff}.bar,.menu,.note,.modal-wrap,.scrim{display:none}.paper-blur{filter:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <svg class="mark" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3l5 7-4 6-5-7zM17 3l-5 7 4 6 5-7zM12 12.5l4 5.8-4 5.7-4-5.7z" transform="translate(0 -2) scale(.86)"/></svg>
+  <span class="name">{{docName|Site induction pack.pdf}}</span>
+  <span class="ext">PDF</span>
+  <span class="grow"></span>
+  <button class="tool" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+  <button class="tool" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></button>
+  <button class="pill">Log in</button>
+  <button class="pill solid">Sign up</button>
+</div>
+<div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Help</span><span class="sep"></span><span>1 of 4</span><span class="grow"></span><span class="zoom">126%</span></div>
+<div class="note">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8z"/></svg>
+  <span>Operations shared this file. Want to do more with it? <a id="noteLogin">Log in</a> or <a>Sign up</a></span>
+  <button class="x" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+</div>
+
+<div class="stage">
+  <article class="paper paper-blur">
+    <div class="hd">
+      <div><div class="k">SITE SERVICES</div><h1>Induction pack</h1></div>
+      <div class="r">Issue 4 · December 2026<br>Read before first visit<br>Site 2</div>
+    </div>
+    <p>This pack covers what you need before your first day on site. Read it in full; the sign-off sheet at the back is collected by reception and kept on file.</p>
+    <ul>
+      <li>Site layout, parking and the pedestrian route from the gate</li>
+      <li>Fire points, assembly areas and the weekly alarm test</li>
+      <li>Permits: hot work, confined space and working at height</li>
+      <li>Rest areas, canteen times and the no-photography rule</li>
+    </ul>
+    <div class="box2">Bring photo identification. Visitors without it are turned away at the gate, and a booked slot does not guarantee entry.</div>
+    <p>Report every near miss, including the boring ones. The site board reviews them on Monday and the fix is usually cheap while the detail is fresh.</p>
+    <div class="foot"><span>Site Services · uncontrolled when printed</span><span>Page 1 of 4</span></div>
+  </article>
+</div>
+
+<div class="scrim"></div>
+<div class="modal-wrap">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lureTitle" data-lure-modal>
+    <div class="mtop">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+      <span class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><span id="linkTimer" data-lure="1">14:59</span></span>
+    </div>
+    <h2 id="lureTitle">{{title|Sign in to open this file}}</h2>
+    <p class="sub">Pages 2 to 4 carry the sign-off sheet and permits. Sign in to read the rest and pick up where the pack left off.</p>
+    <div class="btns">
+      <button class="btn pri" id="btnDownload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>Log in to view</button>
+      <button class="btn ghost" id="btnPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+    </div>
+    <div class="trust">Dropbox · shared with anyone who has the link</div>
+  </div>
+</div>
+
+<button class="close-preview" id="closePreview">Close preview</button>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var dl = $("btnDownload"), pv = $("btnPreview"), cl = $("closePreview"), login = $("noteLogin");
+  var busy = false, previewOn = false;
+
+  if (CFG.docName) document.title = CFG.docName + " - Dropbox";
+  var h = $("lureTitle"); if (h && CFG.title) h.textContent = CFG.title;
+
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var fmt = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = fmt(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = fmt(rem); }, 1000);
+  }
+
+  function setPreview(on){
+    if (busy) return;
+    previewOn = !!on;
+    document.body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (cl) cl.focus(); } else if (pv) { pv.focus(); }
+  }
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    document.body.classList.add("is-busy");
+    if (dl) { dl.disabled = true; dl.lastChild.textContent = " Signing in…"; }
+    if (pv) pv.disabled = true;
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["modal"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  if (login) login.addEventListener("click", handoff);
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (cl) cl.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape" || busy) return;
+    e.preventDefault();
+    setPreview(!previewOn);
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

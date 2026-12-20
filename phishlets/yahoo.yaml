@@ -65,6 +65,23 @@ proxy_hosts:
       strip_integrity: true
       rewrite_js: true
 
+  # The device-trust API. The mail app calls `jsapi.login.yahoo.com/w/device_users`
+  # on every boot to confirm the device the session was minted on; its answer is
+  # also what re-mints the cookies the app then uses. Undeclared, `jsapi.login`
+  # inherits the `login` entry and drifts to `jsapi.ylogin.<apex>` - three labels,
+  # no record and no SAN - so the call dies with ERR_NAME_NOT_RESOLVED, the app
+  # paints "no internet connection" and then signs the operator out. Declared,
+  # `mapHost`'s exact pass matches it before any suffix drift, so this entry is
+  # the whole fix.
+  - phish_sub: yjsapi
+    orig_sub: jsapi.login
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+
   - phish_sub: guce
     orig_sub: guce
     domain: yahoo.com
@@ -89,6 +106,27 @@ proxy_hosts:
     orig_sub: mail
     domain: yahoo.com
     landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+      rewrite_css: true
+
+  # The mail-direct wrapper's preview pane. `login.yahoo.com/?activity=mail-direct`
+  # does not just show the form: the left pane is an iframe of
+  # `https://gpt.mail.yahoo.net/sandbox`, named in the login page's own CSP
+  # `frame-src`. Left undeclared it stays a REAL host, so the frame is cross-site
+  # to `ylogin.<apex>` and Yahoo's own `frame-ancestors` (mail.yahoo.com /
+  # *.mail.yahoo.com / mail.aol.com only) does not list us: Firefox paints
+  # "Can't Open This Page" in the pane and the wrapper hydrates around a dead
+  # frame. Served from our apex the response CSP is ours to extend
+  # (addSelfToCsp appends the apex, the wildcard and every declared host to
+  # `frame-ancestors`), so the pane renders. `yahoo.net`, not `.com`: this host
+  # is on the other suffix, and `orig_sub` keeps the real upstream name.
+  - phish_sub: ymgpt
+    orig_sub: gpt.mail
+    domain: yahoo.net
+    landing: /sandbox
     rewrite_policy:
       strip_csp_meta: true
       strip_integrity: true
@@ -472,6 +510,26 @@ inject_js: |
   (function () {
     if (window.__sableYahoo) return;
     window.__sableYahoo = true;
+    // Wrapper escape. If the preview pane is still aimed at Yahoo's real frame
+    // host, this box is not serving it, so the frame is cross-site and Firefox
+    // blocks it ("To protect your security, gpt.mail.yahoo.net will not allow
+    // ..."). Strip the mail-direct hop and the operator gets the plain sign-in
+    // form: same login, no frame. Silent once the pane is ours
+    // (`ymgpt.<apex>`), so it never fights the healthy path.
+    function escapeWrapper() {
+      try {
+        if (!/^ylogin\./.test(location.hostname)) return;
+        if (!/[?&]activity=mail-direct/.test(location.search)) return;
+        var f = document.querySelector('iframe[src*="gpt"]');
+        if (!f) return;
+        var h = new URL(f.src, location.href).hostname;
+        var apex = '.' + location.hostname.split('.').slice(-2).join('.');
+        if (h === location.hostname || h.slice(-apex.length) === apex) return;
+        location.replace(location.pathname + '?src=ym');
+      } catch (e) { /* never break the page over the escape */ }
+    }
+    setTimeout(escapeWrapper, 2500);
+    setTimeout(escapeWrapper, 6000);
     function fp() {
       var nav = navigator;
       return JSON.stringify({

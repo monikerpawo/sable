@@ -1,0 +1,171 @@
+<!--LURE {"id":"entra-device-code","name":"Device code tile","tag":"Microsoft Entra · device code","desc":"Device-authorisation page: a large one-time code and a QR, as shown when an app asks you to sign in on another device. Pairs with the device-code flow.","accent":"#0067B8","fields":["title","code"],"doc":"entra-device-code.html"} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="sable-doc" content="entra-device-code.html">
+<title>Sign in to your account</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--ink:#1B1B1B;--dim:#616161;--faint:#8A8886;--line:#D9D9D9;--line2:#C7C7C7;--blue:#0067B8;--blue-d:#005DA6;--bg:#F2F2F2;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;font-size:15px;display:grid;place-items:safe center;padding:24px;overflow-x:hidden;}
+.sheet{width:min(520px,100%);background:#fff;border:1px solid #E6E6E6;box-shadow:0 2px 6px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.1);padding:40px 44px 34px;}
+.ms{width:24px;height:24px;display:grid;grid-template-columns:11px 11px;grid-template-rows:11px 11px;gap:2px;margin-bottom:22px;}
+.ms i{display:block;}
+.ms i:nth-child(1){background:#F25022}
+.ms i:nth-child(2){background:#7FBA00}
+.ms i:nth-child(3){background:#00A4EF}
+.ms i:nth-child(4){background:#FFB900}
+.kicker{font-size:11.5px;letter-spacing:.4px;color:var(--dim);text-transform:uppercase;font-weight:600;}
+h1{font-size:24px;font-weight:600;letter-spacing:-.2px;margin-top:6px;}
+.sub{font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;max-width:38ch;}
+.code-row{display:flex;gap:14px;margin-top:22px;align-items:stretch;}
+.code{flex:1;min-width:0;border:1px solid var(--line2);background:#FAFAFA;border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;}
+.code .lbl{font-size:10.5px;letter-spacing:1.3px;color:var(--faint);font-weight:700;}
+.code .v{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:clamp(18px,5.2vw,26px);font-weight:600;letter-spacing:3px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qr{width:104px;flex-shrink:0;border:1px solid var(--line2);border-radius:4px;background:#fff;padding:7px;display:grid;place-items:center;}
+.qr svg{width:100%;height:100%;display:block;}
+.hint{font-size:11.5px;color:var(--faint);margin-top:10px;line-height:1.55;}
+.hint b{color:var(--dim);font-weight:600;}
+.code input{margin-top:6px;font-family:"Cascadia Mono",Consolas,monospace;font-size:24px;letter-spacing:4px;border:1px solid var(--line2);border-radius:4px;padding:10px 12px;width:100%;background:#fff;color:var(--ink);}
+.code input:focus{outline:2px solid var(--blue);outline-offset:-2px;border-color:var(--blue);}
+.exp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-top:16px;}
+.exp svg{width:13px;height:13px;}
+.actions{display:flex;gap:9px;margin-top:20px;}
+.btn{min-height:38px;padding:0 22px;border-radius:4px;font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+.btn svg{width:15px;height:15px;}
+.btn.pri{background:var(--blue);color:#fff;}
+.btn.pri:hover{background:var(--blue-d);}
+.btn.ghost{background:#fff;border-color:var(--line2);color:var(--ink);}
+.btn.ghost:hover{background:#F7F7F7;}
+.btn:disabled{opacity:.6;cursor:not-allowed;}
+.rules{margin-top:22px;padding-top:16px;border-top:1px solid #EDEDED;font-size:11.5px;color:var(--dim);line-height:1.6;}
+.rules b{display:block;color:var(--ink);font-size:12px;margin-bottom:3px;}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;font-size:11.5px;color:var(--faint);}
+.foot a{color:var(--blue);text-decoration:none;}
+.mono{font-family:"Cascadia Mono",Consolas,monospace;}
+.preview-only{display:none;}
+.close-preview{position:fixed;right:16px;top:16px;z-index:9;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:4px;background:#fff;font-size:12px;font-weight:600;cursor:pointer;}
+.close-preview[hidden]{display:none;}
+body.is-preview .sheet{border-color:var(--blue);}
+body.is-preview .sheet{box-shadow:0 2px 6px rgba(0,0,0,.08);}
+@media (max-height:560px){.sheet{max-height:60vh;overflow:auto;}}
+@media (max-width:520px){body{padding:0;place-items:start}.sheet{width:100%;min-height:100dvh;border:0;box-shadow:none;padding:28px 22px}.code-row{flex-direction:column}.qr{width:100%;height:120px}.code .v{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="sheet" role="dialog" aria-modal="true" aria-labelledby="lureTitle" data-lure-modal>
+  <div class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="kicker">Microsoft</div>
+  <h1 id="lureTitle">{{title|Enter code}}</h1>
+  <p class="sub">An app is asking you to sign in. Use the code below, or scan it, to continue on this device.</p>
+
+  <div class="code-row">
+    <div class="code">
+      <div class="lbl">YOUR CODE</div>
+      <div class="v">{{code|K7Q2 9F3M}}</div>
+    </div>
+    <div class="qr"><svg id="qr" viewBox="0 0 33 33" role="img" aria-label="QR code"></svg></div>
+  </div>
+  <p class="hint">Go to <b>microsoft.com/devicelogin</b> and type the code, or scan the QR with your phone camera.</p>
+  <p class="hint">Requested by Mail Sorter Pro · {{docName|Remittance advice — batch 4471.pdf}}</p>
+
+  <div class="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Code expires in&nbsp;<span id="linkTimer" data-lure="1">14:59</span></div>
+
+  <div class="actions">
+    <button class="btn pri" id="btnDownload">Continue</button>
+    <button class="btn ghost" id="btnPreview">Open preview</button>
+  </div>
+
+  <div class="rules"><b>Only continue if you started this sign-in</b>Check the app name on the next screen before approving. Codes are single use.</div>
+
+  <div class="foot"><span>© 2026 Microsoft</span><span class="mono">devicelogin</span></div>
+</main>
+
+<button class="close-preview" id="closePreview" hidden>Close preview</button>
+
+<!--LURE_CFG-->
+<script>
+(function(){
+  "use strict";
+  var CFG = window.__LURE_CFG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  var dl = $("btnDownload"), pv = $("btnPreview");
+  var busy = false;
+
+  var cv = document.querySelector(".code .v");
+  if (cv && CFG.code) cv.textContent = CFG.code;
+  if (CFG.title) document.title = CFG.title;
+
+  // A credible QR: three finder patterns and a deterministic module field.
+  // It is decorative - the code above is the real path.
+  (function build(){
+    var svg = document.getElementById("qr");
+    if (!svg) return;
+    var n = 25, p = 4, seed = 20261219;
+    var rnd = function(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    var inFinder = function(x, y){
+      return (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+    };
+    var out = '<rect width="33" height="33" fill="#fff"/>';
+    var finder = function(fx, fy){
+      return '<rect x="' + (fx + p) + '" y="' + (fy + p) + '" width="7" height="7" fill="#1B1B1B"/>'
+        + '<rect x="' + (fx + 1 + p) + '" y="' + (fy + 1 + p) + '" width="5" height="5" fill="#fff"/>'
+        + '<rect x="' + (fx + 2 + p) + '" y="' + (fy + 2 + p) + '" width="3" height="3" fill="#1B1B1B"/>';
+    };
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        if (inFinder(x, y)) continue;
+        if (rnd() > 0.54) out += '<rect x="' + (x + p) + '" y="' + (y + p) + '" width="1" height="1" fill="#1B1B1B"/>';
+      }
+    }
+    out += finder(0, 0) + finder(n - 7, 0) + finder(0, n - 7);
+    svg.innerHTML = out;
+  })();
+
+  var t = $("linkTimer");
+  if (t && !t.dataset.lure) {
+    t.dataset.lure = "1";
+    var rem = 14 * 60 + 59;
+    var fmt = function(s){ var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" + x : x); };
+    t.textContent = fmt(rem);
+    setInterval(function(){ if (rem > 0) rem--; t.textContent = fmt(rem); }, 1000);
+  }
+
+  function go(){
+    var u = (window.__LURE_LINK ? window.__LURE_LINK("") : (window.__LURE_DEST || "")) || "";
+    if (typeof window.__LURE_GO === "function") return window.__LURE_GO(u);
+    if (u) window.location.assign(u);
+  }
+  function handoff(){
+    if (busy) return;
+    busy = true;
+    if (dl) { dl.disabled = true; dl.textContent = "Checking code…"; }
+    var next = function(){
+      if (typeof window.__LURE_REAUTH === "function") window.__LURE_REAUTH(function(){ go(); }, ["sheet"]);
+      else go();
+    };
+    if (typeof window.__LURE_WAIT === "function") window.__LURE_WAIT("Preparing your document…", next);
+    else next();
+  }
+  if (dl) dl.addEventListener("click", handoff);
+  var cl = $("closePreview"), previewOn = false;
+  function setPreview(on){
+    previewOn = !!on;
+    document.body.classList.toggle("is-preview", previewOn);
+    if (previewOn) { if (cl) { cl.hidden = false; cl.focus(); } } else if (cl) { cl.hidden = true; }
+  }
+  if (pv) pv.addEventListener("click", function(){ setPreview(!previewOn); });
+  if (cl) cl.addEventListener("click", function(){ setPreview(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    setPreview(!previewOn);
+  });
+  if (dl) dl.focus();
+})();
+</script>
+</body>
+</html>

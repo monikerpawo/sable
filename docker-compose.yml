@@ -11,6 +11,12 @@ services:
       SABLE_HOME: /data
       # Bind inside the container; the host port mapping keeps 8787 loopback-only.
       SABLE_ADMIN_BIND: 0.0.0.0
+      # Node sizes its default old space from the HOST's RAM, so this 1 GB box
+      # capped it at ~470 MB and the engine died with exit 139 (heap OOM) during
+      # a background parse, three times in a boot loop - and every second of that
+      # loop is a Cloudflare 521 for anyone holding a live link. Let it use the
+      # swap instead of aborting.
+      NODE_OPTIONS: --max-old-space-size=640
     ports:
       - "80:80"
       - "443:443"
