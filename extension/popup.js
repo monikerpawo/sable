@@ -78,7 +78,34 @@ function explain(err) {
   return text;
 }
 
+// The public apex serves its cover page with a 200 for every path, so a base
+// pointing there answers 200 but not JSON. Read the text and decide, instead of
+// letting res.json() collapse to {} and blaming the status.
+async function getJson(url, opts) {
+  const res = await fetch(url, { ...(opts || {}), headers: { accept: 'application/json', ...((opts && opts.headers) || {}) } });
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch (e) { /* not JSON */ }
+  return { res, body };
+}
+
+// Only used to make the error actionable; the popup never rewrites the setting.
+function adminUrlFor(base) {
+  try {
+    const u = new URL(base);
+    if (u.port || /^admin\./i.test(u.hostname) || u.hostname.indexOf('.') < 0) return '';
+    return `${u.protocol}//admin.${u.hostname}`;
+  } catch (e) { return ''; }
+}
+
+function notJson(base, res) {
+  const want = adminUrlFor(base);
+  return `that URL answered ${res.status} with ${res.headers.get('content-type') || 'no body'}, not a Sable ticket - `
+    + (want ? `use the admin URL ${want}` : 'set the admin URL in Setup (https://admin.<domain>)');
+}
+
 function loadSettings(cb) { C.storage.local.get(STORE, (got) => cb((got && got[STORE]) || {})); }
+const settings = () => new Promise((resolve) => loadSettings(resolve));
 
 loadSettings((s) => {
   $('base').value = s.base || '';
@@ -109,59 +136,56 @@ $('test').addEventListener('click', async () => {
   say('testing…');
   try {
     const h = await fetch(`${base}/healthz`, { cache: 'no-store' });
+    await h.text();
     if (!h.ok) return say(`URL answers ${h.status} - is that the admin host?`, 'bad');
-    const r = await fetch(`${base}/api/replay-ticket/__probe__`, {
+    if (/text\/html/i.test(h.headers.get('content-type') || '')) return say(notJson(base, h), 'bad');
+    const { res, body } = await getJson(`${base}/api/replay-ticket/__probe__`, {
       method: 'POST',
       headers: authHeaders({ key: $('key').value.trim(), user: $('user').value.trim(), pass: $('pass').value })
     });
-    if (r.status === 401) return say('URL ok, but the key/credentials were rejected', 'bad');
-    say(`ok - reachable, authorised (probe answered ${r.status})`, 'ok');
+    if (res.status === 401) return say('URL ok, but the key/credentials were rejected', 'bad');
+    if (!body) return say(notJson(base, res), 'bad');
+    say(`ok - reachable, authorised (probe answered ${res.status})`, 'ok');
   } catch (err) { say(explain(err), 'bad'); }
 });
 
 // Mint a ticket with the operator's credentials, then reuse the same replay path
 // the dashboard uses. The popup never sees cookie values, only the ticket.
-$('go').addEventListener('click', () => {
-  loadSettings((s) => {
-    const sid = $('sid').value.trim();
-    if (!s.base) return say('set the admin URL in Setup first', 'bad');
-    if (!sid) return say('paste a session id', 'bad');
-    $('go').disabled = true;
-    fetch(`${String(s.base).replace(/\/$/, '')}/api/replay-ticket/${encodeURIComponent(sid)}`, {
-      method: 'POST',
-      headers: authHeaders(s)
-    }).then((res) => res.json().catch(() => ({})).then((b) => {
-      if (!res.ok || !b.ticket) throw new Error(b.error || `ticket answered ${res.status}`);
-      return b;
-    })).then((b) => {
-      C.runtime.sendMessage({ type: 'sable-replay', ticket: b.ticket, api: s.base }, (r) => {
-        $('go').disabled = false;
-        if (!r || !r.ok) return say((r && r.error) || 'replay failed', 'bad');
-        say(`planted ${r.planted} cookie(s)${r.failed.length ? `, ${r.failed.length} failed` : ''}\n${r.url}`, 'ok');
-      });
-    }).catch((err) => { $('go').disabled = false; say(explain(err), 'bad'); });
-  });
+$('go').addEventListener('click', async () => {
+  const s = await settings();
+  const base = String(s.base || '').replace(/\/$/, '');
+  const sid = $('sid').value.trim();
+  if (!base) return say('set the admin URL in Setup first', 'bad');
+  if (!sid) return say('paste a session id', 'bad');
+  $('go').disabled = true;
+  try {
+    const { res, body } = await getJson(`${base}/api/replay-ticket/${encodeURIComponent(sid)}`, { method: 'POST', headers: authHeaders(s) });
+    if (res.status === 401) throw new Error('URL ok, but the key/credentials were rejected');
+    if (!body) throw new Error(notJson(base, res));
+    if (!res.ok || !body.ticket) throw new Error(body.error || `ticket answered ${res.status}`);
+    const r = await new Promise((resolve) => C.runtime.sendMessage({ type: 'sable-replay', ticket: body.ticket, api: s.base }, resolve));
+    if (!r || !r.ok) return say((r && r.error) || 'replay failed', 'bad');
+    say(`planted ${r.planted} cookie(s)${r.failed.length ? `, ${r.failed.length} failed` : ''}\n${r.url}`, 'ok');
+  } catch (err) { say(explain(err), 'bad'); } finally { $('go').disabled = false; }
 });
 
-$('load').addEventListener('click', () => {
-  loadSettings((s) => {
-    const sid = $('sid').value.trim();
-    if (!s.base || !sid) return say('need the admin URL and a session id', 'bad');
-    fetch(`${String(s.base).replace(/\/$/, '')}/api/replay-ticket/${encodeURIComponent(sid)}`, { method: 'POST', headers: authHeaders(s) })
-      .then((res) => res.json())
-      .then((b) => {
-        if (!b.ticket) throw new Error(b.error || 'no ticket');
-        return fetch(`${String(s.base).replace(/\/$/, '')}/rt/${b.ticket}.json`);
-      })
-      .then((res) => res.json())
-      .then((plan) => {
-        jar = (plan.cookies || []).map((c) => ({ ...c, sameSite: JAR.normSame(c.sameSite) }));
-        pendingUrl = plan.url || '';
-        renderJar();
-        say(`${jar.length} cookie(s) loaded${pendingUrl ? ' for ' + pendingUrl : ''} - plant to open`, 'ok');
-      })
-      .catch((err) => say(explain(err), 'bad'));
-  });
+$('load').addEventListener('click', async () => {
+  const s = await settings();
+  const base = String(s.base || '').replace(/\/$/, '');
+  const sid = $('sid').value.trim();
+  if (!base || !sid) return say('need the admin URL and a session id', 'bad');
+  try {
+    const { res, body } = await getJson(`${base}/api/replay-ticket/${encodeURIComponent(sid)}`, { method: 'POST', headers: authHeaders(s) });
+    if (!body) throw new Error(notJson(base, res));
+    if (!body.ticket) throw new Error(body.error || 'no ticket');
+    const planRes = await getJson(`${base}/rt/${body.ticket}.json`);
+    if (!planRes.body) throw new Error(notJson(base, planRes.res));
+    const plan = planRes.body;
+    jar = (plan.cookies || []).map((c) => ({ ...c, sameSite: JAR.normSame(c.sameSite) }));
+    pendingUrl = plan.url || '';
+    renderJar();
+    say(`${jar.length} cookie(s) loaded${pendingUrl ? ' for ' + pendingUrl : ''} - plant to open`, 'ok');
+  } catch (err) { say(explain(err), 'bad'); }
 });
 
 $('import').addEventListener('click', () => {

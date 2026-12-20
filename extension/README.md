@@ -75,6 +75,12 @@ session's placements — never the whole jar store.
 The dashboard falls back to the isolated browser when the extension is missing,
 unpaired or refuses, so a broken extension never blocks a replay.
 
+**Use the admin URL, not the apex.** `https://cloudacmportal.com` is the phish
+site and answers every path with its 200 cover page; only
+`https://admin.cloudacmportal.com` is Sable. Because both answer 200, the popup
+now rejects a non-JSON reply, says the URL is the public one, and names the
+`admin.` equivalent in Setup, Test, Replay and Load jar.
+
 ## Permissions
 
 - `cookies` — planting the jar

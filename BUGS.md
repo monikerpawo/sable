@@ -2,6 +2,26 @@
 
 Status: `open` > `doing` > `done`. Only take the top `open` item.
 
+## 0b. [done] Extension Replay dies with "Error: ticket answered 200"
+- **Symptom:** in the popup, Replay reported `Error: ticket answered 200`; the
+  dashboard's own replay still worked.
+- **Cause (proved):** the popup's admin URL was set to the apex
+  (`https://cloudacmportal.com`), which is the phish site. Every path there
+  returns the 200 cover page, so `res.ok` was true, `res.json()` fell through its
+  `.catch(() => ({}))` to `{}`, and the only thing left to blame was the status.
+  `POST https://admin…/api/replay-ticket/<id>` with the stored key returns
+  `{ticket,…}`; the same POST to the apex returns `text/html` and 200. Test did
+  not catch it because `/healthz` also answered 200 (the cover page).
+- **Fix:** `getJson()` reads the body as text and only accepts real JSON; a
+  non-JSON reply names the content type and the `admin.<host>` URL. Test applies
+  the same check to `/healthz`, so Setup fails loudly before a replay is tried.
+  Replay and Load jar share the helper.
+- **Verified:** popup opened against the apex → Test and Replay both say
+  `that URL answered 200 with text/html… use the admin URL
+  https://admin.cloudacmportal.com`; with the admin URL the ticket mints (stub
+  then reports no runtime, as expected outside Firefox).
+- **Do not:** let `res.json()` swallow a body again, or treat any 200 as Sable.
+
 ## 0a. [done] Admin panel renders an empty view (Overview body blank)
 - **Symptom:** `https://admin.<apex>/#/system` painted the shell but the view was
   blank, the sidebar read "0 ready" and uptime "—"; the System tab showed the new
