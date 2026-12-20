@@ -19,21 +19,30 @@ function settings(cb) {
   chrome.storage.local.get(STORE, (got) => cb((got && got[STORE]) || {}));
 }
 
+// cookies.set needs a `url`; a plan only carries a scope. Build it from the
+// domain/path so a host-only row (no url) still plants. `__Host-` must have no
+// Domain, so its scope is dropped and the url alone carries the host.
+function cookieUrl(p) {
+  if (p.url) return String(p.url);
+  if (!p.domain) return '';
+  const host = String(p.domain).replace(/^\./, '');
+  const path = String(p.path || '/');
+  return `${p.secure === false ? 'http' : 'https'}://${host}${path.startsWith('/') ? path : '/' + path}`;
+}
+
 function toApi(p) {
+  const name = String(p.name || '').trim();
+  const url = cookieUrl(p);
+  if (!url) return null;
   const c = {
-    name: String(p.name || '').trim(),
+    name,
     value: String(p.value == null ? '' : p.value),
     secure: p.secure !== false,
-    httpOnly: Boolean(p.httpOnly)
+    httpOnly: Boolean(p.httpOnly),
+    url
   };
-  if (p.domain) {
-    c.domain = p.domain;
-    c.path = p.path || '/';
-  } else if (p.url) {
-    c.url = p.url;
-  } else {
-    return null;
-  }
+  if (p.domain && !name.startsWith('__Host-')) c.domain = p.domain;
+  if (p.path) c.path = p.path;
   const same = SS[p.sameSite];
   if (same) c.sameSite = same;
   if (p.expires) c.expirationDate = Math.floor(Number(p.expires) / 1000);

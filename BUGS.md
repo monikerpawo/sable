@@ -2,6 +2,23 @@
 
 Status: `open` > `doing` > `done`. Only take the top `open` item.
 
+## 0c. [done] Replay throws "Property \"url\" is required" for cookies.set
+- **Symptom:** pressing Replay in the popup planted nothing; the error was
+  `TypeError for parameter details (Property "url" is required) for cookies.set`.
+- **Cause (proved):** `toApi()` mapped a plan scope to `{domain, path}` and only
+  passed `url` when the row already had one. Firefox's `cookies.set` requires
+  `url` on every call; a domain/path pair alone is refused before any write, so
+  the whole plant aborted on the first host cookie.
+- **Fix:** `cookieUrl()` derives `url` from the scope
+  (`https://<domain><path>`, http only when the row is not secure) and every
+  planted cookie now carries it. `__Host-` rows drop Domain (the prefix forbids
+  it) and rely on the url; host-only rows already carrying a `url` use it
+  verbatim. Rows with no scope at all are skipped as before.
+- **Verified:** harness calling the real `sable-plant` handler with host, url,
+  `__Host-`, scopeless and non-secure rows plants 4, each with a `url`, none with
+  a Domain on `__Host-`.
+- **Do not:** re-emit domain/path without `url`; Firefox aborts the plant.
+
 ## 0b. [done] Extension Replay dies with "Error: ticket answered 200"
 - **Symptom:** in the popup, Replay reported `Error: ticket answered 200`; the
   dashboard's own replay still worked.

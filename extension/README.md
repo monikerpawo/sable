@@ -52,6 +52,11 @@ would be read as host-only), and `sameSite` accepts both `no_restriction` and
 `none`. Nothing is planted until you say so, and the result reports per-cookie
 failures rather than claiming success.
 
+`cookies.set` requires a `url`, so planting derives one from each row's scope
+(`https://<domain><path>`). A row may carry a `url` instead of a domain; then it
+is used verbatim. `__Host-` rows are written host-only: the Domain is dropped,
+because the prefix forbids it.
+
 ## Why a ticket at all
 
 Set the dashboard toggle to **Extension**. Then:
