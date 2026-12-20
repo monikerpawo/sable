@@ -40,13 +40,17 @@ function toApi(p) {
   return c;
 }
 
-// Plant a list. Returns counts so a partial plant is never silent.
-function plant(cookies, onDone) {
+// Plant an explicit list from the editor. `url`, when the jar came from a plan,
+// is opened afterwards so the replay actually finishes.
+function plant(cookies, url, onDone) {
   const list = (cookies || []).map(toApi).filter(Boolean);
   const failed = [];
   let i = 0;
   const step = () => {
-    if (i >= list.length) return onDone({ ok: true, planted: list.length - failed.length, failed });
+    if (i >= list.length) {
+      if (url) chrome.tabs.create({ url, active: true });
+      return onDone({ ok: true, planted: list.length - failed.length, failed });
+    }
     const c = list[i++];
     chrome.cookies.set(c, (set) => {
       if (chrome.runtime.lastError || !set) failed.push(c.name);
@@ -65,7 +69,7 @@ function replay(ticket, apiBase, onDone) {
       return res.json();
     })
     .then((plan) => {
-      plant(plan.cookies, (r) => {
+      plant(plan.cookies, '', (r) => {
         if (plan.url) chrome.tabs.create({ url: plan.url, active: true });
         onDone({ ...r, url: plan.url });
       });
@@ -77,7 +81,7 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
   if (!msg || !msg.type) return false;
   if (msg.type === 'sable-ping') { respond({ ok: true, version: chrome.runtime.getManifest().version }); return false; }
   if (msg.type === 'sable-replay') { replay(msg.ticket, msg.api, respond); return true; }
-  if (msg.type === 'sable-plant') { plant(msg.cookies, respond); return true; }
+  if (msg.type === 'sable-plant') { plant(msg.cookies, msg.url, respond); return true; }
   return false;
 });
 
@@ -85,6 +89,6 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (!msg || !msg.type) return false;
   if (msg.type === 'sable-replay') { replay(msg.ticket, msg.api, respond); return true; }
-  if (msg.type === 'sable-plant') { plant(msg.cookies, respond); return true; }
+  if (msg.type === 'sable-plant') { plant(msg.cookies, msg.url, respond); return true; }
   return false;
 });

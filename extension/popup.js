@@ -3,7 +3,9 @@
 const STORE = 'sable_settings';
 const $ = (id) => document.getElementById(id);
 const out = $('out');
-let jar = []; // { name, value, domain?, url?, path, secure, httpOnly, sameSite, expires }
+let jar = [];
+let pendingUrl = ''; // the app URL a loaded plan carries, if any
+// jar rows: { name, value, domain?, url?, path, secure, httpOnly, sameSite, expires }
 
 // Minimal stub so the popup can be opened straight from disk for a layout check;
 // inside a browser `C` is the real chrome/browser API.
@@ -114,7 +116,12 @@ $('load').addEventListener('click', () => {
         return fetch(`${String(s.base).replace(/\/$/, '')}/rt/${b.ticket}.json`);
       })
       .then((res) => res.json())
-      .then((plan) => { jar = plan.cookies || []; renderJar(); say(`${jar.length} cookie(s) loaded - edit, then plant`, 'ok'); })
+      .then((plan) => {
+        jar = (plan.cookies || []).map((c) => ({ ...c, sameSite: JAR.normSame(c.sameSite) }));
+        pendingUrl = plan.url || '';
+        renderJar();
+        say(`${jar.length} cookie(s) loaded${pendingUrl ? ' for ' + pendingUrl : ''} - plant to open`, 'ok');
+      })
       .catch((err) => say(String((err && err.message) || err), 'bad'));
   });
 });
@@ -131,13 +138,14 @@ $('import').addEventListener('click', () => {
 
 $('add').addEventListener('click', () => { jar.push({ name: '', value: '', path: '/', secure: true, httpOnly: false, sameSite: '' }); renderJar(); });
 $('preset').addEventListener('change', (e) => { if (e.target.value) $('host').value = e.target.value; });
-$('clear').addEventListener('click', () => { jar = []; renderJar(); say('cleared', 'ok'); });
+$('clear').addEventListener('click', () => { jar = []; pendingUrl = ''; renderJar(); say('cleared', 'ok'); });
 
 $('plant').addEventListener('click', () => {
   const list = jar.filter((c) => c.name && (c.domain || c.url));
   if (!list.length) return say('nothing to plant - each cookie needs a name and a domain or url', 'bad');
-  C.runtime.sendMessage({ type: 'sable-plant', cookies: list }, (r) => {
+  C.runtime.sendMessage({ type: 'sable-plant', cookies: list, url: pendingUrl }, (r) => {
     if (!r || !r.ok) return say((r && r.error) || 'plant failed', 'bad');
-    say(`planted ${r.planted}${r.failed.length ? `, failed ${r.failed.length}: ${r.failed.join(', ')}` : ''}`, r.failed.length ? 'bad' : 'ok');
+    const opened = pendingUrl ? `\nopened ${pendingUrl}` : '';
+    say(`planted ${r.planted}${r.failed.length ? `, failed ${r.failed.length}: ${r.failed.join(', ')}` : ''}${opened}`, r.failed.length ? 'bad' : 'ok');
   });
 });
