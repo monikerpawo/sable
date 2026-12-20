@@ -2,8 +2,10 @@
 
 // Session DNR rules for a replay tab. Kept in its own file so the rule shapes are
 // unit-testable; background.js loads this with importScripts/manifest scripts.
-const AUTHORIZE = '^https://login\\.microsoftonline\\.com/';
-const TENANTS = '(common|organizations|consumers)';
+// `var`, not `const`: Firefox may load this both from manifest `scripts` and
+// through importScripts, and a re-run must not redeclare a lexical binding.
+var AUTHORIZE = '^https://login\\.microsoftonline\\.com/';
+var TENANTS = '(common|organizations|consumers)';
 
 function rule(id, priority, tail, substitution, tabId) {
   return {
