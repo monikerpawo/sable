@@ -314,6 +314,9 @@ function originPlacement(cookie, options = {}) {
   };
   const sameSite = normaliseSameSite(cookie.sameSite);
   if (sameSite) out.sameSite = sameSite;
+  // A captured absolute expiry travels with the cookie; without it the replay
+  // plants a session cookie and the jar outlives its real life.
+  if (cookie.expires) out.expires = Number(cookie.expires);
 
   // `__Host-` skips every Domain rule: a Domain on it makes Chromium reject the
   // cookie outright, so it goes host-only on the host that set it.
@@ -345,6 +348,33 @@ function placementHost(placement) {
   if (!placement) return '';
   if (placement.domain) return String(placement.domain).replace(/^\./, '').toLowerCase();
   try { return new URL(placement.url).host.toLowerCase(); } catch (err) { return ''; }
+}
+
+// The same placement in `chrome.cookies.set` terms. A browser extension is the
+// only client that can plant a cookie for Microsoft's own domains, so this is
+// the mapping between the jar and the extension's API. `domain` and `url` are
+// mutually exclusive there: a Domain cookie carries `domain` + `path`, a
+// host-only one carries `url` (which already implies its path).
+function chromeCookie(placement) {
+  if (!placement || !placement.name) return null;
+  const out = {
+    name: placement.name,
+    value: String(placement.value == null ? '' : placement.value),
+    secure: placement.secure !== false,
+    httpOnly: Boolean(placement.httpOnly)
+  };
+  if (placement.domain) {
+    out.domain = placement.domain;
+    out.path = placement.path || '/';
+  } else if (placement.url) {
+    out.url = placement.url;
+  } else {
+    return null;
+  }
+  const same = { None: 'no_restriction', Lax: 'lax', Strict: 'strict' }[placement.sameSite];
+  if (same) out.sameSite = same;
+  if (placement.expires) out.expirationDate = Math.floor(Number(placement.expires) / 1000);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -599,6 +629,7 @@ module.exports = {
   isWorkJar,
   originPlacement,
   placementHost,
+  chromeCookie,
   normaliseSameSite,
   registrableDomain,
   parseCookieHeader,

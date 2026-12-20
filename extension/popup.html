@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sable Replay</title>
+<style>
+  :root { color-scheme: dark }
+  body { width: 320px; margin: 0; padding: 14px; background: #14161c; color: #e8eaf0; font: 13px system-ui, sans-serif }
+  h1 { font-size: 13px; margin: 0 0 10px; letter-spacing: .02em }
+  label { display: block; font-size: 11px; color: #9aa2b1; margin: 9px 0 3px }
+  input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #2b2f3a; border-radius: 8px; background: #1b1e26; color: #e8eaf0; font: inherit }
+  .row { display: flex; gap: 6px; margin-top: 10px }
+  button { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: #3b6cf6; color: #fff; font: inherit; font-weight: 600; cursor: pointer }
+  button.ghost { background: #232733; color: #cfd6e4 }
+  button:disabled { opacity: .5; cursor: default }
+  #out { margin-top: 10px; font-size: 11.5px; color: #9aa2b1; white-space: pre-wrap; word-break: break-word }
+  #out.ok { color: #6ee7a8 } #out.bad { color: #f78b8b }
+  .id { font: 11px ui-monospace, monospace; background: #1b1e26; border: 1px solid #2b2f3a; border-radius: 8px; padding: 6px 8px; word-break: break-all; color: #9aa2b1 }
+</style>
+</head>
+<body>
+  <h1>Sable Replay</h1>
+  <label for="base">Sable admin URL</label>
+  <input id="base" placeholder="https://admin.example.com">
+  <label for="user">Admin user</label>
+  <input id="user" placeholder="admin">
+  <label for="pass">Admin password</label>
+  <input id="pass" type="password">
+  <div class="row">
+    <button id="save" class="ghost">Save</button>
+  </div>
+  <label for="sid">Session id</label>
+  <input id="sid" placeholder="paste a session id">
+  <div class="row">
+    <button id="go">Replay</button>
+  </div>
+  <div id="out"></div>
+  <label>Extension id (paste into Sable)</label>
+  <div class="id" id="eid"></div>
+</body>
+<script src="popup.js"></script>
+</html>

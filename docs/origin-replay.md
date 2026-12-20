@@ -53,6 +53,9 @@ switch afterwards.
   on its captured scope via `cookies.originPlacement`: `__Host-` host-only on
   the host that set it, a real `origDomain` verbatim, otherwise the recording
   `origHost` host-only. A record with no scope at all is dropped.
+- `cookies.chromeCookie()` is the same placement in extension terms
+  (`chrome.cookies.set`): a Domain cookie carries `domain` + `path`, a host-only
+  one carries `url`. A replay ticket hands the extension these, never the raw jar.
 - `sessionbrowser` spawns chromium with `--user-agent=<captured UA>` (a CDP
   override dies when the debugger session closes), plants over
   `Network.setCookie`, navigates the real `live_target`, and logs
@@ -61,6 +64,17 @@ switch afterwards.
 - A keepalive walk now preserves `origDomain` (`BUGS 40`), so a captured jar
   keeps its real scope for about as long as the jar lives. Jars captured before
   that fix still only have the recording host - hence `MAYBE`/`NO`.
+
+## Three ways to land on the real site
+
+| Mode | How | Use it for |
+|---|---|---|
+| Wrapper | our injector page | seeing what the victim saw, lure testing |
+| Real site (isolated) | noVNC browser on the box | work when the operator's own browser must stay clean |
+| Extension | the jar is planted in the operator's own browser | the normal case - your own session, extensions and password manager come along |
+
+Only the wrapper is a plain tab; the other two need a client that can set cookies
+for Microsoft's domains. `Live` and the mode toggle decide which.
 
 ## Known limits
 

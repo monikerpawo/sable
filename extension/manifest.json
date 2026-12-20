@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Sable Replay",
+  "version": "1.0.0",
+  "description": "Takes a captured Sable session and replays it into the real site: plants the jar on the original hosts, then opens the app.",
+  "permissions": ["cookies", "tabs", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "externally_connectable": { "matches": ["https://*/*", "http://*/*"] },
+  "action": { "default_popup": "popup.html", "default_title": "Sable Replay" }
+}
