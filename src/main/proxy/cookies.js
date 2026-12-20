@@ -334,6 +334,20 @@ function originPlacement(cookie, options = {}) {
     return out;
   }
 
+  // The phishlet's own host map. A jar captured before `origDomain` (or any
+  // cookie the app set from JS) has nothing truthful left, and `origHost` alone
+  // puts a broad cookie on the one host that happened to serve it. The map knows
+  // where the name belongs.
+  const rule = (options.replayHosts || []).find((r) => r && r.test && r.test.test(cookie.name));
+  if (rule && rule.domain) {
+    out.domain = `.${rule.domain}`;
+    return out;
+  }
+  if (rule && rule.host) {
+    out.url = `https://${rule.host}${path}`;
+    return out;
+  }
+
   // Flattened or host-only: the recorded host is still the truth.
   if (origHost) {
     out.url = `https://${origHost}${path}`;

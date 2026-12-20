@@ -19,9 +19,11 @@ const ALLOWED_WHERE = new Set(['body_form', 'body_json', 'header', 'cookie', 'ur
 const ALLOWED_TRANSFORMS = new Set(['trim', 'lower', 'urlencode', 'urldecode', 'base64', 'json']);
 const ALLOWED_TOP = new Set([
   'name', 'target_domain', 'proxy_hosts', 'auth_urls', 'credential_keys',
-  'capture', 'inject_js', 'base_domain', 'cloak', 'rewrite_policy', 'notes', 'live_target', 'apex_owner', 'host_cookie_scope', 'personal'
+  'capture', 'inject_js', 'base_domain', 'cloak', 'rewrite_policy', 'notes',
+  'live_target', 'apex_owner', 'host_cookie_scope', 'personal', 'replay_hosts'
 ]);
 const ALLOWED_HOST = new Set(['phish_sub', 'orig_sub', 'domain', 'landing', 'rewrite_policy']);
+const ALLOWED_REPLAY_HOST = new Set(['match', 'host', 'domain']);
 const ALLOWED_CAPTURE = new Set(['name', 'where', 'path', 'regex', 'regex_flags', 'session', 'transform', 'kind']);
 
 class ValidationError extends Error {
@@ -97,6 +99,25 @@ function validateDocument(doc, file) {
     if (seenPhish.has(key)) throw new ValidationError(file, at, 'duplicate phish_sub/domain pair');
     seenPhish.add(key);
   });
+
+  // replay_hosts: where a captured cookie belongs on the REAL site when its own
+  // record lost the scope (every jar taken before origDomain, or any cookie the
+  // app set from JS). It is replay-only metadata - the proxy never reads it.
+  if (doc.replay_hosts !== undefined) {
+    const list = asArray(file, doc.replay_hosts, 'replay_hosts');
+    list.forEach((rule, i) => {
+      const at = `replay_hosts[${i}]`;
+      if (!rule || typeof rule !== 'object') throw new ValidationError(file, at, 'expected a mapping');
+      checkKeys(file, rule, ALLOWED_REPLAY_HOST, at);
+      const match = asString(file, rule.match, `${at}.match`);
+      try { new RegExp(match); } catch (err) { throw new ValidationError(file, `${at}.match`, 'bad regex'); }
+      if (rule.host === undefined && rule.domain === undefined) {
+        throw new ValidationError(file, at, 'needs a host or a domain');
+      }
+      if (rule.host !== undefined) asString(file, rule.host, `${at}.host`);
+      if (rule.domain !== undefined) asString(file, rule.domain, `${at}.domain`);
+    });
+  }
 
   // Two hosts must never claim the same phish subdomain: the proxy routes by
   // Host, so a duplicate would make one of them unreachable.

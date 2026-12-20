@@ -143,8 +143,10 @@ test('origin context targets the real app host and drops our own cookies', async
 });
 
 test('origin context refuses a jar with no original scope', async () => {
+  // A name the phishlet's replay_hosts does not know, with no recording host:
+  // there is nothing truthful to aim at.
   const { engine, sid } = await booted([
-    { name: 'A1', value: 'v', domain: BASE, path: '/', secure: true }
+    { name: 'weird_thing', value: 'v', domain: BASE, path: '/', secure: true }
   ], undefined, 'yahoo');
   try {
     // A jar captured before `origDomain`/`origHost` (only our apex on every

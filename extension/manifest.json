@@ -5,7 +5,10 @@
   "description": "Takes a captured Sable session and replays it into the real site: plants the jar on the original hosts, then opens the app.",
   "permissions": ["cookies", "tabs", "storage"],
   "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"], "persistent": true },
   "externally_connectable": { "matches": ["https://*/*", "http://*/*"] },
-  "action": { "default_popup": "popup.html", "default_title": "Sable Replay" }
+  "action": { "default_popup": "popup.html", "default_title": "Sable Replay" },
+  "browser_specific_settings": {
+    "gecko": { "id": "sable-replay@local", "strict_min_version": "115.0" }
+  }
 }

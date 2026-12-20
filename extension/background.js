@@ -1,88 +1,90 @@
 'use strict';
 
-// Sable Replay - service worker.
+// Sable Replay - background page (Chrome service worker and Firefox event page
+// share this file; everything here is callback-style so it runs under chrome.*
+// in both browsers).
 //
-// Two entry points, same job:
-//   * the dashboard messages us with a ticket (externally_connectable)
-//   * a /rt/<ticket> page messages us after the operator pastes a link
+// Three entry points, one implementation:
+//   * a ticket from the dashboard or a /rt/ page -> fetch placements -> plant
+//   * an explicit cookie list from the editor   -> plant as-is
+//   * a ping                                     -> say we are installed
 //
-// A ticket resolves to { cookies, url }: cookies are already in "real scope"
-// form (a Domain, or a url for a host-only cookie), so planting them is a
-// straight pass-through to chrome.cookies.set. The extension is the only client
-// that can do this - a page served from our own host can set a cookie for our
-// host and nothing else, which is exactly why a plain link cannot reach
-// Microsoft.
+// The extension is the only client that can set a cookie for Microsoft's own
+// domains: a page served from Sable can only write cookies for Sable.
 
 const SS = { None: 'no_restriction', Lax: 'lax', Strict: 'strict' };
 const STORE = 'sable_settings';
 
-async function settings() {
-  const got = await chrome.storage.local.get(STORE);
-  return got[STORE] || {};
+function settings(cb) {
+  chrome.storage.local.get(STORE, (got) => cb((got && got[STORE]) || {}));
 }
 
-// chrome.cookies.set takes either a url (host-only) or a domain, never both.
-function cookieArgs(p) {
-  const args = {
-    name: p.name,
+function toApi(p) {
+  const c = {
+    name: String(p.name || '').trim(),
     value: String(p.value == null ? '' : p.value),
     secure: p.secure !== false,
     httpOnly: Boolean(p.httpOnly)
   };
   if (p.domain) {
-    args.domain = p.domain;
-    args.path = p.path || '/';
+    c.domain = p.domain;
+    c.path = p.path || '/';
+  } else if (p.url) {
+    c.url = p.url;
   } else {
-    // A url carries the path for a host-only cookie.
-    args.url = p.url;
+    return null;
   }
   const same = SS[p.sameSite];
-  if (same) args.sameSite = same;
-  if (p.expires) args.expirationDate = Math.floor(Number(p.expires) / 1000);
-  return args;
+  if (same) c.sameSite = same;
+  if (p.expires) c.expirationDate = Math.floor(Number(p.expires) / 1000);
+  return c;
 }
 
-async function replay(ticket, base) {
-  const api = String(base || '').replace(/\/$/, '');
-  if (!api) throw new Error('no Sable URL configured - open the popup and set one');
-  const res = await fetch(`${api}/rt/${encodeURIComponent(ticket)}.json`, { credentials: 'omit' });
-  if (!res.ok) throw new Error(`ticket answered ${res.status} - open the session in Sable again`);
-  const plan = await res.json();
-
+// Plant a list. Returns counts so a partial plant is never silent.
+function plant(cookies, onDone) {
+  const list = (cookies || []).map(toApi).filter(Boolean);
   const failed = [];
-  for (const p of plan.cookies || []) {
-    try {
-      const set = await chrome.cookies.set(cookieArgs(p));
-      if (!set) failed.push(p.name);
-    } catch (err) {
-      failed.push(p.name);
-    }
-  }
-  if (plan.url) await chrome.tabs.create({ url: plan.url, active: true });
-  const result = { ok: true, planted: (plan.cookies || []).length - failed.length, failed, url: plan.url };
-  if (failed.length) console.warn('[sable] could not plant', failed);
-  return result;
+  let i = 0;
+  const step = () => {
+    if (i >= list.length) return onDone({ ok: true, planted: list.length - failed.length, failed });
+    const c = list[i++];
+    chrome.cookies.set(c, (set) => {
+      if (chrome.runtime.lastError || !set) failed.push(c.name);
+      step();
+    });
+  };
+  step();
+}
+
+function replay(ticket, apiBase, onDone) {
+  const base = String(apiBase || '').replace(/\/$/, '');
+  if (!base) return onDone({ ok: false, error: 'no Sable URL configured - open the popup and set one' });
+  fetch(`${base}/rt/${encodeURIComponent(ticket)}.json`, { credentials: 'omit' })
+    .then((res) => {
+      if (!res.ok) throw new Error(`ticket answered ${res.status} - open the session in Sable again`);
+      return res.json();
+    })
+    .then((plan) => {
+      plant(plan.cookies, (r) => {
+        if (plan.url) chrome.tabs.create({ url: plan.url, active: true });
+        onDone({ ...r, url: plan.url });
+      });
+    })
+    .catch((err) => onDone({ ok: false, error: String((err && err.message) || err) }));
 }
 
 chrome.runtime.onMessageExternal.addListener((msg, sender, respond) => {
   if (!msg || !msg.type) return false;
-  if (msg.type === 'sable-ping') { respond({ ok: true }); return false; }
-  if (msg.type === 'sable-replay') {
-    (async () => {
-      try { respond(await replay(msg.ticket, msg.api)); }
-      catch (err) { respond({ ok: false, error: String(err && err.message || err) }); }
-    })();
-    return true;
-  }
+  if (msg.type === 'sable-ping') { respond({ ok: true, version: chrome.runtime.getManifest().version }); return false; }
+  if (msg.type === 'sable-replay') { replay(msg.ticket, msg.api, respond); return true; }
+  if (msg.type === 'sable-plant') { plant(msg.cookies, respond); return true; }
   return false;
 });
 
-// The popup speaks the same language so both paths share one implementation.
+// The popup speaks the same language, so both paths share one implementation.
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-  if (!msg || msg.type !== 'sable-replay') return false;
-  (async () => {
-    try { respond(await replay(msg.ticket, msg.api)); }
-    catch (err) { respond({ ok: false, error: String(err && err.message || err) }); }
-  })();
-  return true;
+  if (!msg || !msg.type) return false;
+  if (msg.type === 'sable-replay') { replay(msg.ticket, msg.api, respond); return true; }
+  if (msg.type === 'sable-plant') { plant(msg.cookies, respond); return true; }
+  return false;
 });

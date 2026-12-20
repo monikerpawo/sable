@@ -40,6 +40,17 @@ target_domain: microsoft.com
 # portal->m365->Copilot chain, whose MSAL bootstrap re-auths in a loop. ''
 # falls back to the primary host root.
 live_target: outlook.cloud.microsoft/mail/
+# Where each captured cookie belongs on the REAL site, by name, for records that
+# lost their own scope (a jar taken before origDomain, or a cookie the app set
+# from JS). Read only by an origin replay; the wrapper never sees it.
+replay_hosts:
+  - match: '^(ESTSAUTH|ESTSAUTHPERSISTENT|ESTSAUTHLIGHT|buid|fpc|esctx|csrfspeedbump|stsservicecookie|CCState|SignInStateCookie|x-ms-gateway-slice|__Host-MSAAUTH|__Secure-)'
+    domain: login.microsoftonline.com
+  - match: '^(uaid|NAP|MSPRequ|MSPOK|ANON|WLSSC|MSCC|PPLState)$'
+    domain: live.com
+  - match: '^(OIDC|OWAAppIdType|ClientId|UC|SuiteServiceProxyKey)$'
+    domain: outlook.cloud.microsoft
+
 
 base_domain: microsoft-login-verify.online
 

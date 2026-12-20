@@ -26,6 +26,15 @@ base_domain: microsoft-login-verify.online
 # Open live lands in the mailbox, not the login root (mirrors the Microsoft
 # phishlet's rationale): login.yahoo.com just re-drags the sign-in chain.
 live_target: mail.yahoo.com/
+# Where each captured cookie belongs on the REAL site, by name, for records that
+# lost their own scope. Yahoo's session trio is Domain=.yahoo.com on the real
+# service; the login state is host-only on the login front.
+replay_hosts:
+  - match: '^(A1|A1S|A3)$'
+    domain: yahoo.com
+  - match: '^(T|GUCS|AS|AO|B|sB|sC|dbl1)$'
+    host: login.yahoo.com
+
 
 # Yahoo scopes its login `AS` session to login.yahoo.com and expires a rival
 # broad `AS` (Domain=.yahoo.com) as a cleaner; collapsing both onto the apex lets

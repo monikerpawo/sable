@@ -3403,6 +3403,13 @@ function compilePhishlet(doc, options = {}) {
     capture: doc.capture || [],
     cloak: doc.cloak || {},
     liveTarget: doc.live_target || '',
+    // Where each captured cookie belongs on the real site, matched by name, for
+    // records that lost their own scope. Replay-only.
+    replayHosts: (doc.replay_hosts || []).map((r) => ({
+      test: new RegExp(r.match, 'i'),
+      host: r.host ? String(r.host).toLowerCase() : '',
+      domain: r.domain ? String(r.domain).toLowerCase().replace(/^\./, '') : ''
+    })),
     // A personal (MSA/outlook.com) impersonation: the flow is pinned to the
     // consumers authority even for a first-time visitor, so it stays on our
     // host instead of hopping to the real login.live.com.

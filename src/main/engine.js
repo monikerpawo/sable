@@ -1229,7 +1229,7 @@ class Engine extends EventEmitter {
       // Our own session cookie means nothing to Microsoft; attribution moves to
       // the BitM record (the replay row) instead.
       if (/^__sable_/.test(c.name)) continue;
-      const placement = originPlacement(c, { baseDomain: this.baseDomain });
+      const placement = originPlacement(c, { baseDomain: this.baseDomain, replayHosts: compiled && compiled.replayHosts });
       if (!placement) { dropped++; continue; }
       cookies.push(placement);
     }

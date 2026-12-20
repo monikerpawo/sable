@@ -9,18 +9,50 @@ open the app.
 
 ## Install (once per browser profile)
 
+One manifest serves both browsers (`service_worker` for Chrome, `scripts` for
+Firefox's event page).
+
+**Chrome / Edge / Brave**
+
 1. `chrome://extensions` → **Developer mode** → **Load unpacked** → pick this
    `extension/` folder.
 2. Copy the extension id it shows.
-3. Open the dashboard once as
-   `https://admin.<apex>/?ext=<extension id>` — Sable stores it.
-4. In the extension popup, set the admin URL and admin credentials, **Save**.
+3. Open the dashboard once as `https://admin.<apex>/?ext=<extension id>` — Sable
+   stores it.
+4. In the extension popup → **Setup**: set the admin URL and credentials, Save.
 
-Note the popup credentials are only used when the popup itself mints a ticket.
-The dashboard path uses its own logged-in session and never exposes the password
-to the extension.
+**Firefox**
 
-## Modes
+1. `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → pick
+   `extension/manifest.json`.
+2. Follow steps 2-4 above; the id is in `about:debugging`, not `about:addons`.
+
+Temporary add-ons vanish on restart. To keep it, set
+`xpinstall.signatures.required` to `false` in `about:config` and use
+`about:addons` → gear → **Install Add-on From File** with a zip of this folder.
+Note that Firefox hides the credential fields' autofill less than Chrome does -
+the popup stores them in extension storage either way.
+
+The popup credentials are only used when the popup itself mints a ticket. The
+dashboard path uses its own logged-in session and never exposes the password to
+the extension.
+
+## The cookie editor
+
+The **Cookies** tab is a jar editor, for when a ticket is not the right shape:
+
+- paste a `name=value; name=value` header (fills the *host* above it), or paste a
+  `/rt/<token>.json` plan for full scopes
+- edit name, value, scope, path, `secure` and `httpOnly` on any row, add or
+  remove rows
+- **Plant on the real site** writes them with `cookies.set`
+
+Imports are normalised: a bare `live.com` becomes `.live.com` (a bare domain
+would be read as host-only), and `sameSite` accepts both `no_restriction` and
+`none`. Nothing is planted until you say so, and the result reports per-cookie
+failures rather than claiming success.
+
+## Why a ticket at all
 
 Set the dashboard toggle to **Extension**. Then:
 
@@ -53,3 +85,14 @@ unpaired or refuses, so a broken extension never blocks a replay.
 
 The extension only ever *writes* cookies it is handed; it does not read or
 upload the operator's existing ones.
+
+## Differences between the browsers
+
+| | Chrome (MV3 service worker) | Firefox (MV3 event page) |
+|---|---|---|
+| background | `service_worker` | `scripts` (same file) |
+| install prompt | `<all_urls>` warning | same warning, plus "temporary add-on" on restart |
+| popup | unchanged | unchanged |
+
+Only one manifest is needed: it declares both `service_worker` and `scripts`, so
+each browser picks the one it understands.
