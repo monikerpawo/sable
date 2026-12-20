@@ -3029,9 +3029,10 @@ const admin = http.createServer(async (req, res) => {
   if (u.pathname === '/healthz') return send(200, 'text/plain', 'ok');
 
   // One-time extension pairing: visiting the dashboard with ?ext=<id> stores it
-  // so "Live" can hand the jar straight to the browser extension.
+  // so "Live" can hand the jar straight to the browser extension. Chrome ids are
+  // 32 chars a-p; Firefox uses the gecko id from the manifest (`x@y`).
   const extParam = u.searchParams.get('ext');
-  if (extParam && /^[a-p]{32}$/.test(extParam)) {
+  if (extParam && /^([a-p]{32}|[^@\s]+@[^@\s]+)$/.test(extParam)) {
     try { engine.db.setMeta('extId', extParam); } catch (err) { /* */ }
     console.log(`${ts()} [admin] extension paired ${extParam}`);
   }
