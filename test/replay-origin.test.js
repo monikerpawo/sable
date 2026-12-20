@@ -142,6 +142,31 @@ test('origin context targets the real app host and drops our own cookies', async
   } finally { await engine.stop(); }
 });
 
+test('a consumer jar origin-replays via the MSA authorize, not the work app', async () => {
+  // Opening outlook.cloud.microsoft cold makes the app compose its own
+  // authorize on the work-only `organizations` tenant, so a personal account
+  // gets a work-account picker. The MSA front's own authorize is the hop the
+  // app makes after a real login and silent-auths with the planted MSPAuth.
+  const { engine, sid } = await booted([
+    { name: 'MSPAuth', value: 'v', domain: BASE, origDomain: 'live.com', origHost: 'login.live.com', path: '/', secure: true, httpOnly: true, sameSite: 'None' },
+    { name: '__Host-MSAAUTHP', value: 'v', domain: '', origDomain: 'login.live.com', origHost: 'login.live.com', path: '/', secure: true, httpOnly: true, sameSite: 'None' },
+    { name: 'OIDC', value: '1', domain: BASE, origDomain: 'outlook.cloud.microsoft', origHost: 'outlook.cloud.microsoft', path: '/', secure: true }
+  ], 'Mozilla/5.0 (Test) Firefox/146', 'microsoft-personal');
+  try {
+    const ctx = engine.buildOriginContext(sid);
+    const u = new URL(ctx.url);
+    assert.strictEqual(u.host, 'login.live.com', 'the MSA front, not the app');
+    assert.strictEqual(u.pathname, '/oauth20_authorize.srf');
+    assert.strictEqual(u.searchParams.get('client_id'), '9199bf20-a13f-4107-85dc-02114787ef48');
+    assert.strictEqual(ctx.host, 'login.live.com');
+    assert.ok(ctx.onAppDomain >= 1, 'the app-origin cookies are still reported');
+    assert.ok(!/\/organizations\//.test(ctx.url));
+    const host = ctx.cookies.find((c) => c.name === '__Host-MSAAUTHP');
+    assert.strictEqual(host.domain, undefined, '__Host- cannot carry a Domain');
+    assert.strictEqual(host.url, 'https://login.live.com/');
+  } finally { await engine.stop(); }
+});
+
 test('origin context refuses a jar with no original scope', async () => {
   // A name the phishlet's replay_hosts does not know, with no recording host:
   // there is nothing truthful to aim at.

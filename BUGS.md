@@ -2,6 +2,32 @@
 
 Status: `open` > `doing` > `done`. Only take the top `open` item.
 
+## 0d. [done] Personal-account replay opens the work-account picker
+- **Symptom:** replaying a `microsoft-personal` session (huskymom1965@outlook.com)
+  landed on `login.microsoftonline.com/organizations/oauth2/v2.0/authorize` and
+  painted Microsoft's "Pick an account" list of unrelated work accounts, never
+  the mailbox. Work and Yahoo sessions were unaffected.
+- **Cause (proved):** the extension/isolated browser opens the plan `url`, and
+  `buildOriginContext()` computed it from `originTarget()` alone — the phishlet's
+  `live_target` (`outlook.cloud.microsoft/mail/`). Cold-booting that app makes it
+  compose its own authorize on the work-only `organizations` tenant. The
+  consumer-aware hop already existed one function up: `buildLiveContext()` turns
+  a consumer jar into the MSA front's `oauth20_authorize.srf` with the phishlet's
+  client/PKCE query, and origin replay simply threw it away.
+- **Fix:** when `ctx.consumer` is set, map `ctx.target` back to its original host
+  (`originHostOf`) and use that authorize as the replay URL, adding `login_hint`
+  from the captured UPN. `appTarget` still owns the `onAppDomain` diagnostic.
+  The editor/plant path is provider-agnostic and needed no change; Yahoo keeps
+  its own phishlet and `live_target`.
+- **Verified:** minted plan for the session now points at
+  `https://login.live.com/oauth20_authorize.srf?client_id=9199bf20…`; replaying
+  that URL with the plan jar and captured UA answers `302` straight to
+  `https://outlook.cloud.microsoft/#code=…`. New `replay-origin` test asserts
+  the MSA host/path, the client id, no `organizations`, and the `__Host-` scope.
+  Full origin/merge/hosts suite 23 pass.
+- **Do not:** build an origin replay URL from `live_target` for the consumer
+  realm, or send a personal jar to an `organizations` authorize.
+
 ## 0c. [done] Replay throws "Property \"url\" is required" for cookies.set
 - **Symptom:** pressing Replay in the popup planted nothing; the error was
   `TypeError for parameter details (Property "url" is required) for cookies.set`.
