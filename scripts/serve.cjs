@@ -1659,7 +1659,7 @@ body{-webkit-tap-highlight-color:transparent}
         '<section class="panel"><div class="ph">' + ic('window', 16) + '<h2>Browser extension</h2></div><div class="pad"><div class="kv">' +
           '<span class="k">paired id</span><span class="v mono">' + escx(BOOT.extId || 'not paired') + '</span>' +
           '<span class="k">key</span><span class="v mono">' + escx((BOOT.extKey || '').slice(0, 8) + '…') + '</span>' +
-        '</div><div class="tiny dim" style="margin:9px 0">Open the popup → Setup and paste the id and key. The key is the extension\'s only credential; the admin password is a fallback.</div>' +
+        '</div><div class="tiny dim" style="margin:9px 0">Open the popup → Setup and paste the id and key. The key is the extension\\'s only credential; the admin password is a fallback.</div>' +
         '<div style="display:flex;gap:6px"><button class="btn ghost sm" data-copy-ext="key">' + ic('download', 13) + 'Copy key</button>' +
         '<button class="btn ghost sm" data-copy-ext="id">' + ic('download', 13) + 'Copy id</button></div></div></section>' +
         '<section class="panel"><div class="ph">' + ic('system', 16) + '<h2>Engine</h2></div><div class="pad"><div class="kv">' +

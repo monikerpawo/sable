@@ -2,6 +2,24 @@
 
 Status: `open` > `doing` > `done`. Only take the top `open` item.
 
+## 0a. [done] Admin panel renders an empty view (Overview body blank)
+- **Symptom:** `https://admin.<apex>/#/system` painted the shell but the view was
+  blank, the sidebar read "0 ready" and uptime "—"; the System tab showed the new
+  Browser-extension panel. Browser console: `SyntaxError: Unexpected identifier 's'`
+  inside the inline client script, so the whole SPA never parsed.
+- **Cause (proved):** the extension-key help line was written
+  `...extension\'s only credential...` *inside the page template literal*. The
+  template cooked `\'` down to a bare `'`, which then closed the client's
+  single-quoted JS string early. `node --check` on the emitted `<script>` fails at
+  that line. Every earlier apostrophe in the client script was already written
+  `\\'` for the same reason.
+- **Fix:** write it `extension\\'s` so the served JS carries `\'`.
+- **Verified:** emitted script passes `node --check`; a local headless serve of
+  the page renders the Overview with zero console errors, and the live host
+  serves `\'` after redeploy.
+- **Do not:** put a lone `\'` or an unescaped `'` in this template-literal client
+  code — it needs `\\'`.
+
 ## 0. [done] Yahoo Mail cannot send or save a draft ("there was a problem")
 - **Symptom:** in a replayed Yahoo mailbox, Send and draft autosave both fail.
   A `POST /c/ws/v3/batch?name=messages.saveAndSend` reached upstream and came
