@@ -75,6 +75,36 @@ test('a consumer entry warms an inert subresource, not the authorize document', 
   await store.stop();
 });
 
+test('a replay hands the app a cold-start nonce', async () => {
+  // A second replay in a used profile 401-looped on the previous boot's OWA
+  // shell; the reset carries `cold=1` so the app inject clears the worker once.
+  const store = new LiveSessionStore();
+  await store.start();
+  const token = store.register({
+    consumer: true,
+    cookies: [{ name: '__Host-MSAAUTH', value: 'v', path: '/', secure: true }],
+    targetUrl: 'https://loginp.sable.test:8443/consumers/oauth2/v2.0/authorize?client_id=x'
+  });
+  const res = await get(store.url(token));
+  const r = JSON.parse(`"${/R="(.*?)",d=/.exec(res.body)[1]}"`);
+  assert.match(r, /^https:\/\/loginp\.sable\.test:8443\/\.sable\/reset\?cold=1&to=/);
+  assert.match(decodeURIComponent(r.split('to=')[1]), /authorize/);
+  await store.stop();
+});
+
+test('a work replay also carries the cold-start nonce', async () => {
+  const store = new LiveSessionStore();
+  await store.start();
+  const token = store.register({
+    cookies: [{ name: 'ESTSAUTH', value: 'v', domain: 'sable.test', path: '/', secure: true }],
+    targetUrl: 'https://outlook.sable.test:8443/mail/'
+  });
+  const res = await get(store.url(token));
+  const r = JSON.parse(`"${/R="(.*?)",d=/.exec(res.body)[1]}"`);
+  assert.match(r, /^https:\/\/outlook\.sable\.test:8443\/\.sable\/reset\?cold=1&to=/);
+  await store.stop();
+});
+
 test('an expired token answers 410', async () => {
   let now = 1000;
   const store = new LiveSessionStore({ ttlMs: 100, clock: () => now });

@@ -34,12 +34,24 @@ live_target: mail.yahoo.com/
 # unchanged (its `esctx` cookies keep the old apex mapping).
 host_cookie_scope: true
 
+# Yahoo's documents carry a meta CSP whose `img-src`/`connect-src` name its deep
+# real hosts (`*.analytics.yahoo.com`). Rewritten pages call our FLAT hosts
+# (`upsanalytics.<apex>`, `cloud-data.mail.<apex>`), which that list does not
+# match, so the browser blocks the inbox data. Drop the meta tag and rely on the
+# response header, which the proxy appends every served host to.
+rewrite_policy:
+  strip_integrity: true
+  rewrite_js: true
+  rewrite_css: true
+  strip_csp_meta: true
+
 proxy_hosts:
   - phish_sub: ylogin
     orig_sub: login
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -49,6 +61,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -57,6 +70,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -66,6 +80,7 @@ proxy_hosts:
     domain: yimg.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -75,9 +90,58 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
+
+  # --- deep mail-app hosts ---------------------------------------------------
+  # mail.yahoo.com's app calls `data.mail.yahoo.com` for every message action and
+  # loads its top bar from `edge-mcdn.secure.yahoo.com`. Left undeclared they
+  # drift to `data.mail.<apex>` / `edge-mcdn.secure.<apex>`, i.e. FOUR labels,
+  # which no `*.<apex>` wildcard covers at Cloudflare or the origin cert: the
+  # document paints but `cerebro_min.js` and every data XHR die on
+  # ERR_SSL_VERSION_OR_CIPHER_MISMATCH, so the mailbox is inert. Give them flat
+  # phish labels while keeping the real upstream names, like copilotcloud did for
+  # Microsoft.
+  - phish_sub: ymdata
+    orig_sub: data.mail
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+
+  - phish_sub: ymcdn
+    orig_sub: edge-mcdn.secure
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+
+  # The mailbox's data legs. `cloud-data` returns the inbox cards / user
+  # profile (`wssid` bootstrap) and `streaks` the gamification strip. Both are
+  # four-label names under mail.yahoo.com, so same flat-label treatment.
+  - phish_sub: ymcdata
+    orig_sub: cloud-data.mail
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+
+  - phish_sub: ymstreaks
+    orig_sub: streaks.mail
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
 
   # Hosts the sign-in SPA actually calls (observed on a live capture): telemetry,
   # geo and analytics. Left undeclared they drift to a bare label whose upstream
@@ -89,6 +153,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -97,6 +162,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -105,6 +171,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -113,6 +180,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -121,6 +189,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -129,6 +198,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -137,6 +207,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
 
@@ -159,6 +230,23 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
+      strip_integrity: true
+      rewrite_js: true
+      rewrite_css: true
+
+  # The bare domain appears in JS config as an allowed-origin suffix
+  # (`yahoo.com`, `aol.com`). Mapped to `ywww.<apex>` the check becomes
+  # `endsWith(".ywww.<apex>")`, which no served phish host satisfies, and the app
+  # throws on boot ("BaseClient: endpoint QA_HOST has disallowed origin") before
+  # hydrating - the mailbox paints but every click is dead. Map the bare domain
+  # to the apex so every served host is a suffix match.
+  - phish_sub: ''
+    orig_sub: ''
+    domain: yahoo.com
+    landing: /
+    rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -168,6 +256,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -177,6 +266,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -186,6 +276,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -195,6 +286,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -204,6 +296,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -213,6 +306,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -222,6 +316,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -231,6 +326,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -240,6 +336,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -249,6 +346,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -258,6 +356,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true
@@ -267,6 +366,7 @@ proxy_hosts:
     domain: yahoo.com
     landing: /
     rewrite_policy:
+      strip_csp_meta: true
       strip_integrity: true
       rewrite_js: true
       rewrite_css: true

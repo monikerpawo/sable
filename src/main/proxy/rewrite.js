@@ -441,7 +441,7 @@ function rewriteRequestQuery(pathWithQuery, map) {
     // Yahoo carries a `done=` (its post-login landing): left mapped, its login
     // challenge binds the session to our apex and the password/validate step
     // answers `session-expired` even though the username step passed.
-    if ((key === 'continue' || key === 'followup' || key === 'next' || key === 'pmpo' || key === 'done') && eq !== -1) {
+    if ((key === 'continue' || key === 'followup' || key === 'next' || key === 'pmpo' || key === 'done' || key === 'fallback_url') && eq !== -1) {
       // Value is usually percent-encoded (the `:` in the port is `%3A`), so
       // decode, unmap, re-encode.
       let dec = kv.slice(eq + 1);

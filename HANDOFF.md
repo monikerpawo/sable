@@ -47,6 +47,18 @@ License: MIT.
   access token. Tokens are captured response-side now, so they survive a password change (D69).
 - **Provider routing** - auto gateways read `?e=` and choose the phishlet from the
   recipient's domain (D70).
+- **Yahoo is a separate flow** - its own `ylogin`/`ywww`/`mail` hosts, `__sable_sid_yahoo`,
+  `host_cookie_scope`, and its own READY rule. It never shares the Microsoft
+  (`login`, `outlookcloud`, ESTSAUTH) path. Yahoo ends the password or MFA step on
+  `challenge/fail` (anti-abuse `eid=3692` or a `tpa` hop; reproducible straight
+  against `login.yahoo.com`), so any fail terminal is recorded `failed` with a red
+  **rejected** badge and a warning instead of being marked READY. Yahoo
+  correctness is keyed on a captured password, not the device cookies A1/A3/A1S/AS
+  that land before it. The mail app's deep data hosts are flattened
+  (`ymdata`/`ymcdata`/`ymstreaks`/`ymcdn`), the bare `yahoo.com` maps to the apex
+  (the app's JS allow-list is a `yahoo.com` suffix), and the meta CSP is stripped
+  so the flat hosts are not blocked. Without those three the mailbox paints and
+  never hydrates (every click dead).
 
 ### Safe Browsing
 Old apex `cloudcrn.live` is **flagged** (status 2, "this site is unsafe").
@@ -75,7 +87,7 @@ node scripts/helm-rpc.cjs profiles.list
 ```
 Helm listens on `127.0.0.1:7790`, token `~/.helm/.token`. Requires the Helm app open.
 Operator SSH key (password-free): `~/.ssh/aitm_vps` → `ssh -i ~/.ssh/aitm_vps root@143.244.167.147`.
-
+Root password (console only — `PasswordAuthentication no`, SSH stays key-only): `SableVps-2026-xY7q`, set 2026-12-20 after a DO reset; `chage` no longer forces a change.
 ### Dashboard (the operator UI)
 Loopback-only on the VPS. From the dev box:
 `ssh -i ~/.ssh/aitm_vps -N -L 8787:127.0.0.1:8787 root@143.244.167.147` → open `http://localhost:8787`.
@@ -287,3 +299,31 @@ Cloudflare, not this VPS. What keeps that true:
 
 Rotating domains does not touch any of it — see `docs/HOSTING.md` §2 for the
 per-domain steps.
+- **Every replay cold-starts the app worker** via the reset's `cold=1` nonce on
+  `window.name`: the app inject unregisters the OWA service worker, drops its
+  caches and reloads once. Without it a second replay with an older replay tab
+  still open 401-loops `startupdata` forever, and a fresh profile hides it. See
+  BUGS 28 / D77. `noreset=1` bypasses.
+- **A replay row's account comes from `JSH`, not from a credential.** A fallback
+  sign-in makes the operator (or replay-smoke) type their own address, which
+  lands as a credential capture on the phantom. Victim rows stay credential-first.
+  Superseded replay phantoms are hidden as noise; the victim row never is.- **A replay plants the MERGED family jar, never its own copy alone.** Replay rows
+  lose cookies to Yahoo/AAD's delete-what-you-do-not-know behaviour; the merge
+  (newest-first over `replaySrc`, cycle-safe) restores them. Live links are
+  re-takeable inside their window and persisted across a restart � do not make
+  tokens single-use again.
+- **The isolated browser navigates through the injector** like any replay, with
+  `--ignore-certificate-errors` (the container has no app CA) and a host-only
+  `__Host-` CDP fallback. Admin auth lets a correct header through while an IP is
+  parked; `admin.json` writes always merge (Telegram lives there too).
+
+## Origin replay (new, opt-in)
+
+`sessionbrowser.open(id, { mode: 'origin' })` replays the jar into the REAL site
+over CDP - no proxy in the path, native compose/send. Wrapper stays the default;
+the drawer row has a **Real** button next to **Browser**. Read
+`docs/origin-replay.md` before using it and run `npm run probe:origin <id>`
+first: a wrong cookie scope is accepted silently and only shows as a logged-out
+page. Do not ship a campaign on it until it has passed the five-point probe on
+your own account. See DECISIONS D79 and BUGS 40 (the keepalive that used to
+destroy the scope).

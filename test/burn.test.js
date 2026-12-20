@@ -47,7 +47,10 @@ function makeEngine(root, ports) {
 test('isReady matches the target SSO cookies, per phishlet', () => {
   assert.equal(isReady([{ name: 'ESTSAUTH', value: 'x' }], 'microsoft'), true);
   assert.equal(isReady([{ name: 'A1', value: 'x' }], 'microsoft'), false);
-  assert.equal(isReady([{ name: 'A1', value: 'x' }], 'yahoo'), true);
+  // Yahoo's A1 is a pre-auth device cookie; only a captured password makes the
+  // jar replayable.
+  assert.equal(isReady([{ name: 'A1', value: 'x' }], 'yahoo'), false);
+  assert.equal(isReady([{ name: 'A1', value: 'x' }], 'yahoo', true), true);
   assert.equal(isReady([], 'google'), false);
   assert.deepEqual(readyNames('nope'), READY_NAMES.microsoft);
 });

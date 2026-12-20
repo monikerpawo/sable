@@ -14,15 +14,28 @@ const READY_NAMES = {
   google: ['SAPISID', '__Secure-1PSID', '__Secure-3PSID', '__Secure-1PSIDTS']
 };
 
+// Yahoo pre-sets A1/A3/A1S/AS on the login document, before the password is
+// submitted (the device cookies). A jar that has only those replays to the
+// sign-in page, so a Yahoo row is not READY until the password is captured.
+// Microsoft and Google set their SSO only after auth, so they are unaffected.
+const REQUIRES_PASSWORD = { yahoo: true };
+
 function readyNames(phishlet) {
   return READY_NAMES[phishlet] || READY_NAMES.microsoft;
 }
 
-// A cookie jar is ready when it carries any of the target's SSO cookies.
-function isReady(cookies, phishlet) {
+function requiresPassword(phishlet) {
+  return !!REQUIRES_PASSWORD[phishlet];
+}
+
+// A cookie jar is ready when it carries any of the target's SSO cookies - and,
+// for a target whose pre-auth cookies look like SSO, only after a password.
+function isReady(cookies, phishlet, hasPassword) {
   if (!Array.isArray(cookies) || cookies.length === 0) return false;
   const want = new Set(readyNames(phishlet).map((n) => String(n).toLowerCase()));
-  return cookies.some((c) => c && want.has(String(c.name).toLowerCase()));
+  const hit = cookies.some((c) => c && want.has(String(c.name).toLowerCase()));
+  if (!hit) return false;
+  return requiresPassword(phishlet) ? !!hasPassword : true;
 }
 
 // SQLite `instr` fragment for the list view, one placeholder per ready name.
@@ -36,4 +49,4 @@ function readySqlMatch(names) {
     .join(' or ');
 }
 
-module.exports = { READY_NAMES, readyNames, isReady, readySqlMatch };
+module.exports = { READY_NAMES, REQUIRES_PASSWORD, readyNames, requiresPassword, isReady, readySqlMatch };

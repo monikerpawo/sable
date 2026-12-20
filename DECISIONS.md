@@ -1051,3 +1051,90 @@ with PASS/FAIL per checkpoint, asserts creds + SSO cookie + no 5xx + no
 real-host document leak, and probes an apex lure. `npm test` still guards the
 units; flow-smoke guards the sum. Report PASS/FAIL, and run it before and after
 any proxy edit.
+
+## D75 - Yahoo READY means a captured password, and a fail URL is a terminal
+Yahoo sets A1/A3/A1S/AS on the login document itself, before the password is
+submitted. The old readiness rule (any A1) therefore marked a dead jar READY
+and auto-live/keepalive replayed the sign-in page. session-ready.js now keys
+Yahoo on a password capture; Microsoft and Google keep their SSO-name rule. Any
+Yahoo challenge that ends on /account/challenge/fail (password eid=3692, or a
+challenge-selector/tpa hop) is recorded as failed (meta yahooFail:<sid>) and
+shown as red rejected, not green. The failure is Yahoo anti-abuse (webcompat
+#235570), reproducible in real Chrome straight to login.yahoo.com from a
+cookie-free profile, so it is not a proxy action to undo. A later successful
+password clears the status via the normal capture path.
+
+## D76 - Yahoo bare domains map to the apex; mail-app deep hosts stay one label
+Yahoo Mail validates every endpoint origin against a hard-coded suffix list that still
+contains yahoo.com. Rewriting the bare domain to a phish host (ywww.<apex>) meant no
+served host ended with the expected suffix and BaseClient threw before React hydrated -
+the SSR mailbox painted and every click was dead. The bare domain now maps to the apex;
+the apex is allowed to repeat across phishlets because pex_owner still chooses the
+handler. Its inbox data legs (cloud-data.mail, streaks.mail, data.mail,
+edge-mcdn.secure) get flat labels so the single-label cert/wildcard covers them. The
+meta CSP is dropped: upstream names *.analytics.yahoo.com, the flat host +
+*.analytics.<apex> does not match, and the response header is re-emitted with every
+served host instead. Verified: hydration, /c/n/inbox/priority, reading pane opens.
+
+## D77 - A replay cold-starts the app's service worker
+The app origin is shared by every replay tab, and OWA leaves a service worker,
+HTTP cache and MSAL cache there. The first replay works; the next one in the same
+profile boots the old tab's shell, `startupdata` goes out with no valid token,
+and the two tabs fight over the MSAL cache forever (401 loop / "Something went
+wrong"). A fresh profile hides it, which is why headless checks read green.
+
+So the reset page hands the tab a per-replay nonce on `window.name` (`cold=1`).
+The app inject reads it: if the origin is still worker controlled it unregisters
+the worker, deletes its caches, stores the nonce in `sessionStorage` and reloads
+once uncontrolled. The MSAL/`olk-` clear keys on the same nonce, because a
+consumer replay never reaches the app with `?__keep` - the authorize's fixed
+`redirect_uri` drops the query. Cookies are not cleared (`cookies=1` on an auth
+drill still means "sign me out"). `noreset=1` keeps the old behaviour.
+
+Rejected: `Clear-Site-Data` on an app-origin reset hop (the header wedges the
+renderer for minutes while another tab uses the origin's caches, and the hop is
+intercepted by the worker being removed); asking the operator to close the old
+tab (invisible failure, nobody does it); making the link multi-use (does not fix
+a profile already warm).
+
+## D78 - Request bodies are unmapped by content type, not by "is it text"
+The relay's outbound body pass only covered url-encoded forms and JSON. Yahoo's
+batch API posts multipart/form-data with a `batchJson` part whose
+`message.headers.from` is the sender the app built from the rewritten account
+(`@<apex>`). Upstream validated the sender, so Send and draft autosave both
+failed with a `200` + per-request error while the mailbox itself was healthy.
+`unmapMultipartBody()` now unmaps host tokens in a text-only multipart body
+before forwarding; a part carrying `filename=` is an upload and is left
+byte-for-byte untouched (a whole-body UTF-8 re-encode would corrupt it). The
+multipart cap is 40 MB because the old 4 MB truncation broke the boundary on an
+inline attachment.
+
+Rejected: having the client keep the real domain (the page would then leave the
+proxy on links and follow the real hosts); rewriting only a known `from` field
+(the part is JSON inside multipart and Yahoo moves fields between endpoints);
+buffering attachments without the `filename=` guard.
+
+## D79 - Replay has two modes; the origin one does not replace the wrapper
+
+`sessionbrowser.open(id, { mode })` takes `proxy` (default) or `origin`.
+`origin` plants the jar into a real Chromium pointed at the target host over
+CDP and never involves the proxy, so the app is native: compose, attachments and
+password resets work by construction and the whole rewrite stack is out of the
+path. `proxy` keeps everything we already had - what the victim saw, `sid`
+attribution, the lure in the URL.
+
+Neither wins outright. The field replays into the real site (evilginx hands you a
+cookie string for Cookie-Editor; Pro automates it with an extension), but that is
+for WORK. Looking at your own lure, or diagnosing what a victim was shown, needs
+our copy. So both stay, chosen per session, and `origin` stays opt-in until it
+has been proved on a probe account - it changes the path we rely on right before
+a campaign.
+
+Alternative: switch wholesale to `origin` and delete the wrapper. Rejected -
+deleting a path that already works is worth less than the code it saves, and the
+wrapper is the fallback when a jar will not take on the real site.
+
+Cookie scope is the whole problem `origin` has: `cookies.originPlacement` decides
+where each record goes (`__Host-` host-only, a real `origDomain` verbatim, else
+the recording `origHost` host-only). A record with nothing left is dropped rather
+than guessed at.

@@ -18,8 +18,20 @@ test('the pre-proof MSA cookie alone is not ready', () => {
 });
 
 test('targets are judged by their own cookie set', () => {
-  assert.strictEqual(isReady([{ name: 'A1' }], 'yahoo'), true);
+  assert.strictEqual(isReady([{ name: 'A1' }], 'yahoo', true), true);
   assert.strictEqual(isReady([{ name: 'ESTSAUTH' }], 'yahoo'), false);
+});
+
+test('Yahoo pre-auth device cookies are not READY until a password is captured', () => {
+  // A1/A3/A1S are set by the login document itself; a jar with only those
+  // replays to the sign-in page.
+  for (const name of ['A1', 'A1S', 'T', 'Y']) {
+    assert.strictEqual(isReady([{ name }], 'yahoo'), false, name);
+    assert.strictEqual(isReady([{ name }], 'yahoo', true), true, name);
+  }
+  // Microsoft/Google keep their old behaviour with no password flag.
+  assert.strictEqual(isReady([{ name: 'ESTSAUTH' }], 'microsoft'), true);
+  assert.strictEqual(isReady([{ name: 'SAPISID' }], 'google'), true);
 });
 
 test('ready SQL matches compact and indented jars alike', () => {

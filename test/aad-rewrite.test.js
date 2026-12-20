@@ -81,6 +81,16 @@ test('rewriteRequestQuery unmaps Yahoo done= back to the real host', () => {
   assert.match(out, /acrumb=abc/);
 });
 
+test('rewriteRequestQuery unmaps Yahoo avatar fallback_url', () => {
+  const y = buildHostMap([
+    { orig: 'data.mail.yahoo.com', phish: 'ymdata.bobelocks.com' },
+    { orig: 's.yimg.com', phish: 'img.bobelocks.com' }
+  ], 'bobelocks.com');
+  const q = '/xobni/v5/endpoints/smtp:a@b.c/photo?fallback_url=' +
+    encodeURIComponent('https://img.bobelocks.com/dh/ap/social/profile.png');
+  assert.match(decodeURIComponent(rewriteRequestQuery(q, y)), /fallback_url=https:\/\/s\.yimg\.com\//);
+});
+
 test('rewriteFormBody unmaps redirect_uri in a token POST body', () => {
   const body = 'grant_type=authorization_code&redirect_uri=' +
     encodeURIComponent('https://outlook.cloud.bobelocks.com:8443/mail/') + '&code=abc';
@@ -135,4 +145,13 @@ test('addSelfToCsp adds our origin to source-list directives only', () => {
   assert.match(out, /report-uri https:\/\/x\/report(;|$)/);
   // no port on 443
   assert.match(addSelfToCsp('connect-src x', 'a.test', 443), /connect-src x https:\/\/a\.test https:\/\/\*\.a\.test/);
+});
+
+test('addSelfToCsp names flat phish hosts even when a deep CSP entry is aligned', () => {
+  // `*.analytics.home` is not our flat `upsanalytics.home`: the wildcard after
+  // the subdomain never matches, so the entry alone is not enough.
+  const phishlet = { hostMap: { entries: [{ orig: 'ups.analytics.yahoo.com', phish: 'upsanalytics.home' }] } };
+  const out = addSelfToCsp('img-src *.analytics.home', 'home', 443, phishlet);
+  assert.match(out, /img-src \*\.analytics\.home https:\/\/home https:\/\/\*\.home https:\/\/upsanalytics\.home/);
+  assert.match(addSelfToCsp('img-src x', 'home', 443, { hostMap: { entries: [] } }), /https:\/\/\*\.home/);
 });

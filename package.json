@@ -17,6 +17,7 @@
     "test": "node --test",
     "test:flow": "node scripts/consumer-flow-test.cjs",
     "probe": "node scripts/probe-accounts.cjs",
+    "probe:origin": "node scripts/probe-origin.cjs",
     "capture": "node scripts/capture.cjs",
     "smoke:1": "node scripts/smoke-1.mjs",
     "smoke:2": "node scripts/smoke-2.mjs",

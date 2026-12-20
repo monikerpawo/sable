@@ -179,7 +179,8 @@ test('no two shipped phishlets claim the same phish host', () => {
     const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', `${name}.yaml`));
     const compiled = compilePhishlet(doc);
     for (const h of compiled.hosts) {
-      const host = h.phish_sub ? `${h.phish_sub}.${compiled.baseDomain}` : compiled.baseDomain;
+      if (!h.phish_sub) continue; // the bare base is shared; apex_owner picks one
+      const host = `${h.phish_sub}.${compiled.baseDomain}`;
       assert.ok(!seen.has(host), `${name} claims ${host}, already used by ${seen.get(host)}`);
       seen.set(host, name);
     }
@@ -471,8 +472,32 @@ test('yahoo brand hosts stay on the yahoo phishlet (no cross-phishlet drift)', (
   assert.strictEqual(server.phishletForHost(`www.${base}`).name, 'google');
 });
 
+test('yahoo deep mail-app hosts get one-label phish hosts', () => {
+  // The cert/wildcard only covers a single label. data.mail.yahoo.com and
+  // edge-mcdn.secure.yahoo.com left undeclared drift to four-label hosts,
+  // handshakes fail and the mailbox is inert.
+  const { resolveUpstream } = require('../src/main/proxy/server');
+  const { mapHost } = require('../src/main/proxy/rewrite');
+  const base = 'bobelocks.com';
+  const P = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', 'yahoo.yaml')), { baseDomain: base });
+  for (const [orig, label] of [
+    ['data.mail.yahoo.com', 'ymdata'],
+    ['edge-mcdn.secure.yahoo.com', 'ymcdn'],
+    ['cloud-data.mail.yahoo.com', 'ymcdata'],
+    ['streaks.mail.yahoo.com', 'ymstreaks']
+  ]) {
+    const phish = mapHost(orig, P.yahoo ? P.yahoo.hostMap : P.hostMap);
+    assert.strictEqual(phish, `${label}.${base}`, `${orig} label`);
+    assert.strictEqual(phish.split('.').length, base.split('.').length + 1, `${orig} stays one label deep`);
+    assert.strictEqual(resolveUpstream(P, phish, '/').origHost, orig, `${orig} upstream`);
+  }
+  // The bare domain is a suffix list in the app's JS. It must map to the apex so
+  // `mail.<apex>` (and every other served host) satisfies endsWith(".yahoo.com").
+  assert.strictEqual(mapHost('yahoo.com', P.hostMap), base);
+  assert.ok(mapHost('qa-cloud.mail.yahoo.com', P.hostMap).endsWith(`.${base}`));
+});
+
 test('the microsoft phishlet asks for KMSI so captures carry the persistent cookie', () => {
-  const path = require('node:path');
   const { loadFile } = require('../src/main/phishlets/loader');
   const doc = loadFile(path.resolve(__dirname, '..', 'phishlets', 'microsoft.yaml'));
   const login = doc.proxy_hosts.find((h) => h.phish_sub === 'login');
@@ -481,8 +506,15 @@ test('the microsoft phishlet asks for KMSI so captures carry the persistent cook
   assert.match(doc.inject_js, /\\\/kmsi/);
 });
 
-test('host_cookie_scope is opt-in per phishlet (yahoo on, microsoft/google off)', () => {
-  for (const [n, expected] of Object.entries({ yahoo: true, microsoft: false, google: false })) {
+test('yahoo strips the meta CSP so flat phish hosts are not blocked', () => {
+  const p = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', 'yahoo.yaml')));
+  assert.strictEqual(p.rewritePolicy.strip_csp_meta, true);
+  const { rewriteHtml } = require('../src/main/proxy/rewrite');
+  const out = rewriteHtml('<head><meta http-equiv="Content-Security-Policy" content="img-src x"></head>', { hostMap: p.hostMap, policy: p.rewritePolicy });
+  assert.doesNotMatch(out, /Content-Security-Policy/);
+});
+
+test('host_cookie_scope is opt-in per phishlet (yahoo on, microsoft/google off)', () => {  for (const [n, expected] of Object.entries({ yahoo: true, microsoft: false, google: false })) {
     const p = compilePhishlet(loadFile(path.resolve(__dirname, '..', 'phishlets', `${n}.yaml`)));
     assert.strictEqual(p.hostCookieScope, expected, `${n}.hostCookieScope`);
   }

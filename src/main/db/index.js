@@ -262,6 +262,7 @@ class SqliteStore {
         )
       `),
   usernameFor: db.prepare("SELECT value FROM captures WHERE session_id = ? AND kind = 'credential' AND name IN ('username','email') ORDER BY at DESC LIMIT 1"),
+      passwordFor: db.prepare("SELECT value FROM captures WHERE session_id = ? AND kind = 'credential' AND name IN ('password','passwd') ORDER BY at DESC LIMIT 1"),
       listLog: db.prepare('SELECT * FROM request_log ORDER BY at DESC LIMIT ?'),
       countSessions: db.prepare('SELECT COUNT(*) AS n FROM sessions'),
       credentialsFor: db.prepare(`
@@ -465,6 +466,13 @@ class SqliteStore {
   usernameFor(sessionId) {
     try {
       const row = this.stmt.usernameFor.get(sessionId);
+      return row ? row.value : '';
+    } catch (err) { return ''; }
+  }
+
+  passwordFor(sessionId) {
+    try {
+      const row = this.stmt.passwordFor.get(sessionId);
       return row ? row.value : '';
     } catch (err) { return ''; }
   }

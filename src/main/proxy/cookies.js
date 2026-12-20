@@ -271,6 +271,83 @@ function isWorkJar(jar) {
 }
 
 // ---------------------------------------------------------------------------
+// Origin replay: where a captured cookie has to be PLANTED
+// ---------------------------------------------------------------------------
+
+// Wrapper replay re-points every cookie at our apex, so the browser only ever
+// sends them back to us. Origin replay injects the jar into a real Chromium
+// pointed at Microsoft itself, which means each cookie has to go back on the
+// real scope it was captured on - the apex is meaningless there.
+//
+// Every record carries `origHost` (the host that set it) and, on a fresh
+// capture, `origDomain` (its Domain attribute). Preference order:
+//   1. `__Host-`      -> host-only, on the host that set it (no Domain, Path=/)
+//   2. real `origDomain` (not our apex) -> exactly the Domain it was captured on
+//   3. `origHost`     -> host-only on the host that set it, path preserved
+//   4. nothing faithful to plant -> null, and the caller skips it
+//
+// A record whose only scope is our apex came from a jar that predates
+// `origDomain` *and* lost `origHost`; Microsoft would just see an unknown
+// name, so dropping it is safer than guessing a host for it.
+const SAMESITE = { none: 'None', lax: 'Lax', strict: 'Strict', '': '' };
+
+function normaliseSameSite(value) {
+  const key = String(value || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(SAMESITE, key) ? SAMESITE[key] : '';
+}
+
+function originPlacement(cookie, options = {}) {
+  if (!cookie || !cookie.name) return null;
+  const base = String(options.baseDomain || '').toLowerCase().replace(/^\./, '');
+  const origHost = String(cookie.origHost || '').toLowerCase().replace(/^\./, '');
+  const origDomain = String(cookie.origDomain || '').toLowerCase().replace(/^\./, '');
+  const path = cookie.path || '/';
+
+  const out = {
+    name: cookie.name,
+    value: String(cookie.value == null ? '' : cookie.value),
+    path,
+    // Everything on these origins is https; a JSON/HTTP replay has no plain
+    // transport to fall back to.
+    secure: true,
+    httpOnly: Boolean(cookie.httpOnly)
+  };
+  const sameSite = normaliseSameSite(cookie.sameSite);
+  if (sameSite) out.sameSite = sameSite;
+
+  // `__Host-` skips every Domain rule: a Domain on it makes Chromium reject the
+  // cookie outright, so it goes host-only on the host that set it.
+  if (cookie.name.startsWith(HOST_PREFIX)) {
+    if (!origHost) return null;
+    out.path = '/';
+    out.url = `https://${origHost}/`;
+    return out;
+  }
+
+  // A real upstream Domain (`.live.com`) is planted verbatim.
+  const realDomain = origDomain && origDomain !== base && origDomain.includes('.') ? origDomain : '';
+  if (realDomain) {
+    out.domain = `.${realDomain}`;
+    return out;
+  }
+
+  // Flattened or host-only: the recorded host is still the truth.
+  if (origHost) {
+    out.url = `https://${origHost}${path}`;
+    return out;
+  }
+  return null;
+}
+
+// Host a placement lands on - used to count what actually reaches the page we
+// navigate to (and to prove a bad jar instead of silently replaying nothing).
+function placementHost(placement) {
+  if (!placement) return '';
+  if (placement.domain) return String(placement.domain).replace(/^\./, '').toLowerCase();
+  try { return new URL(placement.url).host.toLowerCase(); } catch (err) { return ''; }
+}
+
+// ---------------------------------------------------------------------------
 // Per-session jar
 // ---------------------------------------------------------------------------
 
@@ -400,6 +477,23 @@ class CookieJar {
     return list;
   }
 
+  // `esctx-<id>` is a per-authorize AAD context cookie. Upstream expires its own
+  // copy on its own domain, but this jar merges every upstream domain onto one
+  // apex and never saw that expiry, so each authorize left another one behind: a
+  // busy personal session reached 167 cookies (~112 KB sent and snapshotted on
+  // every request) and ~1000 full-jar snapshots / 180 MB - which is what
+  // exhausted the engine heap. Keep only the newest few; AAD needs the current
+  // context, not the history.
+  trimContext(names = /^esctx-/i, keep = 6) {
+    const hit = [...this.cookies.entries()].filter(([, c]) => c && names.test(c.name));
+    if (hit.length <= keep) return 0;
+    hit.sort((a, b) => Number(b[1].createdAt || 0) - Number(a[1].createdAt || 0));
+    let dropped = 0;
+    for (const [key] of hit.slice(keep)) { this.cookies.delete(key); dropped++; }
+    if (dropped) this.log('trim-context', { dropped, kept: keep });
+    return dropped;
+  }
+
   // Snapshot used for capture + export. Immutable copy.
   snapshot(host = null, pathname = '/') {
     const chosen = host ? this.forRequest(host, pathname) : [...this.cookies.values()];
@@ -503,6 +597,9 @@ module.exports = {
   rewriteHeaderUrl,
   filterCookieHeaderForUpstream,
   isWorkJar,
+  originPlacement,
+  placementHost,
+  normaliseSameSite,
   registrableDomain,
   parseCookieHeader,
   serialiseCookieHeader,
