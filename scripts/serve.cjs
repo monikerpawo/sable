@@ -159,6 +159,19 @@ function extIdOf() {
   try { return engine.db.getMeta('extId') || ''; } catch (err) { return ''; }
 }
 
+// A key for the extension, so its calls carry no `Authorization` header: a 401
+// with `WWW-Authenticate: Basic` makes Firefox try its own credential prompt and
+// abort the in-flight fetch, which looked like "The operation was aborted."
+// (and the request never even reached us).
+function extKey() {
+  let key = '';
+  try { key = engine.db.getMeta('extKey') || ''; } catch (err) { key = ''; }
+  if (key) return key;
+  key = crypto.randomBytes(16).toString('hex');
+  try { engine.db.setMeta('extKey', key); } catch (err) { /* */ }
+  return key;
+}
+
 // What the extension replays. `chromeCookie` drops the placement shape (domain
 // or url) into the extension's own API terms; the ticket carries the real
 // navigation URL so the extension never has to guess one.
@@ -685,6 +698,7 @@ function page() {
     // the extension. Persisted; `?mode=` still overrides per call.
     sbMode: sbMode(),
     extId: extIdOf(),
+    extKey: extKey(),
     replayTtlMin: Math.round(RT_TTL_MS / 60000),
     startedAt: STARTED_AT,
     domainExpiry: setup.domainExpiry || null,
@@ -1642,6 +1656,12 @@ body{-webkit-tap-highlight-color:transparent}
   function viewSystem() {
     var st = S.status || {};
     return '<div class="split">' +
+        '<section class="panel"><div class="ph">' + ic('window', 16) + '<h2>Browser extension</h2></div><div class="pad"><div class="kv">' +
+          '<span class="k">paired id</span><span class="v mono">' + escx(BOOT.extId || 'not paired') + '</span>' +
+          '<span class="k">key</span><span class="v mono">' + escx((BOOT.extKey || '').slice(0, 8) + '…') + '</span>' +
+        '</div><div class="tiny dim" style="margin:9px 0">Open the popup → Setup and paste the id and key. The key is the extension\'s only credential; the admin password is a fallback.</div>' +
+        '<div style="display:flex;gap:6px"><button class="btn ghost sm" data-copy-ext="key">' + ic('download', 13) + 'Copy key</button>' +
+        '<button class="btn ghost sm" data-copy-ext="id">' + ic('download', 13) + 'Copy id</button></div></div></section>' +
         '<section class="panel"><div class="ph">' + ic('system', 16) + '<h2>Engine</h2></div><div class="pad"><div class="kv">' +
           '<span class="k">listening</span><span class="v">' + (st.started ? 'https :' + st.httpsPort + ' · http :' + st.httpPort : 'stopped') + '</span>' +
           '<span class="k">live port</span><span class="v">' + escx(String(st.livePort || '—')) + '</span>' +
@@ -2663,6 +2683,8 @@ body{-webkit-tap-highlight-color:transparent}
     var go = t.closest && t.closest('[data-go]'); if (go) { if (window.innerWidth <= 900) closeSidebar(); location.hash = '#/' + go.dataset.go; return; }
     var refreshBtn = t.closest && t.closest('[data-refresh]'); if (refreshBtn) { ev.preventDefault(); return refreshCookies(refreshBtn.dataset.refresh); }
     var copyLiveBtn = t.closest && t.closest('[data-copy-live]'); if (copyLiveBtn) { ev.preventDefault(); return copyLive(copyLiveBtn.dataset.copyLive); }
+    var copyExt = t.closest && t.closest('[data-copy-ext]');
+    if (copyExt) { ev.preventDefault(); return copy(copyExt.dataset.copyExt === 'id' ? (BOOT.extId || '') : (BOOT.extKey || ''), 'Copied'); }
     var live = t.closest && t.closest('[data-live]'); if (live) { ev.preventDefault(); return openLive(live.dataset.live); }
     var jarJs = t.closest && t.closest('[data-jar-js]'); if (jarJs) { ev.preventDefault(); return copyJarJs(jarJs.dataset.jarJs); }
     var tokBtn = t.closest && t.closest('[data-token]'); if (tokBtn) { ev.preventDefault(); return mintToken(tokBtn.dataset.token); }
@@ -2982,7 +3004,7 @@ const admin = http.createServer(async (req, res) => {
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(c).toString() || '{}')); } catch (e) { resolve({}); } });
   });
 
-  if (ADMIN_PASS && u.pathname !== '/healthz' && !u.pathname.startsWith('/rt/')) {
+  if (ADMIN_PASS && u.pathname !== '/healthz' && !u.pathname.startsWith('/rt/') && !u.pathname.startsWith('/api/replay-ticket/')) {
     const ip = loginIp(req);
     const expect = 'Basic ' + Buffer.from(`${ADMIN_USER}:${ADMIN_PASS}`).toString('base64');
     // A CORRECT password always passes, even while the IP is parked. After a
@@ -3057,6 +3079,7 @@ const admin = http.createServer(async (req, res) => {
   const extParam = u.searchParams.get('ext');
   if (extParam && /^([a-p]{32}|[^@\s]+@[^@\s]+)$/.test(extParam)) {
     try { engine.db.setMeta('extId', extParam); } catch (err) { /* */ }
+    extKey(); // make sure a key exists for it
     console.log(`${ts()} [admin] extension paired ${extParam}`);
   }
 
@@ -3420,6 +3443,12 @@ const admin = http.createServer(async (req, res) => {
   // needs the admin password: the token is the authorisation.
   if (u.pathname.startsWith('/api/replay-ticket/')) {
     const id = decodeURIComponent(u.pathname.slice('/api/replay-ticket/'.length));
+    // Two ways in: the extension's key (no Authorization header, so Firefox has
+    // no Basic challenge to answer), or the dashboard's own Basic session.
+    const expect = ADMIN_PASS ? 'Basic ' + Buffer.from(`${ADMIN_USER}:${ADMIN_PASS}`).toString('base64') : '';
+    const withKey = (req.headers['x-sable-key'] || '') === extKey();
+    const withBasic = !expect || (req.headers.authorization || '') === expect;
+    if (!withKey && !withBasic) return json({ error: 'not authorised' }, 401);
     try {
       const ctx = engine.buildOriginContext(id);
       const ticket = mintReplayTicket(id);

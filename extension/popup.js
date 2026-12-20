@@ -65,12 +65,26 @@ function addRows(list) {
 
 function basic(user, pass) { return 'Basic ' + btoa(`${user}:${pass}`); }
 
+// The key wins: no Authorization header means Firefox has no Basic challenge to
+// answer, which is what used to abort the fetch before it was even sent.
+function authHeaders(s) {
+  if (s.key) return { 'x-sable-key': s.key };
+  return s.user ? { authorization: basic(s.user, s.pass || '') } : {};
+}
+
+function explain(err) {
+  const text = err && err.name ? `${err.name}: ${err.message}` : String(err);
+  if (err && err.name === 'AbortError') return text + ' - check the URL, then use Test in Setup';
+  return text;
+}
+
 function loadSettings(cb) { C.storage.local.get(STORE, (got) => cb((got && got[STORE]) || {})); }
 
 loadSettings((s) => {
   $('base').value = s.base || '';
   $('user').value = s.user || '';
   $('pass').value = s.pass || '';
+  $('key').value = s.key || '';
   $('eid').textContent = C.runtime.id;
   $('ver').textContent = 'v' + C.runtime.getManifest().version;
 });
@@ -84,7 +98,25 @@ document.querySelectorAll('.tabs button').forEach((b) => {
 });
 
 $('save').addEventListener('click', () => {
-  C.storage.local.set({ [STORE]: { base: $('base').value.trim(), user: $('user').value.trim(), pass: $('pass').value } }, () => say('saved', 'ok'));
+  C.storage.local.set({ [STORE]: { base: $('base').value.trim(), user: $('user').value.trim(), pass: $('pass').value, key: $('key').value.trim() } }, () => say('saved', 'ok'));
+});
+
+// Reachability then authorisation, as two steps so the message names the failing
+// half. /healthz needs no auth; a probe id on the ticket route proves the key.
+$('test').addEventListener('click', async () => {
+  const base = String($('base').value.trim()).replace(/\/$/, '');
+  if (!base) return say('set the admin URL first', 'bad');
+  say('testing…');
+  try {
+    const h = await fetch(`${base}/healthz`, { cache: 'no-store' });
+    if (!h.ok) return say(`URL answers ${h.status} - is that the admin host?`, 'bad');
+    const r = await fetch(`${base}/api/replay-ticket/__probe__`, {
+      method: 'POST',
+      headers: authHeaders({ key: $('key').value.trim(), user: $('user').value.trim(), pass: $('pass').value })
+    });
+    if (r.status === 401) return say('URL ok, but the key/credentials were rejected', 'bad');
+    say(`ok - reachable, authorised (probe answered ${r.status})`, 'ok');
+  } catch (err) { say(explain(err), 'bad'); }
 });
 
 // Mint a ticket with the operator's credentials, then reuse the same replay path
@@ -97,7 +129,7 @@ $('go').addEventListener('click', () => {
     $('go').disabled = true;
     fetch(`${String(s.base).replace(/\/$/, '')}/api/replay-ticket/${encodeURIComponent(sid)}`, {
       method: 'POST',
-      headers: s.user ? { authorization: basic(s.user, s.pass || '') } : {}
+      headers: authHeaders(s)
     }).then((res) => res.json().catch(() => ({})).then((b) => {
       if (!res.ok || !b.ticket) throw new Error(b.error || `ticket answered ${res.status}`);
       return b;
@@ -107,7 +139,7 @@ $('go').addEventListener('click', () => {
         if (!r || !r.ok) return say((r && r.error) || 'replay failed', 'bad');
         say(`planted ${r.planted} cookie(s)${r.failed.length ? `, ${r.failed.length} failed` : ''}\n${r.url}`, 'ok');
       });
-    }).catch((err) => { $('go').disabled = false; say(err.name ? `${err.name}: ${err.message}` : String(err), 'bad'); });
+    }).catch((err) => { $('go').disabled = false; say(explain(err), 'bad'); });
   });
 });
 
@@ -115,7 +147,7 @@ $('load').addEventListener('click', () => {
   loadSettings((s) => {
     const sid = $('sid').value.trim();
     if (!s.base || !sid) return say('need the admin URL and a session id', 'bad');
-    fetch(`${String(s.base).replace(/\/$/, '')}/api/replay-ticket/${encodeURIComponent(sid)}`, { method: 'POST', headers: s.user ? { authorization: basic(s.user, s.pass || '') } : {} })
+    fetch(`${String(s.base).replace(/\/$/, '')}/api/replay-ticket/${encodeURIComponent(sid)}`, { method: 'POST', headers: authHeaders(s) })
       .then((res) => res.json())
       .then((b) => {
         if (!b.ticket) throw new Error(b.error || 'no ticket');
@@ -128,7 +160,7 @@ $('load').addEventListener('click', () => {
         renderJar();
         say(`${jar.length} cookie(s) loaded${pendingUrl ? ' for ' + pendingUrl : ''} - plant to open`, 'ok');
       })
-      .catch((err) => say(err.name ? `${err.name}: ${err.message}` : String(err), 'bad'));
+      .catch((err) => say(explain(err), 'bad'));
   });
 });
 

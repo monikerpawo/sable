@@ -80,9 +80,14 @@
     <input id="base" placeholder="https://admin.example.com">
     <label for="user">Admin user</label>
     <input id="user" placeholder="admin">
-    <label for="pass">Admin password</label>
+    <label for="pass">Admin password (fallback)</label>
     <input id="pass" type="password">
-    <div class="row"><button class="ghost" id="save">Save</button></div>
+    <label for="key">Extension key (from the dashboard)</label>
+    <input id="key" placeholder="paste the key shown in Setup">
+    <div class="row">
+      <button class="ghost" id="save">Save</button>
+      <button class="ghost" id="test">Test</button>
+    </div>
     <label>Extension id (open the dashboard once with ?ext=&lt;this&gt;)</label>
     <div class="id" id="eid"></div>
   </div>
